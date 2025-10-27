@@ -1,0 +1,75 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { User } from "@supabase/supabase-js";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StudentRegistrationForm } from "@/components/admin/StudentRegistrationForm";
+import { TeacherRegistrationForm } from "@/components/admin/TeacherRegistrationForm";
+
+const UserManagement = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        navigate("/auth?role=admin");
+        return;
+      }
+      
+      setUser(session.user);
+      setIsLoading(false);
+    };
+
+    checkAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!session) {
+        navigate("/auth?role=admin");
+      } else {
+        setUser(session.user);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
+      </div>
+    );
+  }
+
+  return (
+    <DashboardLayout role="admin" user={user}>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-3xl font-bold text-foreground">User Management</h2>
+          <p className="text-muted-foreground mt-1">Register and manage students and teachers</p>
+        </div>
+
+        <Tabs defaultValue="students" className="w-full">
+          <TabsList className="grid w-full max-w-md grid-cols-2">
+            <TabsTrigger value="students">Students</TabsTrigger>
+            <TabsTrigger value="teachers">Teachers</TabsTrigger>
+          </TabsList>
+          <TabsContent value="students" className="mt-6">
+            <StudentRegistrationForm />
+          </TabsContent>
+          <TabsContent value="teachers" className="mt-6">
+            <TeacherRegistrationForm />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+};
+
+export default UserManagement;

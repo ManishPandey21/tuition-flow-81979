@@ -1,0 +1,323 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Plus, Users, Trash2 } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+
+type Class = {
+  id: string;
+  name: string;
+  grade: string;
+  section: string;
+  academic_year: string;
+  student_count?: number;
+};
+
+type Student = {
+  id: string;
+  student_id: string;
+  full_name: string;
+  grade: string;
+};
+
+export const ClassManagement = () => {
+  const [classes, setClasses] = useState<Class[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [selectedClass, setSelectedClass] = useState<Class | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [newClass, setNewClass] = useState({
+    name: "",
+    grade: "",
+    section: "",
+    academic_year: new Date().getFullYear().toString(),
+  });
+
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+
+  useEffect(() => {
+    fetchClasses();
+    fetchStudents();
+  }, []);
+
+  const fetchClasses = async () => {
+    try {
+      const { data: classData, error } = await supabase
+        .from("classes")
+        .select("*")
+        .order("grade", { ascending: true });
+
+      if (error) throw error;
+
+      const classesWithCount = await Promise.all(
+        (classData || []).map(async (cls) => {
+          const { count } = await supabase
+            .from("student_classes")
+            .select("*", { count: "exact", head: true })
+            .eq("class_id", cls.id);
+
+          return { ...cls, student_count: count || 0 };
+        })
+      );
+
+      setClasses(classesWithCount);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to load classes",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchStudents = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("students")
+        .select("id, student_id, full_name, grade")
+        .eq("enrollment_status", "active")
+        .order("full_name");
+
+      if (error) throw error;
+      setStudents(data || []);
+    } catch (error) {
+      console.error("Failed to load students:", error);
+    }
+  };
+
+  const createClass = async () => {
+    try {
+      const { error } = await supabase.from("classes").insert([newClass]);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Class created successfully",
+      });
+
+      setIsCreateOpen(false);
+      setNewClass({ name: "", grade: "", section: "", academic_year: new Date().getFullYear().toString() });
+      fetchClasses();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create class",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const assignStudent = async () => {
+    if (!selectedClass || !selectedStudentId) return;
+
+    try {
+      const { error } = await supabase.from("student_classes").insert([
+        {
+          student_id: selectedStudentId,
+          class_id: selectedClass.id,
+        },
+      ]);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Student assigned to class",
+      });
+
+      setIsAssignOpen(false);
+      setSelectedStudentId("");
+      fetchClasses();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to assign student",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const removeClass = async (classId: string) => {
+    if (!confirm("Are you sure? This will remove all student assignments.")) return;
+
+    try {
+      await supabase.from("student_classes").delete().eq("class_id", classId);
+      const { error } = await supabase.from("classes").delete().eq("id", classId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Class removed successfully",
+      });
+
+      fetchClasses();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to remove class",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
+      </div>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle>Class Management</CardTitle>
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="w-4 h-4 mr-2" />
+              Create Class
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Class</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Class Name</Label>
+                <Input
+                  value={newClass.name}
+                  onChange={(e) => setNewClass({ ...newClass, name: e.target.value })}
+                  placeholder="e.g., Mathematics A"
+                />
+              </div>
+              <div>
+                <Label>Grade</Label>
+                <Select value={newClass.grade} onValueChange={(v) => setNewClass({ ...newClass, grade: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map((g) => (
+                      <SelectItem key={g} value={g}>
+                        Grade {g}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Section</Label>
+                <Input
+                  value={newClass.section}
+                  onChange={(e) => setNewClass({ ...newClass, section: e.target.value })}
+                  placeholder="e.g., A, B, C"
+                />
+              </div>
+              <div>
+                <Label>Academic Year</Label>
+                <Input
+                  value={newClass.academic_year}
+                  onChange={(e) => setNewClass({ ...newClass, academic_year: e.target.value })}
+                  placeholder="e.g., 2024"
+                />
+              </div>
+              <Button onClick={createClass} className="w-full">
+                Create Class
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Class Name</TableHead>
+              <TableHead>Grade</TableHead>
+              <TableHead>Section</TableHead>
+              <TableHead>Academic Year</TableHead>
+              <TableHead>Students</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {classes.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  No classes found. Create your first class to get started.
+                </TableCell>
+              </TableRow>
+            ) : (
+              classes.map((cls) => (
+                <TableRow key={cls.id}>
+                  <TableCell className="font-medium">{cls.name}</TableCell>
+                  <TableCell>Grade {cls.grade}</TableCell>
+                  <TableCell>{cls.section}</TableCell>
+                  <TableCell>{cls.academic_year}</TableCell>
+                  <TableCell>{cls.student_count || 0}</TableCell>
+                  <TableCell className="text-right space-x-2">
+                    <Dialog open={isAssignOpen && selectedClass?.id === cls.id} onOpenChange={(open) => {
+                      setIsAssignOpen(open);
+                      if (open) setSelectedClass(cls);
+                    }}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          <Users className="w-4 h-4 mr-1" />
+                          Assign
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Assign Student to {cls.name}</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div>
+                            <Label>Select Student</Label>
+                            <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Choose a student..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {students
+                                  .filter((s) => s.grade === cls.grade)
+                                  .map((student) => (
+                                    <SelectItem key={student.id} value={student.id}>
+                                      {student.student_id} - {student.full_name}
+                                    </SelectItem>
+                                  ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <Button onClick={assignStudent} className="w-full" disabled={!selectedStudentId}>
+                            Assign to Class
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                    <Button variant="ghost" size="sm" onClick={() => removeClass(cls.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+};

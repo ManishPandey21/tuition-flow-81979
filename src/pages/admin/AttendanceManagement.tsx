@@ -6,6 +6,10 @@ import AttendanceView from "@/components/admin/attendance/AttendanceView";
 import StudentAttendanceHistory from "@/components/admin/attendance/StudentAttendanceHistory";
 import AttendanceReports from "@/components/admin/attendance/AttendanceReports";
 import AttendanceStatistics from "@/components/admin/attendance/AttendanceStatistics";
+import AttendanceAnalytics from "@/components/admin/attendance/AttendanceAnalytics";
+import AttendanceRanking from "@/components/admin/attendance/AttendanceRanking";
+import AttendanceAlerts from "@/components/admin/attendance/AttendanceAlerts";
+import MonthlyReports from "@/components/admin/attendance/MonthlyReports";
 
 const AttendanceManagement = () => {
   const [activeTab, setActiveTab] = useState("statistics");
@@ -20,11 +24,14 @@ const AttendanceManagement = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="statistics">Dashboard</TabsTrigger>
-          <TabsTrigger value="marking">Mark Attendance</TabsTrigger>
-          <TabsTrigger value="view">Class View</TabsTrigger>
-          <TabsTrigger value="history">Student History</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="marking">Mark</TabsTrigger>
+          <TabsTrigger value="view">View</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+          <TabsTrigger value="ranking">Ranking</TabsTrigger>
+          <TabsTrigger value="alerts">Alerts</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
@@ -74,18 +81,20 @@ const AttendanceManagement = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="analytics" className="space-y-4">
+          <AttendanceAnalytics />
+        </TabsContent>
+
+        <TabsContent value="ranking" className="space-y-4">
+          <AttendanceRanking />
+        </TabsContent>
+
+        <TabsContent value="alerts" className="space-y-4">
+          <AttendanceAlerts />
+        </TabsContent>
+
         <TabsContent value="reports" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Attendance Reports</CardTitle>
-              <CardDescription>
-                Generate and export attendance reports
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <AttendanceReports />
-            </CardContent>
-          </Card>
+          <MonthlyReports />
         </TabsContent>
       </Tabs>
     </div>

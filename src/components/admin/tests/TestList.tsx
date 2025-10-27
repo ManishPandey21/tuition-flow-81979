@@ -1,0 +1,134 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Eye, Edit, Trash2, Calendar, Clock, BookOpen } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { format } from "date-fns";
+
+const TestList = () => {
+  const { data: tests, isLoading } = useQuery({
+    queryKey: ["tests"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tests")
+        .select(`
+          *,
+          classes(name),
+          test_questions(count)
+        `)
+        .order("created_at", { ascending: false });
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        {[1, 2, 3].map((i) => (
+          <Card key={i}>
+            <CardHeader>
+              <Skeleton className="h-4 w-3/4" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-2/3 mt-2" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  if (!tests || tests.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-muted-foreground">
+          No tests created yet. Create your first test to get started.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "draft":
+        return "bg-gray-500";
+      case "scheduled":
+        return "bg-blue-500";
+      case "active":
+        return "bg-green-500";
+      case "completed":
+        return "bg-purple-500";
+      case "archived":
+        return "bg-orange-500";
+      default:
+        return "bg-gray-500";
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {tests.map((test) => (
+        <Card key={test.id}>
+          <CardHeader>
+            <div className="flex justify-between items-start">
+              <div className="flex-1">
+                <h3 className="font-semibold text-lg mb-2">{test.title}</h3>
+                {test.description && (
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {test.description}
+                  </p>
+                )}
+                <div className="flex gap-2 flex-wrap">
+                  <Badge className={getStatusColor(test.status)}>
+                    {test.status}
+                  </Badge>
+                  <Badge variant="outline">
+                    <BookOpen className="h-3 w-3 mr-1" />
+                    {test.subject}
+                  </Badge>
+                  {test.topic && (
+                    <Badge variant="outline">{test.topic}</Badge>
+                  )}
+                  {test.classes && (
+                    <Badge variant="outline">{test.classes.name}</Badge>
+                  )}
+                  <Badge variant="outline">
+                    <Clock className="h-3 w-3 mr-1" />
+                    {test.duration_minutes} min
+                  </Badge>
+                  <Badge variant="outline">
+                    {test.total_marks} marks
+                  </Badge>
+                  {test.scheduled_at && (
+                    <Badge variant="outline">
+                      <Calendar className="h-3 w-3 mr-1" />
+                      {format(new Date(test.scheduled_at), "MMM dd, yyyy HH:mm")}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm">
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="sm">
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="sm">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+      ))}
+    </div>
+  );
+};
+
+export default TestList;

@@ -557,6 +557,54 @@ export type Database = {
         }
         Relationships: []
       }
+      questions: {
+        Row: {
+          correct_answer: string | null
+          created_at: string | null
+          created_by: string | null
+          difficulty_level: string | null
+          explanation: string | null
+          id: string
+          marks: number
+          options: Json | null
+          question_text: string
+          question_type: Database["public"]["Enums"]["question_type"]
+          subject: string
+          topic: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          correct_answer?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          difficulty_level?: string | null
+          explanation?: string | null
+          id?: string
+          marks?: number
+          options?: Json | null
+          question_text: string
+          question_type: Database["public"]["Enums"]["question_type"]
+          subject: string
+          topic?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          correct_answer?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          difficulty_level?: string | null
+          explanation?: string | null
+          id?: string
+          marks?: number
+          options?: Json | null
+          question_text?: string
+          question_type?: Database["public"]["Enums"]["question_type"]
+          subject?: string
+          topic?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           created_at: string
@@ -855,6 +903,122 @@ export type Database = {
         }
         Relationships: []
       }
+      test_questions: {
+        Row: {
+          created_at: string | null
+          id: string
+          marks: number
+          question_id: string
+          question_order: number
+          test_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          marks: number
+          question_id: string
+          question_order: number
+          test_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          marks?: number
+          question_id?: string
+          question_order?: number
+          test_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_questions_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_questions_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tests: {
+        Row: {
+          class_id: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          duration_minutes: number
+          ends_at: string | null
+          id: string
+          instructions: string | null
+          is_template: boolean | null
+          passing_marks: number
+          scheduled_at: string | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["test_status"] | null
+          subject: string
+          template_name: string | null
+          title: string
+          topic: string | null
+          total_marks: number
+          updated_at: string | null
+        }
+        Insert: {
+          class_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          duration_minutes: number
+          ends_at?: string | null
+          id?: string
+          instructions?: string | null
+          is_template?: boolean | null
+          passing_marks: number
+          scheduled_at?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["test_status"] | null
+          subject: string
+          template_name?: string | null
+          title: string
+          topic?: string | null
+          total_marks: number
+          updated_at?: string | null
+        }
+        Update: {
+          class_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number
+          ends_at?: string | null
+          id?: string
+          instructions?: string | null
+          is_template?: boolean | null
+          passing_marks?: number
+          scheduled_at?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["test_status"] | null
+          subject?: string
+          template_name?: string | null
+          title?: string
+          topic?: string | null
+          total_marks?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tests_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -904,6 +1068,8 @@ export type Database = {
         | "sports"
         | "laboratory"
         | "other"
+      question_type: "mcq" | "descriptive" | "true_false"
+      test_status: "draft" | "scheduled" | "active" | "completed" | "archived"
       user_role: "student" | "teacher" | "parent" | "admin"
     }
     CompositeTypes: {
@@ -1046,6 +1212,8 @@ export const Constants = {
         "laboratory",
         "other",
       ],
+      question_type: ["mcq", "descriptive", "true_false"],
+      test_status: ["draft", "scheduled", "active", "completed", "archived"],
       user_role: ["student", "teacher", "parent", "admin"],
     },
   },

@@ -1,0 +1,338 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Plus, X } from "lucide-react";
+
+const formSchema = z.object({
+  question_text: z.string().min(5, "Question must be at least 5 characters"),
+  question_type: z.enum(["mcq", "descriptive", "true_false"]),
+  subject: z.string().min(1, "Subject is required"),
+  topic: z.string().optional(),
+  marks: z.number().min(1, "Marks must be at least 1"),
+  difficulty_level: z.enum(["easy", "medium", "hard"]),
+  explanation: z.string().optional(),
+  correct_answer: z.string().optional(),
+});
+
+interface QuestionFormProps {
+  onSuccess?: () => void;
+  initialData?: any;
+}
+
+const QuestionForm = ({ onSuccess, initialData }: QuestionFormProps) => {
+  const [options, setOptions] = useState<{ text: string; is_correct: boolean }[]>(
+    initialData?.options || [{ text: "", is_correct: false }]
+  );
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialData || {
+      question_text: "",
+      question_type: "mcq",
+      subject: "",
+      topic: "",
+      marks: 1,
+      difficulty_level: "medium",
+      explanation: "",
+      correct_answer: "",
+    },
+  });
+
+  const questionType = form.watch("question_type");
+
+  const createMutation = useMutation({
+    mutationFn: async (values: z.infer<typeof formSchema>) => {
+      const questionData = {
+        ...values,
+        options: questionType === "mcq" ? (options as any) : null,
+      };
+
+      const { error } = await supabase.from("questions").insert(questionData as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["questions"] });
+      toast({
+        title: "Success",
+        description: "Question created successfully",
+      });
+      form.reset();
+      setOptions([{ text: "", is_correct: false }]);
+      onSuccess?.();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addOption = () => {
+    setOptions([...options, { text: "", is_correct: false }]);
+  };
+
+  const removeOption = (index: number) => {
+    setOptions(options.filter((_, i) => i !== index));
+  };
+
+  const updateOption = (index: number, field: "text" | "is_correct", value: any) => {
+    const newOptions = [...options];
+    if (field === "text") {
+      newOptions[index].text = value;
+    } else {
+      newOptions[index].is_correct = value;
+    }
+    setOptions(newOptions);
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="question_type"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Question Type</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="mcq">Multiple Choice</SelectItem>
+                  <SelectItem value="descriptive">Descriptive</SelectItem>
+                  <SelectItem value="true_false">True/False</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="question_text"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Question</FormLabel>
+              <FormControl>
+                <Textarea {...field} rows={4} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="subject"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Subject</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Mathematics">Mathematics</SelectItem>
+                    <SelectItem value="Science">Science</SelectItem>
+                    <SelectItem value="English">English</SelectItem>
+                    <SelectItem value="Social Studies">Social Studies</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="topic"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Topic (Optional)</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="marks"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Marks</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    {...field}
+                    onChange={(e) => field.onChange(parseInt(e.target.value))}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="difficulty_level"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Difficulty</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="easy">Easy</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="hard">Hard</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        {questionType === "mcq" && (
+          <div className="space-y-2">
+            <FormLabel>Options</FormLabel>
+            {options.map((option, index) => (
+              <div key={index} className="flex gap-2 items-start">
+                <Input
+                  placeholder={`Option ${index + 1}`}
+                  value={option.text}
+                  onChange={(e) => updateOption(index, "text", e.target.value)}
+                />
+                <div className="flex items-center gap-2 mt-2">
+                  <Checkbox
+                    checked={option.is_correct}
+                    onCheckedChange={(checked) =>
+                      updateOption(index, "is_correct", checked)
+                    }
+                  />
+                  <span className="text-sm">Correct</span>
+                </div>
+                {options.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeOption(index)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button type="button" variant="outline" size="sm" onClick={addOption}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Option
+            </Button>
+          </div>
+        )}
+
+        {questionType === "true_false" && (
+          <FormField
+            control={form.control}
+            name="correct_answer"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Correct Answer</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="true">True</SelectItem>
+                    <SelectItem value="false">False</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        {questionType === "descriptive" && (
+          <FormField
+            control={form.control}
+            name="correct_answer"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Answer Key (Optional)</FormLabel>
+                <FormControl>
+                  <Textarea {...field} rows={3} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        <FormField
+          control={form.control}
+          name="explanation"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Explanation (Optional)</FormLabel>
+              <FormControl>
+                <Textarea {...field} rows={2} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Button type="submit" className="w-full" disabled={createMutation.isPending}>
+          {createMutation.isPending ? "Creating..." : "Create Question"}
+        </Button>
+      </form>
+    </Form>
+  );
+};
+
+export default QuestionForm;

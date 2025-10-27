@@ -1,0 +1,243 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Plus, Search, Filter, Download, Upload } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import QuestionForm from "./QuestionForm";
+import QuestionList from "./QuestionList";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const QuestionBank = () => {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState<string>("all");
+  const [selectedTopic, setSelectedTopic] = useState<string>("all");
+  const [selectedType, setSelectedType] = useState<string>("all");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: questions, isLoading } = useQuery({
+    queryKey: ["questions", selectedSubject, selectedTopic, selectedType, searchTerm],
+    queryFn: async () => {
+      let query = supabase
+        .from("questions")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (selectedSubject !== "all") {
+        query = query.eq("subject", selectedSubject);
+      }
+      if (selectedTopic !== "all") {
+        query = query.eq("topic", selectedTopic);
+      }
+      if (selectedType !== "all") {
+        query = query.eq("question_type", selectedType as any);
+      }
+      if (searchTerm) {
+        query = query.ilike("question_text", `%${searchTerm}%`);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (questionId: string) => {
+      const { error } = await supabase
+        .from("questions")
+        .delete()
+        .eq("id", questionId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["questions"] });
+      toast({
+        title: "Success",
+        description: "Question deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleExport = () => {
+    if (!questions || questions.length === 0) {
+      toast({
+        title: "No Data",
+        description: "No questions to export",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const dataStr = JSON.stringify(questions, null, 2);
+    const dataBlob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `questions_${new Date().toISOString().split("T")[0]}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Success",
+      description: "Questions exported successfully",
+    });
+  };
+
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const content = e.target?.result as string;
+        const importedQuestions = JSON.parse(content);
+        
+        const { error } = await supabase
+          .from("questions")
+          .insert(importedQuestions.map((q: any) => ({
+            question_text: q.question_text,
+            question_type: q.question_type,
+            subject: q.subject,
+            topic: q.topic,
+            marks: q.marks,
+            options: q.options,
+            correct_answer: q.correct_answer,
+            explanation: q.explanation,
+            difficulty_level: q.difficulty_level,
+          })));
+
+        if (error) throw error;
+
+        queryClient.invalidateQueries({ queryKey: ["questions"] });
+        toast({
+          title: "Success",
+          description: `Imported ${importedQuestions.length} questions`,
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to import questions. Check file format.",
+          variant: "destructive",
+        });
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="Search questions..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        
+        <div className="flex gap-2">
+          <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Subject" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Subjects</SelectItem>
+              <SelectItem value="Mathematics">Mathematics</SelectItem>
+              <SelectItem value="Science">Science</SelectItem>
+              <SelectItem value="English">English</SelectItem>
+              <SelectItem value="Social Studies">Social Studies</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedType} onValueChange={setSelectedType}>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="mcq">MCQ</SelectItem>
+              <SelectItem value="descriptive">Descriptive</SelectItem>
+              <SelectItem value="true_false">True/False</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="flex justify-between items-center">
+        <div className="flex gap-2">
+          <Button onClick={handleExport} variant="outline" size="sm">
+            <Download className="h-4 w-4 mr-2" />
+            Export
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <label htmlFor="import-questions" className="cursor-pointer">
+              <Upload className="h-4 w-4 mr-2" />
+              Import
+              <input
+                id="import-questions"
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={handleImport}
+              />
+            </label>
+          </Button>
+        </div>
+
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Question
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Add New Question</DialogTitle>
+              <DialogDescription>
+                Create a new question for your question bank
+              </DialogDescription>
+            </DialogHeader>
+            <QuestionForm onSuccess={() => setIsDialogOpen(false)} />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <QuestionList
+        questions={questions || []}
+        isLoading={isLoading}
+        onDelete={(id) => deleteMutation.mutate(id)}
+      />
+    </div>
+  );
+};
+
+export default QuestionBank;

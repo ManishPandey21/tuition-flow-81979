@@ -492,6 +492,63 @@ export type Database = {
         }
         Relationships: []
       }
+      offline_test_scores: {
+        Row: {
+          created_at: string
+          entered_by: string | null
+          grade: string | null
+          id: string
+          obtained_marks: number
+          percentage: number
+          remarks: string | null
+          student_id: string
+          test_id: string
+          total_marks: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          entered_by?: string | null
+          grade?: string | null
+          id?: string
+          obtained_marks: number
+          percentage: number
+          remarks?: string | null
+          student_id: string
+          test_id: string
+          total_marks: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          entered_by?: string | null
+          grade?: string | null
+          id?: string
+          obtained_marks?: number
+          percentage?: number
+          remarks?: string | null
+          student_id?: string
+          test_id?: string
+          total_marks?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offline_test_scores_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offline_test_scores_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parents: {
         Row: {
           created_at: string
@@ -625,6 +682,60 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      student_answers: {
+        Row: {
+          answer_text: string | null
+          created_at: string
+          id: string
+          is_correct: boolean | null
+          marks_assigned: number | null
+          marks_obtained: number | null
+          question_id: string
+          selected_option: string | null
+          submission_id: string
+          updated_at: string
+        }
+        Insert: {
+          answer_text?: string | null
+          created_at?: string
+          id?: string
+          is_correct?: boolean | null
+          marks_assigned?: number | null
+          marks_obtained?: number | null
+          question_id: string
+          selected_option?: string | null
+          submission_id: string
+          updated_at?: string
+        }
+        Update: {
+          answer_text?: string | null
+          created_at?: string
+          id?: string
+          is_correct?: boolean | null
+          marks_assigned?: number | null
+          marks_obtained?: number | null
+          question_id?: string
+          selected_option?: string | null
+          submission_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_answers_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "test_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       student_classes: {
         Row: {
@@ -945,6 +1056,69 @@ export type Database = {
           },
         ]
       }
+      test_submissions: {
+        Row: {
+          created_at: string
+          grade: string | null
+          id: string
+          obtained_marks: number | null
+          percentage: number | null
+          remarks: string | null
+          started_at: string
+          status: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at: string | null
+          test_id: string
+          total_marks: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          grade?: string | null
+          id?: string
+          obtained_marks?: number | null
+          percentage?: number | null
+          remarks?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at?: string | null
+          test_id: string
+          total_marks?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          grade?: string | null
+          id?: string
+          obtained_marks?: number | null
+          percentage?: number | null
+          remarks?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id?: string
+          submitted_at?: string | null
+          test_id?: string
+          total_marks?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_submissions_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tests: {
         Row: {
           class_id: string | null
@@ -1069,6 +1243,7 @@ export type Database = {
         | "laboratory"
         | "other"
       question_type: "mcq" | "descriptive" | "true_false"
+      submission_status: "in_progress" | "submitted" | "graded"
       test_status: "draft" | "scheduled" | "active" | "completed" | "archived"
       user_role: "student" | "teacher" | "parent" | "admin"
     }
@@ -1213,6 +1388,7 @@ export const Constants = {
         "other",
       ],
       question_type: ["mcq", "descriptive", "true_false"],
+      submission_status: ["in_progress", "submitted", "graded"],
       test_status: ["draft", "scheduled", "active", "completed", "archived"],
       user_role: ["student", "teacher", "parent", "admin"],
     },

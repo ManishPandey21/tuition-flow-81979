@@ -3,11 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Eye, Edit, Trash2, Calendar, Clock, BookOpen } from "lucide-react";
+import { Eye, Edit, Trash2, Calendar, Clock, BookOpen, BarChart3, FileEdit } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { useNavigate } from "react-router-dom";
 
 const TestList = () => {
+  const navigate = useNavigate();
   const { data: tests, isLoading } = useQuery({
     queryKey: ["tests"],
     queryFn: async () => {
@@ -113,13 +115,29 @@ const TestList = () => {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm">
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => navigate(`/teacher/test-results/${test.id}`)}
+                  title="View Results"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => navigate(`/teacher/offline-scores/${test.id}`)}
+                  title="Enter Offline Scores"
+                >
+                  <FileEdit className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="sm" title="Preview">
                   <Eye className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" title="Edit">
                   <Edit className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

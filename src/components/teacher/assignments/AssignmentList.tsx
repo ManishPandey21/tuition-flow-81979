@@ -162,7 +162,7 @@ const AssignmentList = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => navigate(`/teacher/assignment/${assignment.id}`)}
+                      onClick={() => navigate(`/teacher/assignment/${assignment.id}/grade`)}
                     >
                       <Eye className="h-4 w-4" />
                     </Button>

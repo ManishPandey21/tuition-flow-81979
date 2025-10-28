@@ -143,10 +143,31 @@ export const StudentRegistrationForm = () => {
 
       if (parentError) throw parentError;
 
-      toast({
-        title: "Student registered successfully",
-        description: `${data.fullName} has been added to the system.`,
+      // Create auth accounts for student and parent
+      const { data: authData, error: authError } = await supabase.functions.invoke('register-student', {
+        body: {
+          studentEmail: data.email,
+          studentFullName: data.fullName,
+          parentEmail: data.parentEmail,
+          parentFullName: data.parentName,
+          studentId: student.id,
+          parentStudentId: student.id
+        }
       });
+
+      if (authError) {
+        console.error('Auth creation error:', authError);
+        toast({
+          title: "Warning",
+          description: "Student registered but accounts creation failed. Please contact admin.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Student registered successfully",
+          description: `${data.fullName} and parent accounts created. Default password: password@123`,
+        });
+      }
 
       form.reset();
       removePhoto();

@@ -112,10 +112,28 @@ export const TeacherRegistrationForm = () => {
 
       if (subjectsError) throw subjectsError;
 
-      toast({
-        title: "Teacher registered successfully",
-        description: `${data.fullName} has been added to the system.`,
+      // Create auth account for teacher
+      const { data: authData, error: authError } = await supabase.functions.invoke('register-teacher', {
+        body: {
+          email: data.email,
+          fullName: data.fullName,
+          teacherId: teacher.id
+        }
       });
+
+      if (authError) {
+        console.error('Auth creation error:', authError);
+        toast({
+          title: "Warning",
+          description: "Teacher registered but account creation failed. Please contact admin.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Teacher registered successfully",
+          description: `${data.fullName} account created. Default password: password@123`,
+        });
+      }
 
       form.reset();
       removePhoto();

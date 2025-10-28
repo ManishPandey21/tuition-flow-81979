@@ -20,8 +20,8 @@ const AnnouncementList = () => {
       const { data, error } = await supabase
         .from("announcements")
         .select(`
-          *,
-          profiles!created_by(full_name),
+          profiles!announcements_created_by_fkey(full_name)
+          
           classes(name),
           announcement_attachments(*),
           announcement_reads(user_id)

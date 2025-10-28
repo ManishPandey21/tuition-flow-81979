@@ -24,9 +24,8 @@ const AttendanceManagement = () => {
       <div className="bg-background border-b sticky top-0 z-10">
         <div className="container mx-auto px-6 py-4">
           <Button
-            variant="ghost"
             onClick={() => navigate("/dashboard/admin")}
-            className="gap-2"
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Dashboard

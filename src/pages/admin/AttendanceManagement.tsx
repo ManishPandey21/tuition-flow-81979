@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 import AttendanceMarking from "@/components/admin/attendance/AttendanceMarking";
 import AttendanceView from "@/components/admin/attendance/AttendanceView";
 import StudentAttendanceHistory from "@/components/admin/attendance/StudentAttendanceHistory";
@@ -13,15 +16,32 @@ import MonthlyReports from "@/components/admin/attendance/MonthlyReports";
 
 const AttendanceManagement = () => {
   const [activeTab, setActiveTab] = useState("statistics");
+  const navigate = useNavigate();
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">Attendance Management</h1>
-        <p className="text-muted-foreground mt-2">
-          Manage student attendance, view statistics, and generate reports
-        </p>
+    <div className="min-h-screen">
+      {/* Navbar */}
+      <div className="bg-background border-b sticky top-0 z-10">
+        <div className="container mx-auto px-6 py-4">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/dashboard/admin")}
+            className="gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Dashboard
+          </Button>
+        </div>
       </div>
+
+      {/* Main Content with side margins */}
+      <div className="container mx-auto px-6 py-6 space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Attendance Management</h1>
+          <p className="text-muted-foreground mt-2">
+            Manage student attendance, view statistics, and generate reports
+          </p>
+        </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-8">
@@ -97,6 +117,7 @@ const AttendanceManagement = () => {
           <MonthlyReports />
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   );
 };

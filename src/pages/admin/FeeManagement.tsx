@@ -12,6 +12,10 @@ import { PaymentRecording } from "@/components/admin/fees/PaymentRecording";
 import { PaymentHistory } from "@/components/admin/fees/PaymentHistory";
 import { PaymentDashboard } from "@/components/admin/fees/PaymentDashboard";
 import { FeeDefaulters } from "@/components/admin/fees/FeeDefaulters";
+import { OnlinePaymentGateway } from "@/components/admin/fees/OnlinePaymentGateway";
+import { PaymentLinkGenerator } from "@/components/admin/fees/PaymentLinkGenerator";
+import { OnlinePaymentAnalytics } from "@/components/admin/fees/OnlinePaymentAnalytics";
+import { RefundManagement } from "@/components/admin/fees/RefundManagement";
 
 const FeeManagement = () => {
   const navigate = useNavigate();
@@ -61,18 +65,34 @@ const FeeManagement = () => {
         </div>
 
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className="grid w-full max-w-4xl grid-cols-4 lg:grid-cols-8">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-6">
             <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="online-pay">Online Payment</TabsTrigger>
+            <TabsTrigger value="payment-link">Payment Links</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="refunds">Refunds</TabsTrigger>
             <TabsTrigger value="payment">Record Payment</TabsTrigger>
-            <TabsTrigger value="history">Payment History</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
             <TabsTrigger value="defaulters">Defaulters</TabsTrigger>
-            <TabsTrigger value="structures">Fee Structures</TabsTrigger>
+            <TabsTrigger value="structures">Structures</TabsTrigger>
             <TabsTrigger value="assignment">Assignment</TabsTrigger>
             <TabsTrigger value="discounts">Discounts</TabsTrigger>
             <TabsTrigger value="late-fees">Late Fees</TabsTrigger>
           </TabsList>
           <TabsContent value="dashboard" className="mt-6">
             <PaymentDashboard />
+          </TabsContent>
+          <TabsContent value="online-pay" className="mt-6">
+            <OnlinePaymentGateway />
+          </TabsContent>
+          <TabsContent value="payment-link" className="mt-6">
+            <PaymentLinkGenerator />
+          </TabsContent>
+          <TabsContent value="analytics" className="mt-6">
+            <OnlinePaymentAnalytics />
+          </TabsContent>
+          <TabsContent value="refunds" className="mt-6">
+            <RefundManagement />
           </TabsContent>
           <TabsContent value="payment" className="mt-6">
             <PaymentRecording />

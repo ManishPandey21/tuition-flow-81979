@@ -1,0 +1,326 @@
+import { useState, useEffect } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { CreditCard, Loader2 } from "lucide-react";
+
+interface Student {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+}
+
+interface StudentFee {
+  id: string;
+  total_amount: number;
+  final_amount: number;
+  fee_structure_id: string;
+  fee_structures: any;
+}
+
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
+
+export const OnlinePaymentGateway = () => {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [studentFees, setStudentFees] = useState<StudentFee[]>([]);
+  const [selectedFee, setSelectedFee] = useState<StudentFee | null>(null);
+  const [amount, setAmount] = useState("");
+  const [email, setEmail] = useState("");
+  const [contact, setContact] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isRazorpayLoaded, setIsRazorpayLoaded] = useState(false);
+
+  // Load Razorpay script
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => setIsRazorpayLoaded(true);
+    document.body.appendChild(script);
+
+    return () => {
+      document.body.removeChild(script);
+    };
+  }, []);
+
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  useEffect(() => {
+    if (selectedStudent) {
+      fetchStudentFees(selectedStudent.id);
+      setEmail(selectedStudent.email || "");
+      setContact(selectedStudent.phone || "");
+    }
+  }, [selectedStudent]);
+
+  const fetchStudents = async () => {
+    const { data, error } = await supabase
+      .from("students")
+      .select("id, full_name, email, phone")
+      .eq("status", "active")
+      .order("full_name")
+      .returns<Student[]>();
+
+    if (error) {
+      toast.error("Failed to load students");
+      return;
+    }
+
+    setStudents(data || []);
+  };
+
+  const fetchStudentFees = async (studentId: string) => {
+    const { data, error } = await supabase
+      .from("student_fees")
+      .select("id, total_amount, final_amount, fee_structure_id")
+      .eq("student_id", studentId);
+
+    if (error) {
+      toast.error("Failed to load student fees");
+      return;
+    }
+
+    // Fetch fee structure names separately
+    if (data && data.length > 0) {
+      const feeStructureIds = data.map(f => f.fee_structure_id);
+      const { data: feeStructures } = await supabase
+        .from("fee_structures")
+        .select("id, name")
+        .in("id", feeStructureIds);
+
+      const mappedData = data.map(fee => ({
+        ...fee,
+        fee_structures: feeStructures?.find(fs => fs.id === fee.fee_structure_id) || { name: "Unknown" }
+      }));
+
+      setStudentFees(mappedData);
+    } else {
+      setStudentFees([]);
+    }
+  };
+
+  const handlePayment = async () => {
+    if (!selectedStudent || !selectedFee || !amount || !email || !contact) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    const paymentAmount = parseFloat(amount);
+    if (isNaN(paymentAmount) || paymentAmount <= 0) {
+      toast.error("Please enter a valid amount");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Create Razorpay order
+      const { data: orderData, error: orderError } = await supabase.functions.invoke(
+        "create-razorpay-order",
+        {
+          body: {
+            studentId: selectedStudent.id,
+            studentFeeId: selectedFee.id,
+            amount: paymentAmount,
+            email: email,
+            contact: contact,
+          },
+        }
+      );
+
+      if (orderError) throw orderError;
+
+      // Open Razorpay checkout
+      const options = {
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "School Fee Payment",
+        description: `Payment for ${selectedStudent.full_name}`,
+        order_id: orderData.orderId,
+        handler: async (response: any) => {
+          await verifyPayment(response, orderData.transactionId);
+        },
+        prefill: {
+          email: email,
+          contact: contact,
+          name: selectedStudent.full_name,
+        },
+        theme: {
+          color: "#8B5CF6",
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+      razorpay.open();
+    } catch (error: any) {
+      console.error("Payment error:", error);
+      toast.error(error.message || "Failed to initiate payment");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const verifyPayment = async (response: any, transactionId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("verify-razorpay-payment", {
+        body: {
+          razorpayOrderId: response.razorpay_order_id,
+          razorpayPaymentId: response.razorpay_payment_id,
+          razorpaySignature: response.razorpay_signature,
+          transactionId: transactionId,
+        },
+      });
+
+      if (error) throw error;
+
+      toast.success("Payment successful!");
+      resetForm();
+    } catch (error: any) {
+      console.error("Verification error:", error);
+      toast.error("Payment verification failed");
+    }
+  };
+
+  const resetForm = () => {
+    setSelectedStudent(null);
+    setSelectedFee(null);
+    setAmount("");
+    setEmail("");
+    setContact("");
+  };
+
+  return (
+    <Card className="p-6">
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold mb-4">Online Payment Gateway</h3>
+          <p className="text-sm text-muted-foreground">
+            Process online fee payments securely through Razorpay
+          </p>
+        </div>
+
+        <div className="grid gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="student">Select Student *</Label>
+            <Select
+              value={selectedStudent?.id}
+              onValueChange={(value) => {
+                const student = students.find((s) => s.id === value);
+                setSelectedStudent(student || null);
+              }}
+            >
+              <SelectTrigger id="student">
+                <SelectValue placeholder="Choose a student" />
+              </SelectTrigger>
+              <SelectContent>
+                {students.map((student) => (
+                  <SelectItem key={student.id} value={student.id}>
+                    {student.full_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {selectedStudent && studentFees.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="fee">Select Fee *</Label>
+              <Select
+                value={selectedFee?.id}
+                onValueChange={(value) => {
+                  const fee = studentFees.find((f) => f.id === value);
+                  setSelectedFee(fee || null);
+                  if (fee) {
+                    setAmount(fee.final_amount.toString());
+                  }
+                }}
+              >
+                <SelectTrigger id="fee">
+                  <SelectValue placeholder="Choose a fee" />
+                </SelectTrigger>
+                <SelectContent>
+                  {studentFees.map((fee) => (
+                    <SelectItem key={fee.id} value={fee.id}>
+                      {fee.fee_structures.name} - ₹{fee.final_amount}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="amount">Amount (₹) *</Label>
+            <Input
+              id="amount"
+              type="number"
+              step="0.01"
+              placeholder="Enter amount"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email">Email *</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="Enter email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="contact">Contact Number *</Label>
+            <Input
+              id="contact"
+              type="tel"
+              placeholder="Enter contact number"
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+            />
+          </div>
+
+          <Button
+            onClick={handlePayment}
+            disabled={isLoading || !isRazorpayLoaded || !selectedStudent || !selectedFee}
+            className="w-full"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                <CreditCard className="mr-2 h-4 w-4" />
+                Pay with Razorpay
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+};

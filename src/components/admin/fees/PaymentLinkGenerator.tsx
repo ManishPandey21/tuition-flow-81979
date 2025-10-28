@@ -71,18 +71,21 @@ export const PaymentLinkGenerator = () => {
   }, [selectedStudent]);
 
   const fetchStudents = async () => {
-    const { data, error } = await supabase
+    // @ts-ignore - Bypassing Supabase type inference issue
+    const result = await supabase
       .from("students")
       .select("id, full_name")
       .eq("status", "active")
       .order("full_name");
 
-    if (error) {
+    if (result.error) {
       toast.error("Failed to load students");
       return;
     }
 
-    setStudents((data as Student[]) || []);
+    if (result.data) {
+      setStudents(result.data);
+    }
   };
 
   const fetchStudentFees = async (studentId: string) => {

@@ -62,6 +62,181 @@ export type Database = {
           },
         ]
       }
+      assignment_attachments: {
+        Row: {
+          assignment_id: string
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          assignment_id: string
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          assignment_id?: string
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignment_attachments_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assignment_submissions: {
+        Row: {
+          assignment_id: string
+          created_at: string
+          feedback: string | null
+          graded_at: string | null
+          graded_by: string | null
+          id: string
+          marks_obtained: number | null
+          status: string | null
+          student_id: string
+          submission_date: string
+          submission_text: string | null
+          updated_at: string
+        }
+        Insert: {
+          assignment_id: string
+          created_at?: string
+          feedback?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          id?: string
+          marks_obtained?: number | null
+          status?: string | null
+          student_id: string
+          submission_date?: string
+          submission_text?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assignment_id?: string
+          created_at?: string
+          feedback?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          id?: string
+          marks_obtained?: number | null
+          status?: string | null
+          student_id?: string
+          submission_date?: string
+          submission_text?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignment_submissions_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignment_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assignments: {
+        Row: {
+          assigned_date: string
+          class_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          difficulty_level:
+            | Database["public"]["Enums"]["difficulty_level"]
+            | null
+          due_date: string
+          id: string
+          instructions: string | null
+          is_recurring: boolean | null
+          recurrence_pattern: Json | null
+          status: Database["public"]["Enums"]["assignment_status"]
+          subject: string
+          title: string
+          topic: string | null
+          total_marks: number | null
+          updated_at: string
+        }
+        Insert: {
+          assigned_date?: string
+          class_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          difficulty_level?:
+            | Database["public"]["Enums"]["difficulty_level"]
+            | null
+          due_date: string
+          id?: string
+          instructions?: string | null
+          is_recurring?: boolean | null
+          recurrence_pattern?: Json | null
+          status?: Database["public"]["Enums"]["assignment_status"]
+          subject: string
+          title: string
+          topic?: string | null
+          total_marks?: number | null
+          updated_at?: string
+        }
+        Update: {
+          assigned_date?: string
+          class_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          difficulty_level?:
+            | Database["public"]["Enums"]["difficulty_level"]
+            | null
+          due_date?: string
+          id?: string
+          instructions?: string | null
+          is_recurring?: boolean | null
+          recurrence_pattern?: Json | null
+          status?: Database["public"]["Enums"]["assignment_status"]
+          subject?: string
+          title?: string
+          topic?: string | null
+          total_marks?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_alerts: {
         Row: {
           alert_type: string
@@ -952,6 +1127,44 @@ export type Database = {
         }
         Relationships: []
       }
+      submission_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          submission_id: string
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          submission_id: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_attachments_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "assignment_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teacher_subjects: {
         Row: {
           created_at: string
@@ -1230,7 +1443,9 @@ export type Database = {
     }
     Enums: {
       app_role: "student" | "teacher" | "parent" | "admin"
+      assignment_status: "draft" | "published" | "archived"
       attendance_status: "present" | "absent" | "late" | "excused"
+      difficulty_level: "easy" | "medium" | "hard"
       discount_type: "percentage" | "fixed_amount"
       enrollment_status: "active" | "inactive" | "graduated"
       fee_frequency: "monthly" | "quarterly" | "annual" | "one_time"
@@ -1374,7 +1589,9 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["student", "teacher", "parent", "admin"],
+      assignment_status: ["draft", "published", "archived"],
       attendance_status: ["present", "absent", "late", "excused"],
+      difficulty_level: ["easy", "medium", "hard"],
       discount_type: ["percentage", "fixed_amount"],
       enrollment_status: ["active", "inactive", "graduated"],
       fee_frequency: ["monthly", "quarterly", "annual", "one_time"],

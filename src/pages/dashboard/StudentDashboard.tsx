@@ -181,6 +181,27 @@ const StudentDashboard = () => {
               </div>
             </CardContent>
           </Card>
+
+          <Card className="shadow-soft">
+            <CardHeader>
+              <CardTitle>My Assignments</CardTitle>
+              <CardDescription>View and submit homework</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  View all your pending and submitted assignments, track due dates, and submit your work.
+                </p>
+                <Button 
+                  onClick={() => navigate("/student/assignments")} 
+                  className="w-full"
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  View Assignments
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </DashboardLayout>

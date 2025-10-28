@@ -180,6 +180,27 @@ const TeacherDashboard = () => {
               </div>
             </CardContent>
           </Card>
+
+          <Card className="shadow-soft">
+            <CardHeader>
+              <CardTitle>Assignment Management</CardTitle>
+              <CardDescription>Create and track homework</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Create assignments, track submissions, and manage homework for your classes.
+                </p>
+                <Button 
+                  onClick={() => navigate("/teacher/assignments")} 
+                  className="w-full"
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  Manage Assignments
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </DashboardLayout>

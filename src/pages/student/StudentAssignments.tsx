@@ -1,0 +1,229 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Calendar, FileText, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { format, isPast, differenceInDays } from "date-fns";
+import { useNavigate } from "react-router-dom";
+
+const StudentAssignments = () => {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("pending");
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        navigate("/auth?role=student");
+        return;
+      }
+      setUser(session.user);
+    };
+    checkAuth();
+  }, [navigate]);
+
+  const { data: studentData } = useQuery({
+    queryKey: ["student-profile"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data, error } = await supabase
+        .from("students")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: assignments, isLoading } = useQuery({
+    queryKey: ["student-assignments", studentData?.id],
+    queryFn: async () => {
+      if (!studentData?.id) return [];
+
+      const { data: classData } = await supabase
+        .from("student_classes")
+        .select("class_id")
+        .eq("student_id", studentData.id);
+
+      const classIds = classData?.map(c => c.class_id) || [];
+
+      const { data, error } = await supabase
+        .from("assignments")
+        .select(`
+          *,
+          assignment_submissions!left(
+            id,
+            status,
+            submitted_at,
+            marks_obtained
+          )
+        `)
+        .in("class_id", classIds)
+        .eq("status", "published")
+        .order("due_date");
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!studentData?.id,
+  });
+
+  const pendingAssignments = assignments?.filter(a => 
+    !a.assignment_submissions || a.assignment_submissions.length === 0
+  );
+
+  const submittedAssignments = assignments?.filter(a => 
+    a.assignment_submissions && a.assignment_submissions.length > 0
+  );
+
+  const getUrgencyBadge = (dueDate: string) => {
+    const days = differenceInDays(new Date(dueDate), new Date());
+    if (days < 0) {
+      return <Badge className="bg-red-500">Overdue</Badge>;
+    } else if (days <= 2) {
+      return <Badge className="bg-orange-500">Due Soon</Badge>;
+    }
+    return null;
+  };
+
+  const getDifficultyColor = (level: string | null) => {
+    switch (level) {
+      case "easy": return "bg-blue-500";
+      case "medium": return "bg-orange-500";
+      case "hard": return "bg-red-500";
+      default: return "bg-gray-500";
+    }
+  };
+
+  const AssignmentCard = ({ assignment, isSubmitted }: any) => (
+    <Card className="hover:shadow-lg transition-shadow">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between">
+          <div className="space-y-1 flex-1">
+            <CardTitle className="text-xl">{assignment.title}</CardTitle>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <Badge variant="outline">{assignment.subject}</Badge>
+              {assignment.difficulty_level && (
+                <Badge className={getDifficultyColor(assignment.difficulty_level)}>
+                  {assignment.difficulty_level}
+                </Badge>
+              )}
+              {!isSubmitted && getUrgencyBadge(assignment.due_date)}
+              {isSubmitted && (
+                <Badge className="bg-green-500">
+                  <CheckCircle className="h-3 w-3 mr-1" />
+                  Submitted
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {assignment.description && (
+          <p className="text-sm text-muted-foreground mb-4">
+            {assignment.description}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-4">
+          <div className="flex items-center gap-1">
+            <Calendar className="h-4 w-4" />
+            Due: {format(new Date(assignment.due_date), "PPP")}
+          </div>
+          {assignment.total_marks && (
+            <div className="flex items-center gap-1">
+              <FileText className="h-4 w-4" />
+              Marks: {assignment.total_marks}
+            </div>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <Button 
+            onClick={() => navigate(`/student/assignment/${assignment.id}`)}
+            className="flex-1"
+          >
+            {isSubmitted ? "View Submission" : "Start Assignment"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  if (isLoading || !user) {
+    return (
+      <DashboardLayout role="student" user={user}>
+        <div>Loading assignments...</div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout role="student" user={user}>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">My Assignments</h1>
+          <p className="text-muted-foreground mt-2">
+            View and submit your homework assignments
+          </p>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList>
+            <TabsTrigger value="pending" className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4" />
+              Pending ({pendingAssignments?.length || 0})
+            </TabsTrigger>
+            <TabsTrigger value="submitted" className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4" />
+              Submitted ({submittedAssignments?.length || 0})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="pending" className="mt-6">
+            {pendingAssignments && pendingAssignments.length > 0 ? (
+              <div className="grid gap-4">
+                {pendingAssignments.map((assignment) => (
+                  <AssignmentCard key={assignment.id} assignment={assignment} isSubmitted={false} />
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="py-8 text-center">
+                  <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500" />
+                  <p className="text-muted-foreground">No pending assignments</p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          <TabsContent value="submitted" className="mt-6">
+            {submittedAssignments && submittedAssignments.length > 0 ? (
+              <div className="grid gap-4">
+                {submittedAssignments.map((assignment) => (
+                  <AssignmentCard key={assignment.id} assignment={assignment} isSubmitted={true} />
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="py-8 text-center">
+                  <p className="text-muted-foreground">No submitted assignments yet</p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+};
+
+export default StudentAssignments;

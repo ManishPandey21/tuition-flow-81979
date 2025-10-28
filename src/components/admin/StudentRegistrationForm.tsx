@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Upload, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -20,6 +21,7 @@ const studentSchema = z.object({
   dateOfBirth: z.string().min(1, "Date of birth is required"),
   address: z.string().min(5, "Address must be at least 5 characters").max(500),
   grade: z.string().min(1, "Grade is required").max(50),
+  board: z.string().min(1, "Board is required"),
   subjects: z.string().min(2, "At least one subject is required").max(500),
   parentName: z.string().min(2, "Parent name must be at least 2 characters").max(100),
   parentEmail: z.string().email("Invalid parent email").max(255),
@@ -43,6 +45,7 @@ export const StudentRegistrationForm = () => {
       dateOfBirth: "",
       address: "",
       grade: "",
+      board: "",
       subjects: "",
       parentName: "",
       parentEmail: "",
@@ -111,6 +114,7 @@ export const StudentRegistrationForm = () => {
           photo_url: photoUrl,
           address: data.address,
           grade: data.grade,
+          board: data.board,
         })
         .select()
         .single();
@@ -284,6 +288,29 @@ export const StudentRegistrationForm = () => {
                       <FormControl>
                         <Input placeholder="Grade 10" {...field} />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="board"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Board</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select board" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="CBSE">CBSE</SelectItem>
+                          <SelectItem value="ICSE">ICSE</SelectItem>
+                          <SelectItem value="IGCSE">IGCSE</SelectItem>
+                          <SelectItem value="IB">IB</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}

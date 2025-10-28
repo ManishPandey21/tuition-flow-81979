@@ -1700,6 +1700,7 @@ export type Database = {
       students: {
         Row: {
           address: string | null
+          board: string | null
           created_at: string
           date_of_birth: string | null
           email: string
@@ -1717,6 +1718,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          board?: string | null
           created_at?: string
           date_of_birth?: string | null
           email: string
@@ -1734,6 +1736,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          board?: string | null
           created_at?: string
           date_of_birth?: string | null
           email?: string

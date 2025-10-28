@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Mail, Phone, MapPin, Calendar, GraduationCap } from "lucide-react";
 import { AcademicHistory } from "@/components/admin/students/AcademicHistory";
 import { EmergencyContacts } from "@/components/admin/students/EmergencyContacts";
+import { ClassAssignments } from "@/components/admin/students/ClassAssignments";
 import { toast } from "@/hooks/use-toast";
 
 type Student = {
@@ -191,11 +192,15 @@ const StudentDetails = () => {
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="academic" className="w-full">
+        <Tabs defaultValue="classes" className="w-full">
           <TabsList>
+            <TabsTrigger value="classes">Class Assignments</TabsTrigger>
             <TabsTrigger value="academic">Academic History</TabsTrigger>
             <TabsTrigger value="contacts">Emergency Contacts</TabsTrigger>
           </TabsList>
+          <TabsContent value="classes" className="mt-6">
+            <ClassAssignments studentId={student.id} />
+          </TabsContent>
           <TabsContent value="academic" className="mt-6">
             <AcademicHistory studentId={student.id} />
           </TabsContent>

@@ -2,10 +2,37 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
+import { useQuery } from "@tanstack/react-query";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen, Calendar, FileText, Award, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  BookOpen,
+  Calendar,
+  FileText,
+  Award,
+  TrendingUp,
+  DollarSign,
+  CheckCircle,
+  AlertCircle,
+  MessageSquare,
+  Megaphone,
+  Clock,
+  Target,
+} from "lucide-react";
+import { format, startOfMonth, endOfMonth } from "date-fns";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
@@ -38,6 +65,195 @@ const StudentDashboard = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  // Fetch student profile
+  const { data: studentData } = useQuery({
+    queryKey: ["student-dashboard-profile", user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from("students")
+        .select("*")
+        .eq("user_id", user.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  // Fetch fee status
+  const { data: feeData } = useQuery({
+    queryKey: ["student-fee-status", studentData?.id],
+    queryFn: async () => {
+      if (!studentData) return null;
+      const { data: fees, error } = await supabase
+        .from("student_fees")
+        .select(`
+          *,
+          fee_payments(amount)
+        `)
+        .eq("student_id", studentData.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+      
+      if (error && error.code !== "PGRST116") throw error;
+      
+      if (!fees) return { total: 0, paid: 0, pending: 0, status: "none" };
+      
+      const totalPaid = fees.fee_payments?.reduce((sum: number, p: any) => sum + parseFloat(p.amount), 0) || 0;
+      const pending = fees.final_amount - totalPaid;
+      
+      return {
+        total: fees.final_amount,
+        paid: totalPaid,
+        pending: pending,
+        status: pending > 0 ? "pending" : "paid",
+      };
+    },
+    enabled: !!studentData,
+  });
+
+  // Fetch attendance summary
+  const { data: attendanceData } = useQuery({
+    queryKey: ["student-attendance-summary", studentData?.id],
+    queryFn: async () => {
+      if (!studentData) return null;
+      
+      const start = startOfMonth(new Date());
+      const end = endOfMonth(new Date());
+      
+      const { data, error } = await supabase
+        .from("attendance_records")
+        .select("status")
+        .eq("student_id", studentData.id)
+        .gte("attendance_date", start.toISOString())
+        .lte("attendance_date", end.toISOString());
+      
+      if (error) throw error;
+      
+      const total = data.length;
+      const present = data.filter(r => r.status === "present").length;
+      const percentage = total > 0 ? (present / total) * 100 : 0;
+      
+      return { total, present, percentage };
+    },
+    enabled: !!studentData,
+  });
+
+  // Fetch upcoming tests
+  const { data: upcomingTests } = useQuery({
+    queryKey: ["student-upcoming-tests", studentData?.id],
+    queryFn: async () => {
+      if (!studentData) return [];
+      
+      const { data: classes } = await supabase
+        .from("student_classes")
+        .select("class_id")
+        .eq("student_id", studentData.id);
+      
+      const classIds = classes?.map(c => c.class_id) || [];
+      
+      const { data, error } = await supabase
+        .from("tests")
+        .select("*")
+        .in("class_id", classIds)
+        .eq("status", "active")
+        .gte("starts_at", new Date().toISOString())
+        .order("starts_at")
+        .limit(5);
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!studentData,
+  });
+
+  // Fetch pending assignments
+  const { data: pendingAssignments } = useQuery({
+    queryKey: ["student-pending-assignments", studentData?.id],
+    queryFn: async () => {
+      if (!studentData) return [];
+      
+      const { data: classes } = await supabase
+        .from("student_classes")
+        .select("class_id")
+        .eq("student_id", studentData.id);
+      
+      const classIds = classes?.map(c => c.class_id) || [];
+      
+      const { data, error } = await supabase
+        .from("assignments")
+        .select(`
+          *,
+          assignment_submissions!left(id, status)
+        `)
+        .in("class_id", classIds)
+        .eq("status", "published")
+        .gte("due_date", new Date().toISOString())
+        .order("due_date")
+        .limit(5);
+      
+      if (error) throw error;
+      
+      // Filter out submitted assignments
+      return data?.filter(a => !a.assignment_submissions || a.assignment_submissions.length === 0) || [];
+    },
+    enabled: !!studentData,
+  });
+
+  // Fetch recent test results
+  const { data: recentResults } = useQuery({
+    queryKey: ["student-recent-results", studentData?.id],
+    queryFn: async () => {
+      if (!studentData) return [];
+      
+      const { data, error } = await supabase
+        .from("test_submissions")
+        .select(`
+          *,
+          tests(title, subject, total_marks)
+        `)
+        .eq("student_id", studentData.id)
+        .not("obtained_marks", "is", null)
+        .order("submitted_at", { ascending: false })
+        .limit(10);
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!studentData,
+  });
+
+  // Fetch unread announcements
+  const { data: unreadAnnouncements } = useQuery({
+    queryKey: ["student-unread-announcements", user?.id],
+    queryFn: async () => {
+      if (!user) return 0;
+      
+      const { data: reads } = await supabase
+        .from("announcement_reads")
+        .select("announcement_id")
+        .eq("user_id", user.id);
+      
+      const readIds = reads?.map(r => r.announcement_id) || [];
+      
+      let query = supabase
+        .from("announcements")
+        .select("id", { count: "exact", head: true })
+        .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
+      
+      if (readIds.length > 0) {
+        query = query.not("id", "in", `(${readIds.join(",")})`);
+      }
+      
+      const { count } = await query;
+      
+      return count || 0;
+    },
+    enabled: !!user,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -46,160 +262,303 @@ const StudentDashboard = () => {
     );
   }
 
-  const stats = [
-    {
-      title: "Active Courses",
-      value: "5",
-      icon: BookOpen,
-      description: "Currently enrolled",
-      color: "from-blue-500 to-indigo-600",
-    },
-    {
-      title: "Upcoming Classes",
-      value: "12",
-      icon: Calendar,
-      description: "This week",
-      color: "from-purple-500 to-pink-600",
-    },
-    {
-      title: "Assignments",
-      value: "8",
-      icon: FileText,
-      description: "Pending submission",
-      color: "from-orange-500 to-red-600",
-    },
-    {
-      title: "Average Score",
-      value: "85%",
-      icon: Award,
-      description: "Last semester",
-      color: "from-green-500 to-teal-600",
-      action: () => navigate("/student/performance"),
-    },
-  ];
+  const performanceData = recentResults?.slice(0, 6).reverse().map((result: any) => ({
+    name: result.tests?.subject,
+    score: result.percentage,
+  }));
 
   return (
     <DashboardLayout role="student" user={user}>
       <div className="space-y-6">
-        <div>
-          <h2 className="text-3xl font-bold text-foreground">Welcome back, {user?.user_metadata?.full_name || "Student"}!</h2>
-          <p className="text-muted-foreground mt-1">Here's an overview of your academic progress</p>
+        {/* Welcome Section */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold">
+              Welcome back, {user?.user_metadata?.full_name || studentData?.full_name || "Student"}!
+            </h2>
+            <p className="text-muted-foreground mt-1">
+              {studentData?.student_id && `Student ID: ${studentData.student_id}`}
+            </p>
+          </div>
         </div>
 
+        {/* Quick Stats */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Card 
-                key={stat.title} 
-                className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer"
-                onClick={stat.action}
-              >
-                <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {stat.title}
-                  </CardTitle>
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
-                    <Icon className="w-5 h-5 text-white" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-foreground">{stat.value}</div>
-                  <p className="text-xs text-muted-foreground mt-1">{stat.description}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Attendance</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {attendanceData?.percentage.toFixed(1)}%
+              </div>
+              <Progress value={attendanceData?.percentage || 0} className="mt-2" />
+              <p className="text-xs text-muted-foreground mt-2">
+                {attendanceData?.present}/{attendanceData?.total} days this month
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Fee Status</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {feeData?.status === "paid" ? (
+                  <Badge className="bg-green-500">Paid</Badge>
+                ) : feeData?.status === "pending" ? (
+                  <Badge className="bg-orange-500">Pending</Badge>
+                ) : (
+                  <Badge>N/A</Badge>
+                )}
+              </div>
+              {feeData && feeData.status !== "none" && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  ₹{feeData.pending} pending of ₹{feeData.total}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card 
+            className="hover:shadow-lg transition-shadow cursor-pointer"
+            onClick={() => navigate("/student/assignments")}
+          >
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Pending Assignments</CardTitle>
+              <FileText className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {pendingAssignments?.length || 0}
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Due soon
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card 
+            className="hover:shadow-lg transition-shadow cursor-pointer"
+            onClick={() => navigate("/announcements")}
+          >
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Unread Announcements</CardTitle>
+              <Megaphone className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {unreadAnnouncements || 0}
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                New updates
+              </p>
+            </CardContent>
+          </Card>
         </div>
+
+        {/* Quick Actions */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Quick Actions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Button
+                variant="outline"
+                className="h-20 flex flex-col gap-2"
+                onClick={() => navigate("/student/assignments")}
+              >
+                <FileText className="h-5 w-5" />
+                <span className="text-sm">Assignments</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-20 flex flex-col gap-2"
+                onClick={() => navigate("/student/performance")}
+              >
+                <TrendingUp className="h-5 w-5" />
+                <span className="text-sm">Performance</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-20 flex flex-col gap-2"
+                onClick={() => navigate("/messages")}
+              >
+                <MessageSquare className="h-5 w-5" />
+                <span className="text-sm">Messages</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-20 flex flex-col gap-2"
+                onClick={() => navigate("/announcements")}
+              >
+                <Megaphone className="h-5 w-5" />
+                <span className="text-sm">Announcements</span>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="grid md:grid-cols-2 gap-6">
-          <Card className="shadow-soft">
+          {/* Performance Chart */}
+          <Card>
             <CardHeader>
-              <CardTitle>Recent Courses</CardTitle>
-              <CardDescription>Your active learning paths</CardDescription>
+              <CardTitle>Performance Trend</CardTitle>
+              <CardDescription>Recent test scores</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {["Mathematics", "Physics", "Chemistry"].map((course) => (
-                  <div key={course} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded bg-gradient-primary flex items-center justify-center">
-                        <BookOpen className="w-4 h-4 text-white" />
-                      </div>
-                      <span className="font-medium text-foreground">{course}</span>
-                    </div>
-                    <span className="text-sm text-muted-foreground">In Progress</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-soft">
-            <CardHeader>
-              <CardTitle>Upcoming Assignments</CardTitle>
-              <CardDescription>Due this week</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {[
-                  { name: "Math Problem Set 5", due: "Due in 2 days" },
-                  { name: "Physics Lab Report", due: "Due in 4 days" },
-                  { name: "Chemistry Quiz", due: "Due in 5 days" },
-                ].map((assignment) => (
-                  <div key={assignment.name} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
-                        <FileText className="w-4 h-4 text-white" />
-                      </div>
-                      <span className="font-medium text-foreground">{assignment.name}</span>
-                    </div>
-                    <span className="text-sm text-accent">{assignment.due}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-soft">
-            <CardHeader>
-              <CardTitle>Performance Analytics</CardTitle>
-              <CardDescription>Track your academic progress</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  View detailed analytics of your performance including subject-wise analysis, trends, and areas for improvement.
+              {performanceData && performanceData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={200}>
+                  <LineChart data={performanceData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis domain={[0, 100]} />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="score" stroke="#8884d8" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <p className="text-center text-muted-foreground py-8">
+                  No test results yet
                 </p>
-                <Button 
-                  onClick={() => navigate("/student/performance")} 
-                  className="w-full"
-                >
-                  <TrendingUp className="w-4 h-4 mr-2" />
-                  View Performance Analytics
-                </Button>
-              </div>
+              )}
             </CardContent>
           </Card>
 
-          <Card className="shadow-soft">
+          {/* Recent Test Results */}
+          <Card>
             <CardHeader>
-              <CardTitle>My Assignments</CardTitle>
-              <CardDescription>View and submit homework</CardDescription>
+              <CardTitle>Recent Test Results</CardTitle>
+              <CardDescription>Latest scores</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  View all your pending and submitted assignments, track due dates, and submit your work.
-                </p>
-                <Button 
-                  onClick={() => navigate("/student/assignments")} 
-                  className="w-full"
-                >
-                  <FileText className="w-4 h-4 mr-2" />
-                  View Assignments
-                </Button>
-              </div>
+              <ScrollArea className="h-[200px]">
+                {recentResults && recentResults.length > 0 ? (
+                  <div className="space-y-3">
+                    {recentResults.slice(0, 5).map((result: any) => (
+                      <div key={result.id} className="flex items-center justify-between p-3 rounded-lg bg-muted">
+                        <div className="flex-1">
+                          <div className="font-medium">{result.tests?.title}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {result.tests?.subject}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-bold text-lg">
+                            {result.obtained_marks}/{result.tests?.total_marks}
+                          </div>
+                          <Badge
+                            className={
+                              result.percentage >= 80
+                                ? "bg-green-500"
+                                : result.percentage >= 60
+                                ? "bg-blue-500"
+                                : "bg-orange-500"
+                            }
+                          >
+                            {result.percentage.toFixed(1)}%
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-center text-muted-foreground py-8">
+                    No test results yet
+                  </p>
+                )}
+              </ScrollArea>
+            </CardContent>
+          </Card>
+
+          {/* Upcoming Tests */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Upcoming Tests</CardTitle>
+              <CardDescription>Scheduled assessments</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[250px]">
+                {upcomingTests && upcomingTests.length > 0 ? (
+                  <div className="space-y-3">
+                    {upcomingTests.map((test: any) => (
+                      <div key={test.id} className="p-3 rounded-lg border">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="font-medium">{test.title}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {test.subject}
+                            </div>
+                          </div>
+                          <Badge variant="outline">
+                            {test.total_marks} marks
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                          <Clock className="h-4 w-4" />
+                          {format(new Date(test.starts_at), "PPp")}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-center text-muted-foreground py-8">
+                    No upcoming tests
+                  </p>
+                )}
+              </ScrollArea>
+            </CardContent>
+          </Card>
+
+          {/* Pending Assignments */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Pending Assignments</CardTitle>
+              <CardDescription>Due soon</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[250px]">
+                {pendingAssignments && pendingAssignments.length > 0 ? (
+                  <div className="space-y-3">
+                    {pendingAssignments.map((assignment: any) => (
+                      <div
+                        key={assignment.id}
+                        className="p-3 rounded-lg border cursor-pointer hover:bg-muted transition-colors"
+                        onClick={() => navigate(`/student/assignment/${assignment.id}`)}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="font-medium">{assignment.title}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {assignment.subject}
+                            </div>
+                          </div>
+                          {assignment.difficulty_level && (
+                            <Badge variant="outline">
+                              {assignment.difficulty_level}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 mt-2 text-sm">
+                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                          <span className="text-muted-foreground">
+                            Due {format(new Date(assignment.due_date), "PPP")}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500" />
+                    <p className="text-muted-foreground">All caught up!</p>
+                  </div>
+                )}
+              </ScrollArea>
             </CardContent>
           </Card>
         </div>

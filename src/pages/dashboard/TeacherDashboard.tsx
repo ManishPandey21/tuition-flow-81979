@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Calendar, FileText, BarChart3 } from "lucide-react";
+import { Users, Calendar, FileText, BarChart3, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const TeacherDashboard = () => {
   const navigate = useNavigate();
@@ -155,6 +156,27 @@ const TeacherDashboard = () => {
                     <span className="text-sm text-accent">{item.time}</span>
                   </div>
                 ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-soft">
+            <CardHeader>
+              <CardTitle>Class Analytics</CardTitle>
+              <CardDescription>Performance insights and reports</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  View comprehensive analytics including grade distribution, subject performance, and top performers.
+                </p>
+                <Button 
+                  onClick={() => navigate("/teacher/class-analytics")} 
+                  className="w-full"
+                >
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  View Class Analytics
+                </Button>
               </div>
             </CardContent>
           </Card>

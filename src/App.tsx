@@ -18,9 +18,11 @@ import TestManagement from "./pages/admin/TestManagement";
 import StudentProfile from "./pages/profile/StudentProfile";
 import TeacherProfile from "./pages/profile/TeacherProfile";
 import TakeTest from "./pages/student/TakeTest";
+import PerformanceAnalytics from "./pages/student/PerformanceAnalytics";
 import TestResults from "./pages/teacher/TestResults";
 import GradeSubmission from "./pages/teacher/GradeSubmission";
 import OfflineScoreEntry from "./pages/teacher/OfflineScoreEntry";
+import ClassPerformanceAnalytics from "./pages/teacher/ClassPerformanceAnalytics";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,9 +49,11 @@ const App = () => (
           <Route path="/profile/student" element={<StudentProfile />} />
           <Route path="/profile/teacher" element={<TeacherProfile />} />
           <Route path="/student/test/:testId" element={<TakeTest />} />
+          <Route path="/student/performance" element={<PerformanceAnalytics />} />
           <Route path="/teacher/test-results/:testId" element={<TestResults />} />
           <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />
           <Route path="/teacher/offline-scores/:testId" element={<OfflineScoreEntry />} />
+          <Route path="/teacher/class-analytics" element={<ClassPerformanceAnalytics />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

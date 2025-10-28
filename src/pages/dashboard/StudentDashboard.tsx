@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen, Calendar, FileText, Award } from "lucide-react";
+import { BookOpen, Calendar, FileText, Award, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
@@ -73,6 +74,7 @@ const StudentDashboard = () => {
       icon: Award,
       description: "Last semester",
       color: "from-green-500 to-teal-600",
+      action: () => navigate("/student/performance"),
     },
   ];
 
@@ -88,7 +90,11 @@ const StudentDashboard = () => {
           {stats.map((stat) => {
             const Icon = stat.icon;
             return (
-              <Card key={stat.title} className="shadow-soft hover:shadow-medium transition-smooth">
+              <Card 
+                key={stat.title} 
+                className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer"
+                onClick={stat.action}
+              >
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
@@ -151,6 +157,27 @@ const StudentDashboard = () => {
                     <span className="text-sm text-accent">{assignment.due}</span>
                   </div>
                 ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-soft">
+            <CardHeader>
+              <CardTitle>Performance Analytics</CardTitle>
+              <CardDescription>Track your academic progress</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  View detailed analytics of your performance including subject-wise analysis, trends, and areas for improvement.
+                </p>
+                <Button 
+                  onClick={() => navigate("/student/performance")} 
+                  className="w-full"
+                >
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  View Performance Analytics
+                </Button>
               </div>
             </CardContent>
           </Card>

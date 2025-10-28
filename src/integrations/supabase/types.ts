@@ -452,6 +452,7 @@ export type Database = {
       classes: {
         Row: {
           academic_year: string | null
+          class_timings: string | null
           created_at: string | null
           grade: string | null
           id: string
@@ -459,9 +460,11 @@ export type Database = {
           section: string | null
           teacher_id: string | null
           updated_at: string | null
+          weekdays: string[] | null
         }
         Insert: {
           academic_year?: string | null
+          class_timings?: string | null
           created_at?: string | null
           grade?: string | null
           id?: string
@@ -469,9 +472,11 @@ export type Database = {
           section?: string | null
           teacher_id?: string | null
           updated_at?: string | null
+          weekdays?: string[] | null
         }
         Update: {
           academic_year?: string | null
+          class_timings?: string | null
           created_at?: string | null
           grade?: string | null
           id?: string
@@ -479,6 +484,7 @@ export type Database = {
           section?: string | null
           teacher_id?: string | null
           updated_at?: string | null
+          weekdays?: string[] | null
         }
         Relationships: [
           {

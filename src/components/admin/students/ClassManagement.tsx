@@ -7,8 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Users, Trash2 } from "lucide-react";
+import { Plus, Users, Trash2, Clock, Calendar } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Class = {
   id: string;
@@ -16,6 +17,8 @@ type Class = {
   grade: string;
   section: string;
   academic_year: string;
+  class_timings?: string;
+  weekdays?: string[];
   student_count?: number;
 };
 
@@ -39,7 +42,11 @@ export const ClassManagement = () => {
     grade: "",
     section: "",
     academic_year: new Date().getFullYear().toString(),
+    class_timings: "",
+    weekdays: [] as string[],
   });
+
+  const weekdayOptions = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
   const [selectedStudentId, setSelectedStudentId] = useState("");
 
@@ -107,7 +114,14 @@ export const ClassManagement = () => {
       });
 
       setIsCreateOpen(false);
-      setNewClass({ name: "", grade: "", section: "", academic_year: new Date().getFullYear().toString() });
+      setNewClass({ 
+        name: "", 
+        grade: "", 
+        section: "", 
+        academic_year: new Date().getFullYear().toString(),
+        class_timings: "",
+        weekdays: []
+      });
       fetchClasses();
     } catch (error) {
       toast({
@@ -235,6 +249,40 @@ export const ClassManagement = () => {
                   placeholder="e.g., 2024"
                 />
               </div>
+              <div>
+                <Label>Class Timings</Label>
+                <Input
+                  value={newClass.class_timings}
+                  onChange={(e) => setNewClass({ ...newClass, class_timings: e.target.value })}
+                  placeholder="e.g., 09:00 AM - 10:00 AM"
+                />
+              </div>
+              <div>
+                <Label>Weekdays</Label>
+                <div className="grid grid-cols-2 gap-3 mt-2">
+                  {weekdayOptions.map((day) => (
+                    <div key={day} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={day}
+                        checked={newClass.weekdays.includes(day)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setNewClass({ ...newClass, weekdays: [...newClass.weekdays, day] });
+                          } else {
+                            setNewClass({ 
+                              ...newClass, 
+                              weekdays: newClass.weekdays.filter(d => d !== day) 
+                            });
+                          }
+                        }}
+                      />
+                      <Label htmlFor={day} className="cursor-pointer font-normal">
+                        {day}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <Button onClick={createClass} className="w-full">
                 Create Class
               </Button>
@@ -250,6 +298,8 @@ export const ClassManagement = () => {
               <TableHead>Grade</TableHead>
               <TableHead>Section</TableHead>
               <TableHead>Academic Year</TableHead>
+              <TableHead>Class Timings</TableHead>
+              <TableHead>Weekdays</TableHead>
               <TableHead>Students</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -257,7 +307,7 @@ export const ClassManagement = () => {
           <TableBody>
             {classes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                   No classes found. Create your first class to get started.
                 </TableCell>
               </TableRow>
@@ -268,6 +318,20 @@ export const ClassManagement = () => {
                   <TableCell>Grade {cls.grade}</TableCell>
                   <TableCell>{cls.section}</TableCell>
                   <TableCell>{cls.academic_year}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1 text-sm">
+                      <Clock className="w-3 h-3" />
+                      {cls.class_timings || "Not set"}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1 text-sm">
+                      <Calendar className="w-3 h-3" />
+                      {cls.weekdays && cls.weekdays.length > 0 
+                        ? cls.weekdays.map(d => d.slice(0, 3)).join(", ")
+                        : "Not set"}
+                    </div>
+                  </TableCell>
                   <TableCell>{cls.student_count || 0}</TableCell>
                   <TableCell className="text-right space-x-2">
                     <Dialog open={isAssignOpen && selectedClass?.id === cls.id} onOpenChange={(open) => {

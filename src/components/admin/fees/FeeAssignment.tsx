@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { UserPlus, Users, Edit, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { UserPlus, Users, Edit, Trash2, Search } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -68,6 +69,7 @@ export const FeeAssignment = () => {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [selectedStructure, setSelectedStructure] = useState("");
   const [selectedStudent, setSelectedStudent] = useState("");
@@ -316,6 +318,20 @@ export const FeeAssignment = () => {
     );
   }
 
+  // Filter student fees based on search query
+  const filteredStudentFees = studentFees.filter((fee) => {
+    if (!searchQuery) return true;
+    
+    const query = searchQuery.toLowerCase();
+    return (
+      fee.student.student_id.toLowerCase().includes(query) ||
+      fee.student.full_name.toLowerCase().includes(query) ||
+      fee.student.grade.toLowerCase().includes(query) ||
+      fee.fee_structure.name.toLowerCase().includes(query) ||
+      fee.academic_year.includes(query)
+    );
+  });
+
   return (
     <div className="space-y-6">
       <div className="grid md:grid-cols-2 gap-6">
@@ -450,6 +466,18 @@ export const FeeAssignment = () => {
           <CardTitle>Current Fee Assignments</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="mb-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search by student ID, name, grade, fee structure, or year..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -465,14 +493,14 @@ export const FeeAssignment = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {studentFees.length === 0 ? (
+              {filteredStudentFees.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={9} className="text-center text-muted-foreground">
-                    No fee assignments found
+                    {searchQuery ? "No fee assignments match your search" : "No fee assignments found"}
                   </TableCell>
                 </TableRow>
               ) : (
-                studentFees.map((fee) => (
+                filteredStudentFees.map((fee) => (
                   <TableRow key={fee.id}>
                     <TableCell>{fee.student.student_id}</TableCell>
                     <TableCell>{fee.student.full_name}</TableCell>

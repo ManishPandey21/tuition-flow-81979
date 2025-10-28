@@ -131,7 +131,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: ClipboardCheck, label: "Attendance", path: `/admin/attendance` },
           { icon: BookOpen, label: "Courses", path: `/dashboard/${role}/courses` },
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
-          { icon: Settings, label: "Settings", path: `/dashboard/${role}/settings` },
+          { icon: Settings, label: "Settings", path: `/admin/settings` },
         ];
       default:
         return baseNav;

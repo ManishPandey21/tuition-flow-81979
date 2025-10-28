@@ -15,6 +15,7 @@ import StudentDetails from "./pages/admin/StudentDetails";
 import FeeManagement from "./pages/admin/FeeManagement";
 import AttendanceManagement from "./pages/admin/AttendanceManagement";
 import TestManagement from "./pages/admin/TestManagement";
+import Settings from "./pages/admin/Settings";
 import StudentProfile from "./pages/profile/StudentProfile";
 import TeacherProfile from "./pages/profile/TeacherProfile";
 import TakeTest from "./pages/student/TakeTest";
@@ -53,6 +54,7 @@ const App = () => (
           <Route path="/admin/fees" element={<FeeManagement />} />
           <Route path="/admin/attendance" element={<AttendanceManagement />} />
           <Route path="/admin/tests" element={<TestManagement />} />
+          <Route path="/admin/settings" element={<Settings />} />
           <Route path="/profile/student" element={<StudentProfile />} />
           <Route path="/profile/teacher" element={<TeacherProfile />} />
           <Route path="/student/test/:testId" element={<TakeTest />} />

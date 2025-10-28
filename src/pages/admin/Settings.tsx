@@ -1,0 +1,363 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { User } from "@supabase/supabase-js";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Building2, Upload, Lock, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+
+interface SettingsForm {
+  instituteName: string;
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+const Settings = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [currentLogoUrl, setCurrentLogoUrl] = useState<string>("");
+  const [logoPreview, setLogoPreview] = useState<string>("");
+
+  const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<SettingsForm>();
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        navigate("/auth?role=admin");
+        return;
+      }
+      
+      setUser(session.user);
+      await fetchSettings();
+      setIsLoading(false);
+    };
+
+    checkAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!session) {
+        navigate("/auth?role=admin");
+      } else {
+        setUser(session.user);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  const fetchSettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("institute_name, logo_url")
+        .single();
+      
+      if (error) throw error;
+      
+      if (data) {
+        reset({ instituteName: data.institute_name });
+        setCurrentLogoUrl(data.logo_url || "");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Failed to load settings",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast({
+          title: "Error",
+          description: "Logo size must be less than 2MB",
+          variant: "destructive",
+        });
+        return;
+      }
+      setLogoFile(file);
+      setLogoPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const uploadLogo = async () => {
+    if (!logoFile) return currentLogoUrl;
+
+    try {
+      const fileExt = logoFile.name.split('.').pop();
+      const fileName = `logo-${Date.now()}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('institute-assets')
+        .upload(filePath, logoFile, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('institute-assets')
+        .getPublicUrl(filePath);
+
+      return publicUrl;
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Failed to upload logo",
+        variant: "destructive",
+      });
+      return currentLogoUrl;
+    }
+  };
+
+  const onSubmitInstitute = async (data: SettingsForm) => {
+    setIsSaving(true);
+    try {
+      const logoUrl = await uploadLogo();
+
+      const { error } = await supabase
+        .from("settings")
+        .update({
+          institute_name: data.instituteName,
+          logo_url: logoUrl,
+        })
+        .eq("id", (await supabase.from("settings").select("id").single()).data?.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Institute settings updated successfully",
+      });
+
+      await fetchSettings();
+      setLogoFile(null);
+      setLogoPreview("");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update settings",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const onSubmitPassword = async (data: SettingsForm) => {
+    if (data.newPassword !== data.confirmPassword) {
+      toast({
+        title: "Error",
+        description: "New passwords do not match",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (data.newPassword.length < 6) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 6 characters",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: data.newPassword,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Password updated successfully",
+      });
+
+      reset({
+        ...watch(),
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update password",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <DashboardLayout role="admin" user={user}>
+      <div className="space-y-6 max-w-4xl">
+        <div>
+          <h2 className="text-3xl font-bold text-foreground">Settings</h2>
+          <p className="text-muted-foreground mt-1">Manage institute settings and account preferences</p>
+        </div>
+
+        {/* Institute Settings */}
+        <Card className="shadow-soft">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="w-5 h-5" />
+              Institute Information
+            </CardTitle>
+            <CardDescription>Update your institute name and logo</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit(onSubmitInstitute)} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="instituteName">Institute Name</Label>
+                <Input
+                  id="instituteName"
+                  {...register("instituteName", { required: "Institute name is required" })}
+                  placeholder="Enter institute name"
+                />
+                {errors.instituteName && (
+                  <p className="text-sm text-destructive">{errors.instituteName.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="logo">Institute Logo</Label>
+                <div className="flex items-start gap-4">
+                  <div className="flex-1">
+                    <Input
+                      id="logo"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoChange}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Recommended: Square image, max 2MB
+                    </p>
+                  </div>
+                  {(logoPreview || currentLogoUrl) && (
+                    <div className="w-20 h-20 rounded-lg border bg-muted flex items-center justify-center overflow-hidden">
+                      <img
+                        src={logoPreview || currentLogoUrl}
+                        alt="Logo preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <Button type="submit" disabled={isSaving}>
+                {isSaving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Save Institute Settings
+                  </>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Password Change */}
+        <Card className="shadow-soft">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Lock className="w-5 h-5" />
+              Change Password
+            </CardTitle>
+            <CardDescription>Update your account password</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit(onSubmitPassword)} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="currentPassword">Current Password</Label>
+                <Input
+                  id="currentPassword"
+                  type="password"
+                  {...register("currentPassword")}
+                  placeholder="Enter current password"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">New Password</Label>
+                <Input
+                  id="newPassword"
+                  type="password"
+                  {...register("newPassword", { 
+                    required: "New password is required",
+                    minLength: { value: 6, message: "Password must be at least 6 characters" }
+                  })}
+                  placeholder="Enter new password"
+                />
+                {errors.newPassword && (
+                  <p className="text-sm text-destructive">{errors.newPassword.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  {...register("confirmPassword", { required: "Please confirm your password" })}
+                  placeholder="Confirm new password"
+                />
+                {errors.confirmPassword && (
+                  <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
+                )}
+              </div>
+
+              <Button type="submit" disabled={isSaving}>
+                {isSaving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4 mr-2" />
+                    Update Password
+                  </>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </DashboardLayout>
+  );
+};
+
+export default Settings;

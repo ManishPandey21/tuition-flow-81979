@@ -75,15 +75,14 @@ export const PaymentLinkGenerator = () => {
       .from("students")
       .select("id, full_name")
       .eq("status", "active")
-      .order("full_name")
-      .returns<Student[]>();
+      .order("full_name");
 
     if (error) {
       toast.error("Failed to load students");
       return;
     }
 
-    setStudents(data || []);
+    setStudents((data as Student[]) || []);
   };
 
   const fetchStudentFees = async (studentId: string) => {

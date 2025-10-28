@@ -2,14 +2,45 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
+import { useQuery } from "@tanstack/react-query";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Calendar, Award, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Users,
+  Calendar,
+  Award,
+  TrendingUp,
+  DollarSign,
+  FileText,
+  MessageSquare,
+  Download,
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  Megaphone,
+} from "lucide-react";
+import { format, startOfMonth, endOfMonth } from "date-fns";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
 
 const ParentDashboard = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -37,6 +68,185 @@ const ParentDashboard = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  // Fetch children data
+  const { data: childrenData } = useQuery({
+    queryKey: ["parent-children", user?.email],
+    queryFn: async () => {
+      if (!user?.email) return [];
+
+      // Find children by parent email/phone
+      const { data, error } = await supabase
+        .from("parents")
+        .select(`
+          *,
+          students(*)
+        `)
+        .or(`email.eq.${user.email},phone.eq.${user.email}`);
+
+      if (error) throw error;
+      return data?.map(p => p.students).filter(Boolean) || [];
+    },
+    enabled: !!user,
+  });
+
+  // Set first child as selected by default
+  useEffect(() => {
+    if (childrenData && childrenData.length > 0 && !selectedChildId) {
+      setSelectedChildId(childrenData[0].id);
+    }
+  }, [childrenData, selectedChildId]);
+
+  const selectedChild = childrenData?.find(c => c.id === selectedChildId);
+
+  // Fetch attendance for selected child
+  const { data: attendanceData } = useQuery({
+    queryKey: ["child-attendance", selectedChildId],
+    queryFn: async () => {
+      if (!selectedChildId) return null;
+
+      const start = startOfMonth(new Date());
+      const end = endOfMonth(new Date());
+
+      const { data, error } = await supabase
+        .from("attendance_records")
+        .select("status")
+        .eq("student_id", selectedChildId)
+        .gte("attendance_date", start.toISOString())
+        .lte("attendance_date", end.toISOString());
+
+      if (error) throw error;
+
+      const total = data.length;
+      const present = data.filter(r => r.status === "present").length;
+      const percentage = total > 0 ? (present / total) * 100 : 0;
+
+      return { total, present, percentage };
+    },
+    enabled: !!selectedChildId,
+  });
+
+  // Fetch fee status for selected child
+  const { data: feeData } = useQuery({
+    queryKey: ["child-fees", selectedChildId],
+    queryFn: async () => {
+      if (!selectedChildId) return null;
+
+      const { data: fees, error } = await supabase
+        .from("student_fees")
+        .select(`
+          *,
+          fee_payments(amount)
+        `)
+        .eq("student_id", selectedChildId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (error && error.code !== "PGRST116") throw error;
+
+      if (!fees) return { total: 0, paid: 0, pending: 0, status: "none" };
+
+      const totalPaid = fees.fee_payments?.reduce((sum: number, p: any) => sum + parseFloat(p.amount), 0) || 0;
+      const pending = fees.final_amount - totalPaid;
+
+      return {
+        total: fees.final_amount,
+        paid: totalPaid,
+        pending: pending,
+        status: pending > 0 ? "pending" : "paid",
+      };
+    },
+    enabled: !!selectedChildId,
+  });
+
+  // Fetch test results for selected child
+  const { data: testResults } = useQuery({
+    queryKey: ["child-test-results", selectedChildId],
+    queryFn: async () => {
+      if (!selectedChildId) return [];
+
+      const { data, error } = await supabase
+        .from("test_submissions")
+        .select(`
+          *,
+          tests(title, subject, total_marks)
+        `)
+        .eq("student_id", selectedChildId)
+        .not("obtained_marks", "is", null)
+        .order("submitted_at", { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedChildId,
+  });
+
+  // Fetch assignments for selected child
+  const { data: assignmentsData } = useQuery({
+    queryKey: ["child-assignments", selectedChildId],
+    queryFn: async () => {
+      if (!selectedChildId) return { total: 0, pending: 0, completed: 0 };
+
+      const { data: classes } = await supabase
+        .from("student_classes")
+        .select("class_id")
+        .eq("student_id", selectedChildId);
+
+      const classIds = classes?.map(c => c.class_id) || [];
+
+      const { data: assignments, error } = await supabase
+        .from("assignments")
+        .select(`
+          *,
+          assignment_submissions!left(id, status, student_id)
+        `)
+        .in("class_id", classIds)
+        .eq("status", "published");
+
+      if (error) throw error;
+
+      const total = assignments?.length || 0;
+      const completed = assignments?.filter(a =>
+        a.assignment_submissions?.some((s: any) => s.student_id === selectedChildId)
+      ).length || 0;
+      const pending = total - completed;
+
+      return { total, pending, completed };
+    },
+    enabled: !!selectedChildId,
+  });
+
+  // Fetch announcements
+  const { data: unreadAnnouncements } = useQuery({
+    queryKey: ["parent-announcements", user?.id],
+    queryFn: async () => {
+      if (!user) return 0;
+
+      const { data: reads } = await supabase
+        .from("announcement_reads")
+        .select("announcement_id")
+        .eq("user_id", user.id);
+
+      const readIds = reads?.map(r => r.announcement_id) || [];
+
+      let query = supabase
+        .from("announcements")
+        .select("id", { count: "exact", head: true })
+        .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
+        .in("audience", ["all", "parents"]);
+
+      if (readIds.length > 0) {
+        query = query.not("id", "in", `(${readIds.join(",")})`);
+      }
+
+      const { count } = await query;
+
+      return count || 0;
+    },
+    enabled: !!user,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -45,122 +255,360 @@ const ParentDashboard = () => {
     );
   }
 
-  const stats = [
-    {
-      title: "Children",
-      value: "2",
-      icon: Users,
-      description: "Registered students",
-      color: "from-blue-500 to-indigo-600",
-    },
-    {
-      title: "Attendance",
-      value: "94%",
-      icon: Calendar,
-      description: "This month",
-      color: "from-purple-500 to-pink-600",
-    },
-    {
-      title: "Average Grade",
-      value: "87%",
-      icon: Award,
-      description: "Combined average",
-      color: "from-green-500 to-teal-600",
-    },
-    {
-      title: "Progress",
-      value: "+5%",
-      icon: TrendingUp,
-      description: "vs last month",
-      color: "from-orange-500 to-red-600",
-    },
-  ];
+  const performanceData = testResults?.slice(0, 6).reverse().map((result: any) => ({
+    name: result.tests?.subject?.substring(0, 8),
+    score: result.percentage,
+    marks: result.obtained_marks,
+  }));
 
   return (
     <DashboardLayout role="parent" user={user}>
       <div className="space-y-6">
-        <div>
-          <h2 className="text-3xl font-bold text-foreground">Welcome back, {user?.user_metadata?.full_name || "Parent"}!</h2>
-          <p className="text-muted-foreground mt-1">Track your children's academic progress</p>
+        {/* Welcome Section */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold">
+              Welcome back, {user?.user_metadata?.full_name || "Parent"}!
+            </h2>
+            <p className="text-muted-foreground mt-1">
+              Track your child's academic progress and stay connected
+            </p>
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Card key={stat.title} className="shadow-soft hover:shadow-medium transition-smooth">
+        {/* Children Selector */}
+        {childrenData && childrenData.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Your Children</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-4 flex-wrap">
+                {childrenData.map((child: any) => (
+                  <Button
+                    key={child.id}
+                    variant={selectedChildId === child.id ? "default" : "outline"}
+                    onClick={() => setSelectedChildId(child.id)}
+                    className="flex items-center gap-2"
+                  >
+                    <Users className="h-4 w-4" />
+                    <div className="text-left">
+                      <div className="font-medium">{child.full_name}</div>
+                      <div className="text-xs">{child.grade}</div>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {selectedChild ? (
+          <>
+            {/* Quick Stats */}
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card className="hover:shadow-lg transition-shadow">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {stat.title}
-                  </CardTitle>
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
-                    <Icon className="w-5 h-5 text-white" />
-                  </div>
+                  <CardTitle className="text-sm font-medium">Attendance</CardTitle>
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-foreground">{stat.value}</div>
-                  <p className="text-xs text-muted-foreground mt-1">{stat.description}</p>
+                  <div className="text-2xl font-bold">
+                    {attendanceData?.percentage.toFixed(1)}%
+                  </div>
+                  <Progress value={attendanceData?.percentage || 0} className="mt-2" />
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {attendanceData?.present}/{attendanceData?.total} days this month
+                  </p>
                 </CardContent>
               </Card>
-            );
-          })}
-        </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <Card className="shadow-soft">
-            <CardHeader>
-              <CardTitle>Children Overview</CardTitle>
-              <CardDescription>Academic performance summary</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {[
-                  { name: "Sarah Johnson", grade: "Grade 10", average: "92%" },
-                  { name: "Michael Johnson", grade: "Grade 8", average: "82%" },
-                ].map((child) => (
-                  <div key={child.name} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded bg-gradient-primary flex items-center justify-center">
-                        <Users className="w-4 h-4 text-white" />
+              <Card className="hover:shadow-lg transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                  <CardTitle className="text-sm font-medium">Fee Status</CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {feeData?.status === "paid" ? (
+                      <Badge className="bg-green-500">Paid</Badge>
+                    ) : feeData?.status === "pending" ? (
+                      <Badge className="bg-orange-500">Pending</Badge>
+                    ) : (
+                      <Badge>N/A</Badge>
+                    )}
+                  </div>
+                  {feeData && feeData.status !== "none" && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      ₹{feeData.pending} pending of ₹{feeData.total}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="hover:shadow-lg transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                  <CardTitle className="text-sm font-medium">Assignments</CardTitle>
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {assignmentsData?.pending || 0}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {assignmentsData?.completed} completed of {assignmentsData?.total}
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate("/announcements")}>
+                <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                  <CardTitle className="text-sm font-medium">Announcements</CardTitle>
+                  <Megaphone className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {unreadAnnouncements || 0}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Unread notifications
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Quick Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Button
+                    variant="outline"
+                    className="h-20 flex flex-col gap-2"
+                    onClick={() => navigate("/messages")}
+                  >
+                    <MessageSquare className="h-5 w-5" />
+                    <span className="text-sm">Message Teacher</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-20 flex flex-col gap-2"
+                    onClick={() => navigate("/announcements")}
+                  >
+                    <Megaphone className="h-5 w-5" />
+                    <span className="text-sm">View Announcements</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-20 flex flex-col gap-2"
+                    disabled
+                  >
+                    <Download className="h-5 w-5" />
+                    <span className="text-sm">Download Reports</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-20 flex flex-col gap-2"
+                    disabled
+                  >
+                    <Calendar className="h-5 w-5" />
+                    <span className="text-sm">Event Calendar</span>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Performance Chart */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Academic Performance</CardTitle>
+                  <CardDescription>Recent test scores</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {performanceData && performanceData.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={250}>
+                      <BarChart data={performanceData}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="name" />
+                        <YAxis domain={[0, 100]} />
+                        <Tooltip />
+                        <Legend />
+                        <Bar dataKey="score" fill="#8884d8" name="Percentage" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-center text-muted-foreground py-8">
+                      No test results yet
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Recent Test Results */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Recent Test Results</CardTitle>
+                  <CardDescription>Latest scores and grades</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-[250px]">
+                    {testResults && testResults.length > 0 ? (
+                      <div className="space-y-3">
+                        {testResults.slice(0, 5).map((result: any) => (
+                          <div key={result.id} className="p-3 rounded-lg border">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex-1">
+                                <div className="font-medium">{result.tests?.title}</div>
+                                <div className="text-sm text-muted-foreground">
+                                  {result.tests?.subject}
+                                </div>
+                              </div>
+                              <Badge
+                                className={
+                                  result.percentage >= 80
+                                    ? "bg-green-500"
+                                    : result.percentage >= 60
+                                    ? "bg-blue-500"
+                                    : "bg-orange-500"
+                                }
+                              >
+                                {result.percentage.toFixed(1)}%
+                              </Badge>
+                            </div>
+                            <div className="flex items-center justify-between text-sm">
+                              <span className="text-muted-foreground">
+                                {result.obtained_marks}/{result.tests?.total_marks} marks
+                              </span>
+                              <span className="text-muted-foreground">
+                                {format(new Date(result.submitted_at), "PPP")}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div>
-                        <p className="font-medium text-foreground">{child.name}</p>
-                        <p className="text-sm text-muted-foreground">{child.grade}</p>
+                    ) : (
+                      <p className="text-center text-muted-foreground py-8">
+                        No test results available
+                      </p>
+                    )}
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+
+              {/* Attendance Details */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Attendance Overview</CardTitle>
+                  <CardDescription>Monthly attendance summary</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-4 rounded-lg bg-green-50 dark:bg-green-900/20">
+                      <div className="flex items-center gap-3">
+                        <CheckCircle className="h-8 w-8 text-green-600" />
+                        <div>
+                          <div className="font-semibold">Present</div>
+                          <div className="text-sm text-muted-foreground">Days attended</div>
+                        </div>
+                      </div>
+                      <div className="text-2xl font-bold text-green-600">
+                        {attendanceData?.present}
                       </div>
                     </div>
-                    <span className="text-sm font-medium text-foreground">{child.average}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
 
-          <Card className="shadow-soft">
-            <CardHeader>
-              <CardTitle>Recent Updates</CardTitle>
-              <CardDescription>Latest notifications</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {[
-                  { message: "Sarah scored 95% in Math test", time: "2 hours ago" },
-                  { message: "Michael's assignment submitted", time: "5 hours ago" },
-                  { message: "Parent-teacher meeting scheduled", time: "1 day ago" },
-                ].map((update) => (
-                  <div key={update.message} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
-                        <Award className="w-4 h-4 text-white" />
+                    <div className="flex items-center justify-between p-4 rounded-lg bg-red-50 dark:bg-red-900/20">
+                      <div className="flex items-center gap-3">
+                        <AlertCircle className="h-8 w-8 text-red-600" />
+                        <div>
+                          <div className="font-semibold">Absent</div>
+                          <div className="text-sm text-muted-foreground">Days missed</div>
+                        </div>
                       </div>
-                      <span className="font-medium text-foreground">{update.message}</span>
+                      <div className="text-2xl font-bold text-red-600">
+                        {(attendanceData?.total || 0) - (attendanceData?.present || 0)}
+                      </div>
                     </div>
-                    <span className="text-sm text-accent">{update.time}</span>
+
+                    {attendanceData && attendanceData.percentage < 75 && (
+                      <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                        <AlertCircle className="h-5 w-5 text-orange-600" />
+                        <p className="text-sm text-orange-600">
+                          Attendance is below 75%. Please ensure regular attendance.
+                        </p>
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
+                </CardContent>
+              </Card>
+
+              {/* Homework Status */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Homework Status</CardTitle>
+                  <CardDescription>Assignment completion tracking</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Completion Rate</span>
+                        <span className="font-medium">
+                          {assignmentsData?.total
+                            ? Math.round((assignmentsData.completed / assignmentsData.total) * 100)
+                            : 0}%
+                        </span>
+                      </div>
+                      <Progress
+                        value={
+                          assignmentsData?.total
+                            ? (assignmentsData.completed / assignmentsData.total) * 100
+                            : 0
+                        }
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 pt-4">
+                      <div className="p-4 rounded-lg border">
+                        <div className="text-2xl font-bold text-green-600">
+                          {assignmentsData?.completed}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Completed</div>
+                      </div>
+                      <div className="p-4 rounded-lg border">
+                        <div className="text-2xl font-bold text-orange-600">
+                          {assignmentsData?.pending}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Pending</div>
+                      </div>
+                    </div>
+
+                    {assignmentsData && assignmentsData.pending > 0 && (
+                      <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                        <Clock className="h-5 w-5 text-orange-600" />
+                        <p className="text-sm text-orange-600">
+                          {assignmentsData.pending} assignment{assignmentsData.pending > 1 ? "s" : ""} pending submission
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </>
+        ) : (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <Users className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="text-xl font-semibold mb-2">No Children Found</h3>
+              <p className="text-muted-foreground">
+                No student records are linked to your account. Please contact the school administration.
+              </p>
             </CardContent>
           </Card>
-        </div>
+        )}
       </div>
     </DashboardLayout>
   );

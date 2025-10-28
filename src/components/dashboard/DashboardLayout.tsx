@@ -100,27 +100,26 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       case "student":
         return [
           ...baseNav,
-          { icon: BookOpen, label: "My Courses", path: `/dashboard/${role}/courses` },
-          { icon: FileText, label: "Assignments", path: `/dashboard/${role}/assignments` },
-          { icon: Calendar, label: "Schedule", path: `/dashboard/${role}/schedule` },
-          { icon: Award, label: "Grades", path: `/dashboard/${role}/grades` },
+          { icon: FileText, label: "Assignments", path: `/student/assignments` },
+          { icon: BarChart3, label: "Performance", path: `/student/performance` },
           { icon: UserCircle, label: "My Profile", path: `/profile/student` },
+          { icon: MessageSquare, label: "Messages", path: `/messages` },
+          { icon: Bell, label: "Announcements", path: `/announcements` },
         ];
       case "teacher":
         return [
           ...baseNav,
-          { icon: Users, label: "My Classes", path: `/dashboard/${role}/classes` },
-          { icon: FileText, label: "Assignments", path: `/dashboard/${role}/assignments` },
-          { icon: BarChart3, label: "Analytics", path: `/dashboard/${role}/analytics` },
-          { icon: Calendar, label: "Schedule", path: `/dashboard/${role}/schedule` },
+          { icon: FileText, label: "Assignments", path: `/teacher/assignments` },
+          { icon: BarChart3, label: "Class Analytics", path: `/teacher/class-analytics` },
           { icon: UserCircle, label: "My Profile", path: `/profile/teacher` },
+          { icon: MessageSquare, label: "Messages", path: `/messages` },
+          { icon: Bell, label: "Announcements", path: `/announcements` },
         ];
       case "parent":
         return [
           ...baseNav,
-          { icon: Users, label: "Children", path: `/dashboard/${role}/children` },
-          { icon: BarChart3, label: "Progress", path: `/dashboard/${role}/progress` },
-          { icon: Calendar, label: "Attendance", path: `/dashboard/${role}/attendance` },
+          { icon: MessageSquare, label: "Messages", path: `/messages` },
+          { icon: Bell, label: "Announcements", path: `/announcements` },
         ];
       case "admin":
         return [
@@ -129,8 +128,10 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: UserCog, label: "Student Management", path: `/admin/students` },
           { icon: DollarSign, label: "Fee Management", path: `/admin/fees` },
           { icon: ClipboardCheck, label: "Attendance", path: `/admin/attendance` },
-          { icon: BookOpen, label: "Courses", path: `/dashboard/${role}/courses` },
+          { icon: Award, label: "Tests", path: `/admin/tests` },
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
+          { icon: MessageSquare, label: "Messages", path: `/messages` },
+          { icon: Bell, label: "Announcements", path: `/announcements` },
           { icon: Settings, label: "Settings", path: `/admin/settings` },
         ];
       default:
@@ -144,10 +145,15 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
 
   // Mobile quick actions
   const mobileQuickActions = [
-    { icon: Home, label: "Home", path: `/dashboard/${role}` },
-    { icon: MessageSquare, label: "Messages", path: "/messages" },
-    { icon: Bell, label: "Alerts", path: "/announcements" },
-    { icon: UserCircle, label: "Profile", path: role === 'student' ? '/profile/student' : role === 'teacher' ? '/profile/teacher' : `/dashboard/${role}` },
+    { icon: Home, label: "Home", path: `/dashboard/${role}`, key: 'home' },
+    { icon: MessageSquare, label: "Messages", path: "/messages", key: 'messages' },
+    { icon: Bell, label: "Alerts", path: "/announcements", key: 'announcements' },
+    { 
+      icon: UserCircle, 
+      label: "Profile", 
+      path: role === 'student' ? '/profile/student' : role === 'teacher' ? '/profile/teacher' : `/dashboard/${role}`,
+      key: 'profile'
+    },
   ];
 
   const NavigationContent = () => (
@@ -277,7 +283,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
             const isActive = isActivePath(action.path);
             return (
               <button
-                key={action.path}
+                key={action.key}
                 onClick={() => navigate(action.path)}
                 className={`flex flex-col items-center justify-center gap-1 p-3 rounded-lg transition-smooth touch-manipulation active:scale-95 ${
                   isActive

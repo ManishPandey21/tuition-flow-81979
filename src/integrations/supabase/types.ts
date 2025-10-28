@@ -1017,6 +1017,7 @@ export type Database = {
           phone: string | null
           student_id: string
           updated_at: string
+          user_id: string | null
           whatsapp_number: string | null
         }
         Insert: {
@@ -1027,6 +1028,7 @@ export type Database = {
           phone?: string | null
           student_id: string
           updated_at?: string
+          user_id?: string | null
           whatsapp_number?: string | null
         }
         Update: {
@@ -1037,6 +1039,7 @@ export type Database = {
           phone?: string | null
           student_id?: string
           updated_at?: string
+          user_id?: string | null
           whatsapp_number?: string | null
         }
         Relationships: [

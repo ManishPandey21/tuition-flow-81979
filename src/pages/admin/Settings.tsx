@@ -11,8 +11,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 
-interface SettingsForm {
+interface InstituteForm {
   instituteName: string;
+}
+
+interface PasswordForm {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
@@ -28,7 +31,8 @@ const Settings = () => {
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string>("");
   const [logoPreview, setLogoPreview] = useState<string>("");
 
-  const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<SettingsForm>();
+  const instituteForm = useForm<InstituteForm>();
+  const passwordForm = useForm<PasswordForm>();
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -67,7 +71,7 @@ const Settings = () => {
       if (error) throw error;
       
       if (data) {
-        reset({ instituteName: data.institute_name });
+        instituteForm.reset({ instituteName: data.institute_name });
         setCurrentLogoUrl(data.logo_url || "");
       }
     } catch (error: any) {
@@ -124,7 +128,7 @@ const Settings = () => {
     }
   };
 
-  const onSubmitInstitute = async (data: SettingsForm) => {
+  const onSubmitInstitute = async (data: InstituteForm) => {
     setIsSaving(true);
     try {
       const logoUrl = await uploadLogo();
@@ -158,7 +162,7 @@ const Settings = () => {
     }
   };
 
-  const onSubmitPassword = async (data: SettingsForm) => {
+  const onSubmitPassword = async (data: PasswordForm) => {
     if (data.newPassword !== data.confirmPassword) {
       toast({
         title: "Error",
@@ -190,8 +194,7 @@ const Settings = () => {
         description: "Password updated successfully",
       });
 
-      reset({
-        ...watch(),
+      passwordForm.reset({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
@@ -233,16 +236,16 @@ const Settings = () => {
             <CardDescription>Update your institute name and logo</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmitInstitute)} className="space-y-6">
+            <form onSubmit={instituteForm.handleSubmit(onSubmitInstitute)} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="instituteName">Institute Name</Label>
                 <Input
                   id="instituteName"
-                  {...register("instituteName", { required: "Institute name is required" })}
+                  {...instituteForm.register("instituteName", { required: "Institute name is required" })}
                   placeholder="Enter institute name"
                 />
-                {errors.instituteName && (
-                  <p className="text-sm text-destructive">{errors.instituteName.message}</p>
+                {instituteForm.formState.errors.instituteName && (
+                  <p className="text-sm text-destructive">{instituteForm.formState.errors.instituteName.message}</p>
                 )}
               </div>
 
@@ -299,13 +302,13 @@ const Settings = () => {
             <CardDescription>Update your account password</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmitPassword)} className="space-y-4">
+            <form onSubmit={passwordForm.handleSubmit(onSubmitPassword)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="currentPassword">Current Password</Label>
                 <Input
                   id="currentPassword"
                   type="password"
-                  {...register("currentPassword")}
+                  {...passwordForm.register("currentPassword")}
                   placeholder="Enter current password"
                 />
               </div>
@@ -315,14 +318,14 @@ const Settings = () => {
                 <Input
                   id="newPassword"
                   type="password"
-                  {...register("newPassword", { 
+                  {...passwordForm.register("newPassword", { 
                     required: "New password is required",
                     minLength: { value: 6, message: "Password must be at least 6 characters" }
                   })}
                   placeholder="Enter new password"
                 />
-                {errors.newPassword && (
-                  <p className="text-sm text-destructive">{errors.newPassword.message}</p>
+                {passwordForm.formState.errors.newPassword && (
+                  <p className="text-sm text-destructive">{passwordForm.formState.errors.newPassword.message}</p>
                 )}
               </div>
 
@@ -331,11 +334,11 @@ const Settings = () => {
                 <Input
                   id="confirmPassword"
                   type="password"
-                  {...register("confirmPassword", { required: "Please confirm your password" })}
+                  {...passwordForm.register("confirmPassword", { required: "Please confirm your password" })}
                   placeholder="Confirm new password"
                 />
-                {errors.confirmPassword && (
-                  <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
+                {passwordForm.formState.errors.confirmPassword && (
+                  <p className="text-sm text-destructive">{passwordForm.formState.errors.confirmPassword.message}</p>
                 )}
               </div>
 

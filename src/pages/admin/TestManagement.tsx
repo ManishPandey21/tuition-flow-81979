@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 import TestCreation from "@/components/admin/tests/TestCreation";
 import QuestionBank from "@/components/admin/tests/QuestionBank";
 import TestList from "@/components/admin/tests/TestList";
@@ -8,15 +11,31 @@ import TestTemplates from "@/components/admin/tests/TestTemplates";
 
 const TestManagement = () => {
   const [activeTab, setActiveTab] = useState("tests");
+  const navigate = useNavigate();
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Test Management</h1>
-        <p className="text-muted-foreground mt-2">
-          Create and manage tests, questions, and templates
-        </p>
+    <div className="min-h-screen">
+      {/* Navbar */}
+      <div className="bg-background border-b sticky top-0 z-10">
+        <div className="container mx-auto px-6 py-4">
+          <Button
+            onClick={() => navigate("/dashboard/admin")}
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Dashboard
+          </Button>
+        </div>
       </div>
+
+      {/* Main Content */}
+      <div className="container mx-auto p-6 space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">Test Management</h1>
+          <p className="text-muted-foreground mt-2">
+            Create and manage tests, questions, and templates
+          </p>
+        </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-4">
@@ -82,6 +101,7 @@ const TestManagement = () => {
           </Card>
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   );
 };

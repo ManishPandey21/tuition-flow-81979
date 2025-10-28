@@ -21,7 +21,7 @@ const AnnouncementList = () => {
         .from("announcements")
         .select(`
           *,
-          profiles!announcements_created_by_fkey(full_name),
+          profiles!created_by(full_name),
           classes(name),
           announcement_attachments(*),
           announcement_reads(user_id)

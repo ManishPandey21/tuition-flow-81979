@@ -29,6 +29,7 @@ import AssignmentSubmission from "./pages/student/AssignmentSubmission";
 import AssignmentGrading from "./pages/teacher/AssignmentGrading";
 import Messages from "./pages/Messages";
 import Announcements from "./pages/Announcements";
+import Reports from "./pages/admin/Reports";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ const App = () => (
           <Route path="/teacher/assignment/:assignmentId/grade" element={<AssignmentGrading />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/announcements" element={<Announcements />} />
+          <Route path="/admin/reports" element={<Reports />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

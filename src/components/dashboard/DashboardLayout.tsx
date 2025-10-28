@@ -130,7 +130,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: DollarSign, label: "Fee Management", path: `/admin/fees` },
           { icon: ClipboardCheck, label: "Attendance", path: `/admin/attendance` },
           { icon: BookOpen, label: "Courses", path: `/dashboard/${role}/courses` },
-          { icon: BarChart3, label: "Reports", path: `/dashboard/${role}/reports` },
+          { icon: BarChart3, label: "Reports", path: `/admin/reports` },
           { icon: Settings, label: "Settings", path: `/dashboard/${role}/settings` },
         ];
       default:

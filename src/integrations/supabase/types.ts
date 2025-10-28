@@ -1115,6 +1115,161 @@ export type Database = {
         }
         Relationships: []
       }
+      report_configurations: {
+        Row: {
+          category: string
+          chart_config: Json | null
+          columns: Json | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          filters: Json | null
+          id: string
+          is_public: boolean | null
+          name: string
+          report_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          chart_config?: Json | null
+          columns?: Json | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          filters?: Json | null
+          id?: string
+          is_public?: boolean | null
+          name: string
+          report_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          chart_config?: Json | null
+          columns?: Json | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          filters?: Json | null
+          id?: string
+          is_public?: boolean | null
+          name?: string
+          report_type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      report_runs: {
+        Row: {
+          completed_at: string | null
+          error_message: string | null
+          file_path: string | null
+          id: string
+          report_config_id: string | null
+          result_data: Json | null
+          run_by: string | null
+          scheduled_report_id: string | null
+          started_at: string | null
+          status: string
+        }
+        Insert: {
+          completed_at?: string | null
+          error_message?: string | null
+          file_path?: string | null
+          id?: string
+          report_config_id?: string | null
+          result_data?: Json | null
+          run_by?: string | null
+          scheduled_report_id?: string | null
+          started_at?: string | null
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          error_message?: string | null
+          file_path?: string | null
+          id?: string
+          report_config_id?: string | null
+          result_data?: Json | null
+          run_by?: string | null
+          scheduled_report_id?: string | null
+          started_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_runs_report_config_id_fkey"
+            columns: ["report_config_id"]
+            isOneToOne: false
+            referencedRelation: "report_configurations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_runs_scheduled_report_id_fkey"
+            columns: ["scheduled_report_id"]
+            isOneToOne: false
+            referencedRelation: "scheduled_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scheduled_reports: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          cron_expression: string | null
+          format: string
+          id: string
+          is_active: boolean | null
+          last_run_at: string | null
+          name: string
+          next_run_at: string | null
+          recipients: Json | null
+          report_config_id: string | null
+          schedule_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          cron_expression?: string | null
+          format?: string
+          id?: string
+          is_active?: boolean | null
+          last_run_at?: string | null
+          name: string
+          next_run_at?: string | null
+          recipients?: Json | null
+          report_config_id?: string | null
+          schedule_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          cron_expression?: string | null
+          format?: string
+          id?: string
+          is_active?: boolean | null
+          last_run_at?: string | null
+          name?: string
+          next_run_at?: string | null
+          recipients?: Json | null
+          report_config_id?: string | null
+          schedule_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_reports_report_config_id_fkey"
+            columns: ["report_config_id"]
+            isOneToOne: false
+            referencedRelation: "report_configurations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settings: {
         Row: {
           created_at: string

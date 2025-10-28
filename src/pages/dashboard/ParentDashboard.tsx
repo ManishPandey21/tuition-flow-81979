@@ -70,18 +70,18 @@ const ParentDashboard = () => {
 
   // Fetch children data
   const { data: childrenData } = useQuery({
-    queryKey: ["parent-children", user?.email],
+    queryKey: ["parent-children", user?.id],
     queryFn: async () => {
-      if (!user?.email) return [];
+      if (!user?.id) return [];
 
-      // Find children by parent email/phone
+      // Find children by parent user_id
       const { data, error } = await supabase
         .from("parents")
         .select(`
           *,
           students(*)
         `)
-        .or(`email.eq.${user.email},phone.eq.${user.email}`);
+        .eq("user_id", user.id);
 
       if (error) throw error;
       return data?.map(p => p.students).filter(Boolean) || [];

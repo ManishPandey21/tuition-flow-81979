@@ -7,8 +7,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { UserPlus, Users } from "lucide-react";
+import { UserPlus, Users, Edit, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type FeeStructure = {
   id: string;
@@ -29,17 +39,41 @@ type Class = {
   grade: string;
 };
 
+type StudentFee = {
+  id: string;
+  student_id: string;
+  fee_structure_id: string;
+  total_amount: number;
+  discount_amount: number;
+  final_amount: number;
+  academic_year: string;
+  student: {
+    student_id: string;
+    full_name: string;
+    grade: string;
+  };
+  fee_structure: {
+    name: string;
+    academic_year: string;
+  };
+};
+
 export const FeeAssignment = () => {
   const [structures, setStructures] = useState<FeeStructure[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
+  const [studentFees, setStudentFees] = useState<StudentFee[]>([]);
   const [isSingleOpen, setIsSingleOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const [selectedStructure, setSelectedStructure] = useState("");
   const [selectedStudent, setSelectedStudent] = useState("");
   const [selectedClass, setSelectedClass] = useState("");
+  const [editingFee, setEditingFee] = useState<StudentFee | null>(null);
+  const [deletingFeeId, setDeletingFeeId] = useState<string>("");
 
   useEffect(() => {
     fetchData();
@@ -47,19 +81,32 @@ export const FeeAssignment = () => {
 
   const fetchData = async () => {
     try {
-      const [structuresRes, studentsRes, classesRes] = await Promise.all([
+      const [structuresRes, studentsRes, classesRes, feesRes] = await Promise.all([
         supabase.from("fee_structures").select("id, name, academic_year").eq("is_active", true),
         supabase.from("students").select("id, student_id, full_name, grade").eq("enrollment_status", "active"),
         supabase.from("classes").select("id, name, grade"),
+        supabase.from("student_fees").select(`
+          id,
+          student_id,
+          fee_structure_id,
+          total_amount,
+          discount_amount,
+          final_amount,
+          academic_year,
+          student:students(student_id, full_name, grade),
+          fee_structure:fee_structures(name, academic_year)
+        `).order("created_at", { ascending: false }),
       ]);
 
       if (structuresRes.error) throw structuresRes.error;
       if (studentsRes.error) throw studentsRes.error;
       if (classesRes.error) throw classesRes.error;
+      if (feesRes.error) throw feesRes.error;
 
       setStructures(structuresRes.data || []);
       setStudents(studentsRes.data || []);
       setClasses(classesRes.data || []);
+      setStudentFees(feesRes.data as any || []);
     } catch (error) {
       toast({
         title: "Error",
@@ -116,6 +163,7 @@ export const FeeAssignment = () => {
       setIsSingleOpen(false);
       setSelectedStructure("");
       setSelectedStudent("");
+      fetchData(); // Refresh the list
     } catch (error: any) {
       toast({
         title: "Error",
@@ -123,6 +171,89 @@ export const FeeAssignment = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const updateFeeAssignment = async () => {
+    if (!selectedStructure || !editingFee) {
+      toast({
+        title: "Validation Error",
+        description: "Please select a fee structure",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const totalAmount = await calculateFeeAmount(selectedStructure);
+      const structure = structures.find(s => s.id === selectedStructure);
+
+      const { error } = await supabase
+        .from("student_fees")
+        .update({
+          fee_structure_id: selectedStructure,
+          total_amount: totalAmount,
+          final_amount: totalAmount - editingFee.discount_amount,
+          academic_year: structure?.academic_year || new Date().getFullYear().toString(),
+        })
+        .eq("id", editingFee.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Fee structure updated successfully",
+      });
+
+      setIsEditOpen(false);
+      setEditingFee(null);
+      setSelectedStructure("");
+      fetchData(); // Refresh the list
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update fee structure",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const deleteFeeAssignment = async () => {
+    if (!deletingFeeId) return;
+
+    try {
+      const { error } = await supabase
+        .from("student_fees")
+        .delete()
+        .eq("id", deletingFeeId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Fee assignment deleted successfully",
+      });
+
+      setIsDeleteOpen(false);
+      setDeletingFeeId("");
+      fetchData(); // Refresh the list
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete fee assignment",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const openEditDialog = (fee: StudentFee) => {
+    setEditingFee(fee);
+    setSelectedStructure(fee.fee_structure_id);
+    setIsEditOpen(true);
+  };
+
+  const openDeleteDialog = (feeId: string) => {
+    setDeletingFeeId(feeId);
+    setIsDeleteOpen(true);
   };
 
   const bulkAssignToClass = async () => {
@@ -167,6 +298,7 @@ export const FeeAssignment = () => {
       setIsBulkOpen(false);
       setSelectedStructure("");
       setSelectedClass("");
+      fetchData(); // Refresh the list
     } catch (error: any) {
       toast({
         title: "Error",
@@ -185,130 +317,255 @@ export const FeeAssignment = () => {
   }
 
   return (
-    <div className="grid md:grid-cols-2 gap-6">
+    <div className="space-y-6">
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Assign to Individual Student</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Dialog open={isSingleOpen} onOpenChange={setIsSingleOpen}>
+              <DialogTrigger asChild>
+                <Button className="w-full">
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  Assign Fee to Student
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Assign Fee Structure</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label>Fee Structure</Label>
+                    <Select value={selectedStructure} onValueChange={setSelectedStructure}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select fee structure" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {structures.map((structure) => (
+                          <SelectItem key={structure.id} value={structure.id}>
+                            {structure.name} ({structure.academic_year})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label>Student</Label>
+                    <Select value={selectedStudent} onValueChange={setSelectedStudent}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select student" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {students.map((student) => (
+                          <SelectItem key={student.id} value={student.id}>
+                            {student.student_id} - {student.full_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <Button onClick={assignToStudent} className="w-full">
+                    Assign Fee
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            <p className="text-sm text-muted-foreground mt-4">
+              Assign fee structures to individual students one at a time.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Bulk Assign to Class</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Dialog open={isBulkOpen} onOpenChange={setIsBulkOpen}>
+              <DialogTrigger asChild>
+                <Button className="w-full">
+                  <Users className="w-4 h-4 mr-2" />
+                  Bulk Assign to Class
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Bulk Fee Assignment</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label>Fee Structure</Label>
+                    <Select value={selectedStructure} onValueChange={setSelectedStructure}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select fee structure" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {structures.map((structure) => (
+                          <SelectItem key={structure.id} value={structure.id}>
+                            {structure.name} ({structure.academic_year})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label>Class</Label>
+                    <Select value={selectedClass} onValueChange={setSelectedClass}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select class" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {classes.map((cls) => (
+                          <SelectItem key={cls.id} value={cls.id}>
+                            {cls.name} - Grade {cls.grade}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <Button onClick={bulkAssignToClass} className="w-full">
+                    Bulk Assign Fee
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            <p className="text-sm text-muted-foreground mt-4">
+              Assign fee structures to all students in a class at once.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Current Assignments Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Assign to Individual Student</CardTitle>
+          <CardTitle>Current Fee Assignments</CardTitle>
         </CardHeader>
         <CardContent>
-          <Dialog open={isSingleOpen} onOpenChange={setIsSingleOpen}>
-            <DialogTrigger asChild>
-              <Button className="w-full">
-                <UserPlus className="w-4 h-4 mr-2" />
-                Assign Fee to Student
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Assign Fee Structure</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label>Fee Structure</Label>
-                  <Select value={selectedStructure} onValueChange={setSelectedStructure}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select fee structure" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {structures.map((structure) => (
-                        <SelectItem key={structure.id} value={structure.id}>
-                          {structure.name} ({structure.academic_year})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label>Student</Label>
-                  <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select student" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {students.map((student) => (
-                        <SelectItem key={student.id} value={student.id}>
-                          {student.student_id} - {student.full_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <Button onClick={assignToStudent} className="w-full">
-                  Assign Fee
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-
-          <p className="text-sm text-muted-foreground mt-4">
-            Assign fee structures to individual students one at a time.
-          </p>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student ID</TableHead>
+                <TableHead>Student Name</TableHead>
+                <TableHead>Grade</TableHead>
+                <TableHead>Fee Structure</TableHead>
+                <TableHead>Academic Year</TableHead>
+                <TableHead>Total Amount</TableHead>
+                <TableHead>Discount</TableHead>
+                <TableHead>Final Amount</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {studentFees.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center text-muted-foreground">
+                    No fee assignments found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                studentFees.map((fee) => (
+                  <TableRow key={fee.id}>
+                    <TableCell>{fee.student.student_id}</TableCell>
+                    <TableCell>{fee.student.full_name}</TableCell>
+                    <TableCell>{fee.student.grade}</TableCell>
+                    <TableCell>{fee.fee_structure.name}</TableCell>
+                    <TableCell>{fee.academic_year}</TableCell>
+                    <TableCell>₹{fee.total_amount.toFixed(2)}</TableCell>
+                    <TableCell>₹{fee.discount_amount.toFixed(2)}</TableCell>
+                    <TableCell className="font-semibold">₹{fee.final_amount.toFixed(2)}</TableCell>
+                    <TableCell>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openEditDialog(fee)}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => openDeleteDialog(fee.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Bulk Assign to Class</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Dialog open={isBulkOpen} onOpenChange={setIsBulkOpen}>
-            <DialogTrigger asChild>
-              <Button className="w-full">
-                <Users className="w-4 h-4 mr-2" />
-                Bulk Assign to Class
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Bulk Fee Assignment</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label>Fee Structure</Label>
-                  <Select value={selectedStructure} onValueChange={setSelectedStructure}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select fee structure" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {structures.map((structure) => (
-                        <SelectItem key={structure.id} value={structure.id}>
-                          {structure.name} ({structure.academic_year})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label>Class</Label>
-                  <Select value={selectedClass} onValueChange={setSelectedClass}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select class" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {classes.map((cls) => (
-                        <SelectItem key={cls.id} value={cls.id}>
-                          {cls.name} - Grade {cls.grade}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <Button onClick={bulkAssignToClass} className="w-full">
-                  Bulk Assign Fee
-                </Button>
+      {/* Edit Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Modify Fee Structure Assignment</DialogTitle>
+          </DialogHeader>
+          {editingFee && (
+            <div className="space-y-4">
+              <div className="bg-muted p-4 rounded-lg space-y-2">
+                <p className="text-sm">
+                  <strong>Student:</strong> {editingFee.student.student_id} - {editingFee.student.full_name}
+                </p>
+                <p className="text-sm">
+                  <strong>Current Structure:</strong> {editingFee.fee_structure.name}
+                </p>
               </div>
-            </DialogContent>
-          </Dialog>
 
-          <p className="text-sm text-muted-foreground mt-4">
-            Assign fee structures to all students in a class at once.
-          </p>
-        </CardContent>
-      </Card>
+              <div>
+                <Label>New Fee Structure</Label>
+                <Select value={selectedStructure} onValueChange={setSelectedStructure}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select fee structure" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {structures.map((structure) => (
+                      <SelectItem key={structure.id} value={structure.id}>
+                        {structure.name} ({structure.academic_year})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button onClick={updateFeeAssignment} className="w-full">
+                Update Fee Structure
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this fee assignment. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={deleteFeeAssignment} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

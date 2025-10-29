@@ -1,10 +1,19 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const verifyPaymentSchema = z.object({
+  razorpayOrderId: z.string().min(1).max(100),
+  razorpayPaymentId: z.string().min(1).max(100),
+  razorpaySignature: z.string().min(1).max(200),
+  transactionId: z.string().uuid()
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -17,14 +26,17 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
 
+    // Parse and validate input
+    const rawBody = await req.json();
+    const validatedData = verifyPaymentSchema.parse(rawBody);
     const {
       razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature,
       transactionId,
-    } = await req.json();
+    } = validatedData;
 
-    console.log('Verifying payment:', { razorpayOrderId, razorpayPaymentId });
+    console.log('Verifying payment:', { razorpayOrderId, razorpayPaymentId, transactionId });
 
     // Verify signature
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
@@ -46,7 +58,20 @@ serve(async (req) => {
       .map(b => b.toString(16).padStart(2, '0'))
       .join('');
 
-    if (expectedSignature !== razorpaySignature) {
+    // Use constant-time comparison to prevent timing attacks
+    if (expectedSignature.length !== razorpaySignature.length) {
+      console.error('Signature verification failed: length mismatch');
+      throw new Error('Invalid signature');
+    }
+
+    let matches = true;
+    for (let i = 0; i < expectedSignature.length; i++) {
+      if (expectedSignature[i] !== razorpaySignature[i]) {
+        matches = false;
+      }
+    }
+
+    if (!matches) {
       console.error('Signature verification failed');
       throw new Error('Invalid signature');
     }
@@ -100,7 +125,10 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error('Error in verify-razorpay-payment:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof z.ZodError 
+      ? `Validation error: ${error.errors.map(e => e.message).join(', ')}`
+      : error instanceof Error ? error.message : 'Unknown error';
+    
     return new Response(
       JSON.stringify({ error: errorMessage }),
       {

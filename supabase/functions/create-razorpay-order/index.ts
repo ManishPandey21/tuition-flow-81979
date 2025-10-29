@@ -1,10 +1,20 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const createOrderSchema = z.object({
+  studentId: z.string().uuid(),
+  studentFeeId: z.string().uuid(),
+  amount: z.number().positive().max(10000000),
+  email: z.string().email().max(255),
+  contact: z.string().regex(/^\+?[1-9]\d{9,14}$/)
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -22,9 +32,40 @@ serve(async (req) => {
       }
     );
 
-    const { studentId, studentFeeId, amount, email, contact } = await req.json();
+    // Check authentication
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !user) {
+      throw new Error('Unauthorized: You must be logged in');
+    }
 
-    console.log('Creating Razorpay order:', { studentId, studentFeeId, amount });
+    // Parse and validate input
+    const rawBody = await req.json();
+    const validatedData = createOrderSchema.parse(rawBody);
+    const { studentId, studentFeeId, amount, email, contact } = validatedData;
+
+    console.log('Creating Razorpay order:', { studentId, studentFeeId, amount, userId: user.id });
+
+    // Verify student ownership or admin access
+    const { data: student, error: studentError } = await supabaseClient
+      .from('students')
+      .select('user_id')
+      .eq('id', studentId)
+      .single();
+
+    if (studentError || !student) {
+      throw new Error('Student not found');
+    }
+
+    // Check if user owns this student record or is admin
+    const { data: isAdmin } = await supabaseClient.rpc('has_role', {
+      _user_id: user.id,
+      _role: 'admin'
+    });
+
+    if (student.user_id !== user.id && !isAdmin) {
+      console.error('Unauthorized payment attempt:', { userId: user.id, studentId, studentUserId: student.user_id });
+      throw new Error('Unauthorized: You can only create payments for your own account');
+    }
 
     // Create Razorpay order
     const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
@@ -58,7 +99,7 @@ serve(async (req) => {
     }
 
     const order = await razorpayResponse.json();
-    console.log('Razorpay order created:', order.id);
+    console.log('Razorpay order created:', order.id, 'by user:', user.id);
 
     // Create payment transaction record
     const { data: transaction, error: dbError } = await supabaseClient
@@ -93,11 +134,14 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error('Error in create-razorpay-order:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof z.ZodError 
+      ? `Validation error: ${error.errors.map(e => e.message).join(', ')}`
+      : error instanceof Error ? error.message : 'Unknown error';
+    
     return new Response(
       JSON.stringify({ error: errorMessage }),
       {
-        status: 400,
+        status: error instanceof Error && error.message.includes('Unauthorized') ? 403 : 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );

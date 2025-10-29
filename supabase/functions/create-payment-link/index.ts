@@ -1,10 +1,20 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const createLinkSchema = z.object({
+  studentId: z.string().uuid(),
+  studentFeeId: z.string().uuid(),
+  amount: z.number().positive().max(10000000),
+  description: z.string().max(500).optional(),
+  expiresAt: z.string().datetime().optional()
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -30,9 +40,27 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { studentId, studentFeeId, amount, description, expiresAt } = await req.json();
+    // Parse and validate input
+    const rawBody = await req.json();
+    const validatedData = createLinkSchema.parse(rawBody);
+    const { studentId, studentFeeId, amount, description, expiresAt } = validatedData;
 
-    console.log('Creating payment link:', { studentId, studentFeeId, amount });
+    console.log('Creating payment link:', { studentId, studentFeeId, amount, userId: user.id });
+
+    // Verify expiry date is in the future
+    if (expiresAt && new Date(expiresAt) <= new Date()) {
+      throw new Error('Expiry date must be in the future');
+    }
+
+    // Verify admin access
+    const { data: isAdmin } = await supabaseClient.rpc('has_role', {
+      _user_id: user.id,
+      _role: 'admin'
+    });
+
+    if (!isAdmin) {
+      throw new Error('Unauthorized: Admin access required');
+    }
 
     // Create Razorpay payment link
     const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
@@ -69,7 +97,7 @@ serve(async (req) => {
     }
 
     const link = await razorpayResponse.json();
-    console.log('Payment link created:', link.id);
+    console.log('Payment link created:', link.id, 'by admin:', user.id);
 
     // Save payment link to database
     const { data: savedLink, error: dbError } = await supabaseClient
@@ -105,11 +133,14 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error('Error in create-payment-link:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof z.ZodError 
+      ? `Validation error: ${error.errors.map(e => e.message).join(', ')}`
+      : error instanceof Error ? error.message : 'Unknown error';
+    
     return new Response(
       JSON.stringify({ error: errorMessage }),
       {
-        status: 400,
+        status: error instanceof Error && error.message.includes('Unauthorized') ? 403 : 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );

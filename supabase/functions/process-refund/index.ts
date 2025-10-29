@@ -1,10 +1,19 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const processRefundSchema = z.object({
+  transactionId: z.string().uuid(),
+  amount: z.number().positive().max(10000000),
+  reason: z.string().max(500).optional(),
+  notes: z.string().max(1000).optional()
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -14,23 +23,48 @@ serve(async (req) => {
   try {
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: { Authorization: req.headers.get('Authorization')! },
+        },
+      }
     );
 
     const {
       data: { user },
-    } = await supabaseClient.auth.getUser(req.headers.get('Authorization')?.replace('Bearer ', '') ?? '');
+    } = await supabaseClient.auth.getUser();
 
     if (!user) {
       throw new Error('Unauthorized');
     }
 
-    const { transactionId, amount, reason, notes } = await req.json();
+    // Verify admin access
+    const { data: isAdmin, error: roleError } = await supabaseClient.rpc('has_role', {
+      _user_id: user.id,
+      _role: 'admin'
+    });
 
-    console.log('Processing refund:', { transactionId, amount });
+    if (roleError || !isAdmin) {
+      console.error('Authorization failed - not admin:', user.id);
+      throw new Error('Unauthorized: Admin access required for refunds');
+    }
+
+    // Parse and validate input
+    const rawBody = await req.json();
+    const validatedData = processRefundSchema.parse(rawBody);
+    const { transactionId, amount, reason, notes } = validatedData;
+
+    console.log('Processing refund:', { transactionId, amount, adminId: user.id });
+
+    // Use service role key for database operations
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    );
 
     // Get transaction details
-    const { data: transaction, error: txError } = await supabaseClient
+    const { data: transaction, error: txError } = await supabaseAdmin
       .from('payment_transactions')
       .select('*')
       .eq('id', transactionId)
@@ -44,6 +78,10 @@ serve(async (req) => {
       throw new Error('Can only refund successful payments');
     }
 
+    if (amount > transaction.amount) {
+      throw new Error('Refund amount cannot exceed transaction amount');
+    }
+
     // Create refund on Razorpay
     const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
@@ -54,6 +92,7 @@ serve(async (req) => {
       notes: {
         reason: reason,
         notes: notes,
+        processed_by: user.id
       },
     };
 
@@ -78,10 +117,10 @@ serve(async (req) => {
     }
 
     const refund = await razorpayResponse.json();
-    console.log('Refund created:', refund.id);
+    console.log('Refund created:', refund.id, 'by admin:', user.id);
 
     // Save refund to database
-    const { data: savedRefund, error: dbError } = await supabaseClient
+    const { data: savedRefund, error: dbError } = await supabaseAdmin
       .from('payment_refunds')
       .insert({
         payment_transaction_id: transactionId,
@@ -111,11 +150,14 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error('Error in process-refund:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof z.ZodError 
+      ? `Validation error: ${error.errors.map(e => e.message).join(', ')}`
+      : error instanceof Error ? error.message : 'Unknown error';
+    
     return new Response(
       JSON.stringify({ error: errorMessage }),
       {
-        status: 400,
+        status: error instanceof Error && error.message.includes('Unauthorized') ? 403 : 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );

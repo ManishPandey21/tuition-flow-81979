@@ -54,7 +54,7 @@ export const ClassManagement = () => {
     academic_year: new Date().getFullYear().toString(),
     class_timings: "",
     weekdays: [] as string[],
-    teacher_id: "",
+    teacher_id: "none",
   });
 
   const weekdayOptions = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -142,7 +142,7 @@ export const ClassManagement = () => {
     try {
       const classData = {
         ...newClass,
-        teacher_id: newClass.teacher_id || null, // Allow null if no teacher selected
+        teacher_id: newClass.teacher_id === "none" ? null : (newClass.teacher_id || null), // Allow null if no teacher selected
       };
       
       const { error } = await supabase.from("classes").insert([classData]);
@@ -162,7 +162,7 @@ export const ClassManagement = () => {
         academic_year: new Date().getFullYear().toString(),
         class_timings: "",
         weekdays: [],
-        teacher_id: "",
+        teacher_id: "none",
       });
       fetchClasses();
     } catch (error) {
@@ -359,7 +359,7 @@ export const ClassManagement = () => {
                     <SelectValue placeholder="Select a teacher..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">No teacher assigned</SelectItem>
+                    <SelectItem value="none">No teacher assigned</SelectItem>
                     {teachers.map((teacher) => (
                       <SelectItem key={teacher.id} value={teacher.id}>
                         {teacher.full_name} ({teacher.email})

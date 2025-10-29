@@ -188,16 +188,15 @@ export const ChangeStudentClass = ({
                 <SelectValue placeholder="Select current class..." />
               </SelectTrigger>
               <SelectContent>
-                {currentClasses.length === 0 ? (
-                  <SelectItem value="none" disabled>
-                    No classes assigned
+                {currentClasses.map((sc) => (
+                  <SelectItem key={sc.id} value={sc.id}>
+                    {getClassDisplayName(sc.class)}
                   </SelectItem>
-                ) : (
-                  currentClasses.map((sc) => (
-                    <SelectItem key={sc.id} value={sc.id}>
-                      {getClassDisplayName(sc.class)}
-                    </SelectItem>
-                  ))
+                ))}
+                {currentClasses.length === 0 && (
+                  <div className="px-2 py-6 text-center text-sm text-muted-foreground">
+                    No classes assigned
+                  </div>
                 )}
               </SelectContent>
             </Select>
@@ -218,18 +217,17 @@ export const ChangeStudentClass = ({
                 <SelectValue placeholder="Select new class..." />
               </SelectTrigger>
               <SelectContent>
-                {classes.length === 0 ? (
-                  <SelectItem value="none" disabled>
+                {classes
+                  .filter((cls) => !currentClasses.some((sc) => sc.class_id === cls.id))
+                  .map((cls) => (
+                    <SelectItem key={cls.id} value={cls.id}>
+                      {getClassDisplayName(cls)}
+                    </SelectItem>
+                  ))}
+                {(classes.length === 0 || classes.filter((cls) => !currentClasses.some((sc) => sc.class_id === cls.id)).length === 0) && (
+                  <div className="px-2 py-6 text-center text-sm text-muted-foreground">
                     No available classes
-                  </SelectItem>
-                ) : (
-                  classes
-                    .filter((cls) => !currentClasses.some((sc) => sc.class_id === cls.id))
-                    .map((cls) => (
-                      <SelectItem key={cls.id} value={cls.id}>
-                        {getClassDisplayName(cls)}
-                      </SelectItem>
-                    ))
+                  </div>
                 )}
               </SelectContent>
             </Select>

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Download, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
+import { ChangeStudentClass } from "./ChangeStudentClass";
 
 type Student = {
   id: string;
@@ -209,14 +210,24 @@ export const StudentList = () => {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => navigate(`/admin/students/${student.id}`)}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        View
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => navigate(`/admin/students/${student.id}`)}
+                        >
+                          <Eye className="w-4 h-4 mr-1" />
+                          View
+                        </Button>
+                        {student.grade && (
+                          <ChangeStudentClass
+                            studentId={student.id}
+                            studentName={student.full_name}
+                            currentGrade={student.grade}
+                            onClassChanged={fetchStudents}
+                          />
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))

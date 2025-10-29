@@ -54,6 +54,7 @@ export const ClassManagement = () => {
     academic_year: new Date().getFullYear().toString(),
     class_timings: "",
     weekdays: [] as string[],
+    teacher_id: "",
   });
 
   const weekdayOptions = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -139,7 +140,12 @@ export const ClassManagement = () => {
 
   const createClass = async () => {
     try {
-      const { error } = await supabase.from("classes").insert([newClass]);
+      const classData = {
+        ...newClass,
+        teacher_id: newClass.teacher_id || null, // Allow null if no teacher selected
+      };
+      
+      const { error } = await supabase.from("classes").insert([classData]);
 
       if (error) throw error;
 
@@ -155,7 +161,8 @@ export const ClassManagement = () => {
         section: "", 
         academic_year: new Date().getFullYear().toString(),
         class_timings: "",
-        weekdays: []
+        weekdays: [],
+        teacher_id: "",
       });
       fetchClasses();
     } catch (error) {
@@ -344,6 +351,22 @@ export const ClassManagement = () => {
                     </div>
                   ))}
                 </div>
+              </div>
+              <div>
+                <Label>Assign Teacher (Optional)</Label>
+                <Select value={newClass.teacher_id} onValueChange={(v) => setNewClass({ ...newClass, teacher_id: v })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a teacher..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">No teacher assigned</SelectItem>
+                    {teachers.map((teacher) => (
+                      <SelectItem key={teacher.id} value={teacher.id}>
+                        {teacher.full_name} ({teacher.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <Button onClick={createClass} className="w-full">
                 Create Class

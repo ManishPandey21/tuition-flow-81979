@@ -38,13 +38,92 @@ const NewConversationDialog = ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name")
-        .neq("id", user.id);
+      // Check user role
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
 
-      if (error) throw error;
-      return data;
+      const isAdmin = roles?.some(r => r.role === "admin");
+      const isTeacher = roles?.some(r => r.role === "teacher");
+
+      if (isAdmin) {
+        // Admin can message everyone
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .neq("id", user.id);
+
+        if (error) throw error;
+        return data;
+      } else if (isTeacher) {
+        // Teacher can only message students and parents in their classes
+        const { data: teacher } = await supabase
+          .from("teachers")
+          .select("id")
+          .eq("user_id", user.id)
+          .single();
+
+        if (!teacher) return [];
+
+        // First, get classes taught by this teacher
+        const { data: teacherClasses } = await supabase
+          .from("classes")
+          .select("id")
+          .eq("teacher_id", teacher.id);
+
+        if (!teacherClasses || teacherClasses.length === 0) return [];
+
+        const classIds = teacherClasses.map(c => c.id);
+
+        // Get student IDs in these classes
+        const { data: studentClassData } = await supabase
+          .from("student_classes")
+          .select("student_id")
+          .in("class_id", classIds);
+
+        if (!studentClassData || studentClassData.length === 0) return [];
+
+        const studentIds = studentClassData.map(sc => sc.student_id);
+
+        // Get student profiles
+        const { data: students } = await supabase
+          .from("students")
+          .select("user_id")
+          .in("id", studentIds);
+
+        const studentUserIds = students?.map(s => s.user_id).filter(Boolean) || [];
+
+        // Get parent profiles
+        const { data: parents } = await supabase
+          .from("parents")
+          .select("user_id")
+          .in("student_id", studentIds);
+
+        const parentUserIds = parents?.map(p => p.user_id).filter(Boolean) || [];
+
+        // Get all profile details
+        const allUserIds = [...studentUserIds, ...parentUserIds];
+        
+        if (allUserIds.length === 0) return [];
+
+        const { data: profiles, error } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", allUserIds);
+
+        if (error) throw error;
+        return profiles || [];
+      } else {
+        // Students and parents - get all profiles (existing behavior)
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .neq("id", user.id);
+
+        if (error) throw error;
+        return data;
+      }
     },
     enabled: open,
   });

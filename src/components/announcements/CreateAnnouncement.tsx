@@ -37,7 +37,34 @@ const CreateAnnouncement = ({ onSuccess }: CreateAnnouncementProps) => {
   const { data: classes } = useQuery({
     queryKey: ["classes"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("classes").select("*").order("name");
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      // Check if user is admin
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+
+      const isAdmin = roles?.some(r => r.role === "admin");
+
+      // If admin, get all classes. If teacher, get only their assigned classes
+      let query = supabase.from("classes").select("*").order("name");
+      
+      if (!isAdmin) {
+        // Teacher - only get their assigned classes
+        const { data: teacher } = await supabase
+          .from("teachers")
+          .select("id")
+          .eq("user_id", user.id)
+          .single();
+
+        if (teacher) {
+          query = query.eq("teacher_id", teacher.id);
+        }
+      }
+
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     },

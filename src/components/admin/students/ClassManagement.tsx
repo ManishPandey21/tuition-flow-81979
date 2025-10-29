@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Users, Trash2, Clock, Calendar } from "lucide-react";
+import { Plus, Users, Trash2, Clock, Calendar, UserCog } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -17,9 +17,17 @@ type Class = {
   grade: string;
   section: string;
   academic_year: string;
+  teacher_id?: string;
   class_timings?: string;
   weekdays?: string[];
   student_count?: number;
+  teacher_name?: string;
+};
+
+type Teacher = {
+  id: string;
+  full_name: string;
+  email: string;
 };
 
 type Student = {
@@ -32,9 +40,11 @@ type Student = {
 export const ClassManagement = () => {
   const [classes, setClasses] = useState<Class[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [selectedClass, setSelectedClass] = useState<Class | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [isAssignTeacherOpen, setIsAssignTeacherOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const [newClass, setNewClass] = useState({
@@ -53,25 +63,36 @@ export const ClassManagement = () => {
   useEffect(() => {
     fetchClasses();
     fetchStudents();
+    fetchTeachers();
   }, []);
 
   const fetchClasses = async () => {
     try {
       const { data: classData, error } = await supabase
         .from("classes")
-        .select("*")
+        .select(`
+          *,
+          teachers (
+            id,
+            full_name
+          )
+        `)
         .order("grade", { ascending: true });
 
       if (error) throw error;
 
       const classesWithCount = await Promise.all(
-        (classData || []).map(async (cls) => {
+        (classData || []).map(async (cls: any) => {
           const { count } = await supabase
             .from("student_classes")
             .select("*", { count: "exact", head: true })
             .eq("class_id", cls.id);
 
-          return { ...cls, student_count: count || 0 };
+          return { 
+            ...cls, 
+            student_count: count || 0,
+            teacher_name: cls.teachers?.full_name
+          };
         })
       );
 
@@ -99,6 +120,20 @@ export const ClassManagement = () => {
       setStudents(data || []);
     } catch (error) {
       console.error("Failed to load students:", error);
+    }
+  };
+
+  const fetchTeachers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("teachers")
+        .select("id, full_name, email")
+        .order("full_name");
+
+      if (error) throw error;
+      setTeachers(data || []);
+    } catch (error) {
+      console.error("Failed to load teachers:", error);
     }
   };
 
@@ -157,6 +192,33 @@ export const ClassManagement = () => {
       toast({
         title: "Error",
         description: error.message || "Failed to assign student",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const assignTeacher = async (teacherId: string) => {
+    if (!selectedClass) return;
+
+    try {
+      const { error } = await supabase
+        .from("classes")
+        .update({ teacher_id: teacherId })
+        .eq("id", selectedClass.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Teacher assigned to class successfully",
+      });
+
+      setIsAssignTeacherOpen(false);
+      fetchClasses();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to assign teacher",
         variant: "destructive",
       });
     }
@@ -298,6 +360,7 @@ export const ClassManagement = () => {
               <TableHead>Grade</TableHead>
               <TableHead>Section</TableHead>
               <TableHead>Academic Year</TableHead>
+              <TableHead>Teacher</TableHead>
               <TableHead>Class Timings</TableHead>
               <TableHead>Weekdays</TableHead>
               <TableHead>Students</TableHead>
@@ -307,7 +370,7 @@ export const ClassManagement = () => {
           <TableBody>
             {classes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   No classes found. Create your first class to get started.
                 </TableCell>
               </TableRow>
@@ -318,6 +381,22 @@ export const ClassManagement = () => {
                   <TableCell>Grade {cls.grade}</TableCell>
                   <TableCell>{cls.section}</TableCell>
                   <TableCell>{cls.academic_year}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-sm">{cls.teacher_name || "Not assigned"}</span>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-xs"
+                        onClick={() => {
+                          setSelectedClass(cls);
+                          setIsAssignTeacherOpen(true);
+                        }}
+                      >
+                        {cls.teacher_name ? "Change" : "Assign Teacher"}
+                      </Button>
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 text-sm">
                       <Clock className="w-3 h-3" />
@@ -381,6 +460,32 @@ export const ClassManagement = () => {
             )}
           </TableBody>
         </Table>
+
+        {/* Assign Teacher Dialog */}
+        <Dialog open={isAssignTeacherOpen} onOpenChange={setIsAssignTeacherOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Assign Teacher to {selectedClass?.name}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Select Teacher</Label>
+                <Select onValueChange={assignTeacher}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a teacher..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teachers.map((teacher) => (
+                      <SelectItem key={teacher.id} value={teacher.id}>
+                        {teacher.full_name} ({teacher.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );

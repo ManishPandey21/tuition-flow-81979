@@ -2070,8 +2070,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      student_assigned_to_class: {
+        Args: { student_class_id: string; user_id_param: string }
+        Returns: boolean
+      }
+      student_has_access_to_class: {
+        Args: { class_id_param: string; user_id_param: string }
+        Returns: boolean
+      }
       teacher_has_access_to_class: {
         Args: { _class_id: string; _user_id: string }
+        Returns: boolean
+      }
+      teacher_has_students_in_class: {
+        Args: { student_id_param: string; user_id_param: string }
         Returns: boolean
       }
     }

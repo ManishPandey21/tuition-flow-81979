@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentList } from "@/components/admin/students/StudentList";
 import { ClassManagement } from "@/components/admin/students/ClassManagement";
 import { BulkImport } from "@/components/admin/students/BulkImport";
+import { TeacherManagement } from "@/components/admin/students/TeacherManagement";
 
 const StudentManagement = () => {
   const navigate = useNavigate();
@@ -56,9 +57,10 @@ const StudentManagement = () => {
         </div>
 
         <Tabs defaultValue="students" className="w-full">
-          <TabsList className="grid w-full max-w-2xl grid-cols-3">
+          <TabsList className="grid w-full max-w-3xl grid-cols-4">
             <TabsTrigger value="students">Student Directory</TabsTrigger>
             <TabsTrigger value="classes">Class Management</TabsTrigger>
+            <TabsTrigger value="teachers">Teacher Management</TabsTrigger>
             <TabsTrigger value="import">Bulk Import</TabsTrigger>
           </TabsList>
           <TabsContent value="students" className="mt-6">
@@ -66,6 +68,9 @@ const StudentManagement = () => {
           </TabsContent>
           <TabsContent value="classes" className="mt-6">
             <ClassManagement />
+          </TabsContent>
+          <TabsContent value="teachers" className="mt-6">
+            <TeacherManagement />
           </TabsContent>
           <TabsContent value="import" className="mt-6">
             <BulkImport />

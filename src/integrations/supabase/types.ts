@@ -613,6 +613,48 @@ export type Database = {
           },
         ]
       }
+      event_reminders: {
+        Row: {
+          created_at: string | null
+          event_id: string
+          id: string
+          is_active: boolean | null
+          remind_before_days: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          event_id: string
+          id?: string
+          is_active?: boolean | null
+          remind_before_days?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          event_id?: string
+          id?: string
+          is_active?: boolean | null
+          remind_before_days?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "school_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_reminders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_discounts: {
         Row: {
           applicable_fee_types:
@@ -1320,6 +1362,72 @@ export type Database = {
         }
         Relationships: []
       }
+      report_cards: {
+        Row: {
+          academic_year: string
+          class_rank: number | null
+          created_at: string | null
+          file_path: string | null
+          generated_by: string | null
+          generated_date: string | null
+          id: string
+          overall_grade: string | null
+          overall_percentage: number | null
+          principal_remarks: string | null
+          student_id: string
+          teacher_remarks: string | null
+          term: string
+          updated_at: string | null
+        }
+        Insert: {
+          academic_year: string
+          class_rank?: number | null
+          created_at?: string | null
+          file_path?: string | null
+          generated_by?: string | null
+          generated_date?: string | null
+          id?: string
+          overall_grade?: string | null
+          overall_percentage?: number | null
+          principal_remarks?: string | null
+          student_id: string
+          teacher_remarks?: string | null
+          term: string
+          updated_at?: string | null
+        }
+        Update: {
+          academic_year?: string
+          class_rank?: number | null
+          created_at?: string | null
+          file_path?: string | null
+          generated_by?: string | null
+          generated_date?: string | null
+          id?: string
+          overall_grade?: string | null
+          overall_percentage?: number | null
+          principal_remarks?: string | null
+          student_id?: string
+          teacher_remarks?: string | null
+          term?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_cards_generated_by_fkey"
+            columns: ["generated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_cards_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_configurations: {
         Row: {
           category: string
@@ -1471,6 +1579,63 @@ export type Database = {
             columns: ["report_config_id"]
             isOneToOne: false
             referencedRelation: "report_configurations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_events: {
+        Row: {
+          audience: string | null
+          class_id: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          event_date: string
+          event_type: string
+          grade: string | null
+          id: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          audience?: string | null
+          class_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          event_date: string
+          event_type: string
+          grade?: string | null
+          id?: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          audience?: string | null
+          class_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          event_date?: string
+          event_type?: string
+          grade?: string | null
+          id?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_events_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

@@ -12,14 +12,14 @@ import AdminDashboard from "./pages/dashboard/AdminDashboard";
 import UserManagement from "./pages/admin/UserManagement";
 import StudentManagement from "./pages/admin/StudentManagement";
 import StudentDetails from "./pages/admin/StudentDetails";
-import FeeManagement from "./pages/admin/FeeManagement";
+import AdminFeeManagement from "./pages/admin/FeeManagement";
 import AttendanceManagement from "./pages/admin/AttendanceManagement";
 import TestManagement from "./pages/admin/TestManagement";
 import Settings from "./pages/admin/Settings";
 import StudentProfile from "./pages/profile/StudentProfile";
 import TeacherProfile from "./pages/profile/TeacherProfile";
 import TakeTest from "./pages/student/TakeTest";
-import PerformanceAnalytics from "./pages/student/PerformanceAnalytics";
+import StudentPerformanceAnalytics from "./pages/student/PerformanceAnalytics";
 import TestResults from "./pages/teacher/TestResults";
 import GradeSubmission from "./pages/teacher/GradeSubmission";
 import OfflineScoreEntry from "./pages/teacher/OfflineScoreEntry";
@@ -33,6 +33,12 @@ import Messages from "./pages/Messages";
 import Announcements from "./pages/Announcements";
 import Reports from "./pages/admin/Reports";
 import NotFound from "./pages/NotFound";
+import ParentFeeManagement from "./pages/parent/FeeManagement";
+import ParentAttendanceDetails from "./pages/parent/AttendanceDetails";
+import ParentPerformanceAnalytics from "./pages/parent/PerformanceAnalytics";
+import ParentHomeworkTracking from "./pages/parent/HomeworkTracking";
+import ParentSchoolCalendar from "./pages/parent/SchoolCalendar";
+import ParentReportCards from "./pages/parent/ReportCards";
 
 const queryClient = new QueryClient();
 
@@ -52,14 +58,14 @@ const App = () => (
           <Route path="/admin/users" element={<UserManagement />} />
           <Route path="/admin/students" element={<StudentManagement />} />
           <Route path="/admin/students/:id" element={<StudentDetails />} />
-          <Route path="/admin/fees" element={<FeeManagement />} />
+          <Route path="/admin/fees" element={<AdminFeeManagement />} />
           <Route path="/admin/attendance" element={<AttendanceManagement />} />
           <Route path="/admin/tests" element={<TestManagement />} />
           <Route path="/admin/settings" element={<Settings />} />
           <Route path="/profile/student" element={<StudentProfile />} />
           <Route path="/profile/teacher" element={<TeacherProfile />} />
           <Route path="/student/test/:testId" element={<TakeTest />} />
-          <Route path="/student/performance" element={<PerformanceAnalytics />} />
+          <Route path="/student/performance" element={<StudentPerformanceAnalytics />} />
           <Route path="/student/assignments" element={<StudentAssignments />} />
           <Route path="/student/assignment/:assignmentId" element={<AssignmentSubmission />} />
           <Route path="/teacher/test-results/:testId" element={<TestResults />} />
@@ -72,6 +78,12 @@ const App = () => (
           <Route path="/messages" element={<Messages />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/admin/reports" element={<Reports />} />
+          <Route path="/parent/fees" element={<ParentFeeManagement />} />
+          <Route path="/parent/attendance" element={<ParentAttendanceDetails />} />
+          <Route path="/parent/performance" element={<ParentPerformanceAnalytics />} />
+          <Route path="/parent/homework" element={<ParentHomeworkTracking />} />
+          <Route path="/parent/calendar" element={<ParentSchoolCalendar />} />
+          <Route path="/parent/reports" element={<ParentReportCards />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

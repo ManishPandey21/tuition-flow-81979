@@ -2070,6 +2070,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      teacher_has_access_to_class: {
+        Args: { _class_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       announcement_audience:

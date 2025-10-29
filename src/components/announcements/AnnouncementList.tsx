@@ -14,7 +14,7 @@ const AnnouncementList = () => {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { data: announcements, isLoading } = useQuery({
+  const { data: announcements, isLoading, error: queryError } = useQuery({
     queryKey: ["announcements"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -28,7 +28,15 @@ const AnnouncementList = () => {
         `)
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Announcements query error:", error);
+        toast({
+          title: "Error loading announcements",
+          description: error.message,
+          variant: "destructive",
+        });
+        throw error;
+      }
       return data;
     },
   });
@@ -117,6 +125,18 @@ const AnnouncementList = () => {
       <Card>
         <CardContent className="py-8 text-center">
           <p className="text-muted-foreground">Loading announcements...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (queryError) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center">
+          <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
+          <p className="text-muted-foreground">Failed to load announcements</p>
+          <p className="text-sm text-muted-foreground mt-2">{queryError.message}</p>
         </CardContent>
       </Card>
     );

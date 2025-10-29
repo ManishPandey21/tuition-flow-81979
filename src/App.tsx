@@ -28,6 +28,7 @@ import AssignmentManagement from "./pages/teacher/AssignmentManagement";
 import StudentAssignments from "./pages/student/StudentAssignments";
 import AssignmentSubmission from "./pages/student/AssignmentSubmission";
 import AssignmentGrading from "./pages/teacher/AssignmentGrading";
+import TeacherAttendanceManagement from "./pages/teacher/AttendanceManagement";
 import Messages from "./pages/Messages";
 import Announcements from "./pages/Announcements";
 import Reports from "./pages/admin/Reports";
@@ -67,6 +68,7 @@ const App = () => (
           <Route path="/teacher/class-analytics" element={<ClassPerformanceAnalytics />} />
           <Route path="/teacher/assignments" element={<AssignmentManagement />} />
           <Route path="/teacher/assignment/:assignmentId/grade" element={<AssignmentGrading />} />
+          <Route path="/teacher/attendance" element={<TeacherAttendanceManagement />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/admin/reports" element={<Reports />} />

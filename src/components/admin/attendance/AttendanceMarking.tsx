@@ -94,7 +94,9 @@ const AttendanceMarking = () => {
 
       if (attendanceError) throw attendanceError;
 
-      const studentsWithAttendance = studentData.map(sc => {
+      const studentsWithAttendance = studentData
+        .filter(sc => sc.students) // Filter out null students
+        .map(sc => {
         const student = sc.students as any;
         const attendance = attendanceData?.find(a => a.student_id === student.id);
         

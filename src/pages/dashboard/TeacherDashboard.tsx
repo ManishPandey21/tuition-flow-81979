@@ -192,7 +192,7 @@ const TeacherDashboard = () => {
       title: "Mark Attendance",
       description: "Record student attendance",
       icon: ClipboardCheck,
-      route: "/admin/attendance",
+      route: "/teacher/attendance",
       color: "from-blue-500 to-indigo-600"
     },
     {
@@ -433,7 +433,7 @@ const TeacherDashboard = () => {
                     <Badge variant="destructive">{pendingGrading}</Badge>
                   </div>
                 )}
-                <div className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer" onClick={() => navigate("/admin/attendance")}>
+                <div className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer" onClick={() => navigate("/teacher/attendance")}>
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
                       <ClipboardCheck className="w-4 h-4 text-white" />

@@ -19,6 +19,8 @@ type Class = {
   academic_year: string;
   teacher_id?: string;
   class_timings?: string;
+  start_time?: string;
+  end_time?: string;
   weekdays?: string[];
   student_count?: number;
   teacher_name?: string;
@@ -52,7 +54,8 @@ export const ClassManagement = () => {
     grade: "",
     section: "",
     academic_year: new Date().getFullYear().toString(),
-    class_timings: "",
+    start_time: "",
+    end_time: "",
     weekdays: [] as string[],
     teacher_id: "none",
   });
@@ -138,11 +141,107 @@ export const ClassManagement = () => {
     }
   };
 
+  const formatTime12Hr = (time24: string) => {
+    if (!time24) return "";
+    const [hours, minutes] = time24.split(':');
+    const hour = parseInt(hours);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const hour12 = hour % 12 || 12;
+    return `${hour12}:${minutes} ${ampm}`;
+  };
+
+  const checkTimeOverlap = async (teacherId: string, startTime: string, endTime: string, weekdays: string[]) => {
+    if (!teacherId || teacherId === "none" || !startTime || !endTime || weekdays.length === 0) {
+      return { hasOverlap: false };
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('check_class_time_overlap', {
+        p_teacher_id: teacherId,
+        p_start_time: startTime,
+        p_end_time: endTime,
+        p_weekdays: weekdays,
+      });
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        const conflict = data[0];
+        return {
+          hasOverlap: true,
+          conflictingClass: conflict.conflicting_class_name,
+          conflictingTime: `${formatTime12Hr(conflict.conflicting_start_time)} - ${formatTime12Hr(conflict.conflicting_end_time)}`,
+          conflictingDays: conflict.conflicting_weekdays.join(", "),
+        };
+      }
+
+      return { hasOverlap: false };
+    } catch (error) {
+      console.error("Error checking overlap:", error);
+      return { hasOverlap: false };
+    }
+  };
+
   const createClass = async () => {
     try {
+      // Validate time inputs
+      if (!newClass.start_time || !newClass.end_time) {
+        toast({
+          title: "Validation Error",
+          description: "Please select both start and end times",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (newClass.start_time >= newClass.end_time) {
+        toast({
+          title: "Validation Error",
+          description: "End time must be after start time",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (newClass.weekdays.length === 0) {
+        toast({
+          title: "Validation Error",
+          description: "Please select at least one weekday",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Check for time overlaps
+      const overlapCheck = await checkTimeOverlap(
+        newClass.teacher_id,
+        newClass.start_time,
+        newClass.end_time,
+        newClass.weekdays
+      );
+
+      if (overlapCheck.hasOverlap) {
+        toast({
+          title: "Schedule Conflict",
+          description: `This time overlaps with "${overlapCheck.conflictingClass}" (${overlapCheck.conflictingTime}) on ${overlapCheck.conflictingDays}`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Generate class_timings display string
+      const classTimings = `${formatTime12Hr(newClass.start_time)} - ${formatTime12Hr(newClass.end_time)}`;
+
       const classData = {
-        ...newClass,
-        teacher_id: newClass.teacher_id === "none" ? null : (newClass.teacher_id || null), // Allow null if no teacher selected
+        name: newClass.name,
+        grade: newClass.grade,
+        section: newClass.section,
+        academic_year: newClass.academic_year,
+        start_time: newClass.start_time,
+        end_time: newClass.end_time,
+        class_timings: classTimings,
+        weekdays: newClass.weekdays,
+        teacher_id: newClass.teacher_id === "none" ? null : (newClass.teacher_id || null),
       };
       
       const { error } = await supabase.from("classes").insert([classData]);
@@ -160,7 +259,8 @@ export const ClassManagement = () => {
         grade: "", 
         section: "", 
         academic_year: new Date().getFullYear().toString(),
-        class_timings: "",
+        start_time: "",
+        end_time: "",
         weekdays: [],
         teacher_id: "none",
       });
@@ -318,14 +418,39 @@ export const ClassManagement = () => {
                   placeholder="e.g., 2024"
                 />
               </div>
-              <div>
-                <Label>Class Timings</Label>
-                <Input
-                  value={newClass.class_timings}
-                  onChange={(e) => setNewClass({ ...newClass, class_timings: e.target.value })}
-                  placeholder="e.g., 09:00 AM - 10:00 AM"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Start Time</Label>
+                  <div className="relative">
+                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                      type="time"
+                      value={newClass.start_time}
+                      onChange={(e) => setNewClass({ ...newClass, start_time: e.target.value })}
+                      className="pl-10"
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label>End Time</Label>
+                  <div className="relative">
+                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                      type="time"
+                      value={newClass.end_time}
+                      onChange={(e) => setNewClass({ ...newClass, end_time: e.target.value })}
+                      className="pl-10"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
+              {newClass.start_time && newClass.end_time && (
+                <div className="text-sm text-muted-foreground">
+                  Class timing: {formatTime12Hr(newClass.start_time)} - {formatTime12Hr(newClass.end_time)}
+                </div>
+              )}
               <div>
                 <Label>Weekdays</Label>
                 <div className="grid grid-cols-2 gap-3 mt-2">

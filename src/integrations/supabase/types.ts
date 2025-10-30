@@ -468,10 +468,12 @@ export type Database = {
           academic_year: string | null
           class_timings: string | null
           created_at: string | null
+          end_time: string | null
           grade: string | null
           id: string
           name: string
           section: string | null
+          start_time: string | null
           teacher_id: string | null
           updated_at: string | null
           weekdays: string[] | null
@@ -480,10 +482,12 @@ export type Database = {
           academic_year?: string | null
           class_timings?: string | null
           created_at?: string | null
+          end_time?: string | null
           grade?: string | null
           id?: string
           name: string
           section?: string | null
+          start_time?: string | null
           teacher_id?: string | null
           updated_at?: string | null
           weekdays?: string[] | null
@@ -492,10 +496,12 @@ export type Database = {
           academic_year?: string | null
           class_timings?: string | null
           created_at?: string | null
+          end_time?: string | null
           grade?: string | null
           id?: string
           name?: string
           section?: string | null
+          start_time?: string | null
           teacher_id?: string | null
           updated_at?: string | null
           weekdays?: string[] | null
@@ -2241,6 +2247,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_class_time_overlap: {
+        Args: {
+          p_class_id?: string
+          p_end_time: string
+          p_start_time: string
+          p_teacher_id: string
+          p_weekdays: string[]
+        }
+        Returns: {
+          conflicting_class_id: string
+          conflicting_class_name: string
+          conflicting_end_time: string
+          conflicting_start_time: string
+          conflicting_weekdays: string[]
+          has_overlap: boolean
+        }[]
+      }
       generate_student_id: { Args: never; Returns: string }
       has_role: {
         Args: {

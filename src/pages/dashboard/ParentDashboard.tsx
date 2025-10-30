@@ -78,13 +78,27 @@ const ParentDashboard = () => {
       const { data, error } = await supabase
         .from("parents")
         .select(`
-          *,
-          students(*)
+          id,
+          student_id,
+          students (
+            id,
+            full_name,
+            email,
+            grade,
+            date_of_birth
+          )
         `)
         .eq("user_id", user.id);
 
       if (error) throw error;
-      return data?.map(p => p.students).filter(Boolean) || [];
+
+      // Extract students from parent records - students is an object, not array
+      const students = data
+        ?.map(p => p.students)
+        .filter((student): student is NonNullable<typeof student> => student !== null) 
+        || [];
+
+      return students;
     },
     enabled: !!user,
   });

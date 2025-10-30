@@ -273,21 +273,23 @@ const StudentDashboard = () => {
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold">
+            <h2 className="text-3xl font-bold text-foreground">
               Welcome back, {user?.user_metadata?.full_name || studentData?.full_name || "Student"}!
             </h2>
             <p className="text-muted-foreground mt-1">
-              {studentData?.student_id && `Student ID: ${studentData.student_id}`}
+              Here's your academic overview and upcoming tasks
             </p>
           </div>
         </div>
 
         {/* Quick Stats */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="hover:shadow-lg transition-shadow">
+          <Card className="shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Attendance</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-muted-foreground">Attendance</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                <Calendar className="w-5 h-5 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
@@ -300,10 +302,12 @@ const StudentDashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow">
+          <Card className="shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Fee Status</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-muted-foreground">Fee Status</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
@@ -324,12 +328,14 @@ const StudentDashboard = () => {
           </Card>
 
           <Card 
-            className="hover:shadow-lg transition-shadow cursor-pointer"
+            className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer"
             onClick={() => navigate("/student/assignments")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Pending Assignments</CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-muted-foreground">Pending Assignments</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
+                <FileText className="w-5 h-5 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
@@ -342,12 +348,14 @@ const StudentDashboard = () => {
           </Card>
 
           <Card 
-            className="hover:shadow-lg transition-shadow cursor-pointer"
+            className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer"
             onClick={() => navigate("/announcements")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Unread Announcements</CardTitle>
-              <Megaphone className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-muted-foreground">Unread Announcements</CardTitle>
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
+                <Megaphone className="w-5 h-5 text-white" />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
@@ -361,51 +369,68 @@ const StudentDashboard = () => {
         </div>
 
         {/* Quick Actions */}
-        <Card>
+        <Card className="shadow-soft">
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
+            <CardDescription>Commonly used tools and features</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Button
-                variant="outline"
-                className="h-20 flex flex-col gap-2"
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <button
                 onClick={() => navigate("/student/assignments")}
+                className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <FileText className="h-5 w-5" />
-                <span className="text-sm">Assignments</span>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-20 flex flex-col gap-2"
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-foreground">Assignments</h4>
+                  <p className="text-sm text-muted-foreground mt-1">View and submit</p>
+                </div>
+              </button>
+              <button
                 onClick={() => navigate("/student/performance")}
+                className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <TrendingUp className="h-5 w-5" />
-                <span className="text-sm">Performance</span>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-20 flex flex-col gap-2"
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center flex-shrink-0">
+                  <TrendingUp className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-foreground">Performance</h4>
+                  <p className="text-sm text-muted-foreground mt-1">Track progress</p>
+                </div>
+              </button>
+              <button
                 onClick={() => navigate("/messages")}
+                className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <MessageSquare className="h-5 w-5" />
-                <span className="text-sm">Messages</span>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-20 flex flex-col gap-2"
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center flex-shrink-0">
+                  <MessageSquare className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-foreground">Messages</h4>
+                  <p className="text-sm text-muted-foreground mt-1">Chat with teachers</p>
+                </div>
+              </button>
+              <button
                 onClick={() => navigate("/announcements")}
+                className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <Megaphone className="h-5 w-5" />
-                <span className="text-sm">Announcements</span>
-              </Button>
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center flex-shrink-0">
+                  <Megaphone className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-foreground">Announcements</h4>
+                  <p className="text-sm text-muted-foreground mt-1">Read updates</p>
+                </div>
+              </button>
             </div>
           </CardContent>
         </Card>
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Performance Chart */}
-          <Card>
+          <Card className="shadow-soft">
             <CardHeader>
               <CardTitle>Performance Trend</CardTitle>
               <CardDescription>Recent test scores</CardDescription>
@@ -430,7 +455,7 @@ const StudentDashboard = () => {
           </Card>
 
           {/* Recent Test Results */}
-          <Card>
+          <Card className="shadow-soft">
             <CardHeader>
               <CardTitle>Recent Test Results</CardTitle>
               <CardDescription>Latest scores</CardDescription>
@@ -440,7 +465,10 @@ const StudentDashboard = () => {
                 {recentResults && recentResults.length > 0 ? (
                   <div className="space-y-3">
                     {recentResults.slice(0, 5).map((result: any) => (
-                      <div key={result.id} className="flex items-center justify-between p-3 rounded-lg bg-muted">
+                      <div key={result.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted">
+                        <div className="w-8 h-8 rounded bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center flex-shrink-0">
+                          <Award className="w-4 h-4 text-white" />
+                        </div>
                         <div className="flex-1">
                           <div className="font-medium">{result.tests?.title}</div>
                           <div className="text-sm text-muted-foreground">
@@ -476,7 +504,7 @@ const StudentDashboard = () => {
           </Card>
 
           {/* Upcoming Tests */}
-          <Card>
+          <Card className="shadow-soft">
             <CardHeader>
               <CardTitle>Upcoming Tests</CardTitle>
               <CardDescription>Scheduled assessments</CardDescription>

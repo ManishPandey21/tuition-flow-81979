@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
 import {
   Users,
   Calendar,
@@ -38,6 +39,7 @@ import {
 
 const ParentDashboard = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
@@ -51,11 +53,13 @@ const ParentDashboard = () => {
         return;
       }
       
-      // Verify user has parent role
+      // Verify user has parent role (but don't redirect, just show warning)
       const userRole = session.user.user_metadata?.role;
       if (userRole !== "parent") {
-        navigate(`/dashboard/${userRole || "student"}`);
-        return;
+        toast({
+          title: "Access Notice",
+          description: "You're viewing this as a different role.",
+        });
       }
       
       setUser(session.user);

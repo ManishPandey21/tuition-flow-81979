@@ -8,6 +8,8 @@ import {
   CalendarDays,
   FileText,
   User,
+  MessageSquare,
+  Bell,
 } from "lucide-react";
 import {
   Sidebar,
@@ -23,6 +25,8 @@ import {
 
 const items = [
   { title: "Dashboard", url: "/dashboard/parent", icon: Home },
+  { title: "Messages", url: "/messages", icon: MessageSquare },
+  { title: "Announcements", url: "/announcements", icon: Bell },
   { title: "Fees", url: "/parent/fees", icon: DollarSign },
   { title: "Attendance", url: "/parent/attendance", icon: Calendar },
   { title: "Performance", url: "/parent/performance", icon: TrendingUp },

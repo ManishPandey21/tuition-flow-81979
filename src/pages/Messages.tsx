@@ -11,6 +11,7 @@ import { MessageSquarePlus } from "lucide-react";
 const Messages = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
+  const [userRole, setUserRole] = useState<string>("student");
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showNewConversation, setShowNewConversation] = useState(false);
 
@@ -22,6 +23,10 @@ const Messages = () => {
         return;
       }
       setUser(session.user);
+      
+      // Get user's actual role
+      const role = session.user.user_metadata?.role || "student";
+      setUserRole(role);
     };
     checkAuth();
   }, [navigate]);
@@ -31,7 +36,7 @@ const Messages = () => {
   }
 
   return (
-    <DashboardLayout role="student" user={user}>
+    <DashboardLayout role={userRole as any} user={user}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>

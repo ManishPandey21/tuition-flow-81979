@@ -51,6 +51,13 @@ const ParentDashboard = () => {
         return;
       }
       
+      // Verify user has parent role
+      const userRole = session.user.user_metadata?.role;
+      if (userRole !== "parent") {
+        navigate(`/dashboard/${userRole || "student"}`);
+        return;
+      }
+      
       setUser(session.user);
       setIsLoading(false);
     };

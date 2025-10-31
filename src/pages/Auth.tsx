@@ -31,19 +31,21 @@ const Auth = () => {
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        navigate(`/dashboard/${role}`);
+        const userRole = session.user.user_metadata?.role || "student";
+        navigate(`/dashboard/${userRole}`);
       }
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && event === "SIGNED_IN") {
-        navigate(`/dashboard/${role}`);
+        const userRole = session.user.user_metadata?.role || "student";
+        navigate(`/dashboard/${userRole}`);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate, role]);
+  }, [navigate]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();

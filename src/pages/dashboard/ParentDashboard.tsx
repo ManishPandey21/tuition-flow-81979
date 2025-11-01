@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { ParentSidebar } from "@/components/parent/ParentSidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -287,8 +288,14 @@ const ParentDashboard = () => {
   }));
 
   return (
-    <DashboardLayout role="parent" user={user}>
-      <div className="space-y-6">
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full">
+        <ParentSidebar />
+        <main className="flex-1">
+          <header className="h-14 border-b flex items-center px-6 sticky top-0 bg-background z-10">
+            <SidebarTrigger />
+          </header>
+          <div className="p-6 space-y-6">
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
@@ -642,8 +649,10 @@ const ParentDashboard = () => {
             </CardContent>
           </Card>
         )}
+          </div>
+        </main>
       </div>
-    </DashboardLayout>
+    </SidebarProvider>
   );
 };
 

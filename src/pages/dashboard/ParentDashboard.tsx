@@ -302,8 +302,8 @@ const ParentDashboard = () => {
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold">
-              Welcome back, {user?.user_metadata?.full_name || "Parent"}!
+            <h2 className="text-3xl font-bold text-foreground">
+              Parent Dashboard
             </h2>
             <p className="text-muted-foreground mt-1">
               Track your child's academic progress and stay connected
@@ -313,9 +313,10 @@ const ParentDashboard = () => {
 
         {/* Children Selector */}
         {childrenData && childrenData.length > 0 && (
-          <Card>
+          <Card className="shadow-soft">
             <CardHeader>
               <CardTitle>Your Children</CardTitle>
+              <CardDescription>Select a child to view their details</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex gap-4 flex-wrap">
@@ -421,51 +422,56 @@ const ParentDashboard = () => {
             </div>
 
             {/* Quick Actions */}
-            <Card>
+            <Card className="shadow-soft">
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
+                <CardDescription>Frequently used parent tools</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <Button
-                    variant="outline"
-                    className="h-20 flex flex-col gap-2"
+                  <button
                     onClick={() => navigate("/messages")}
+                    className="flex flex-col items-center gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-center"
                   >
-                    <MessageSquare className="h-5 w-5" />
-                    <span className="text-sm">Message Teacher</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-20 flex flex-col gap-2"
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                      <MessageSquare className="h-5 w-5 text-white" />
+                    </div>
+                    <span className="text-sm font-medium">Message Teacher</span>
+                  </button>
+                  <button
                     onClick={() => navigate("/announcements")}
+                    className="flex flex-col items-center gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-center"
                   >
-                    <Megaphone className="h-5 w-5" />
-                    <span className="text-sm">View Announcements</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-20 flex flex-col gap-2"
-                    disabled
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
+                      <Megaphone className="h-5 w-5 text-white" />
+                    </div>
+                    <span className="text-sm font-medium">View Announcements</span>
+                  </button>
+                  <button
+                    onClick={() => navigate("/parent/fees")}
+                    className="flex flex-col items-center gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-center"
                   >
-                    <Download className="h-5 w-5" />
-                    <span className="text-sm">Download Reports</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-20 flex flex-col gap-2"
-                    disabled
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
+                      <DollarSign className="h-5 w-5 text-white" />
+                    </div>
+                    <span className="text-sm font-medium">Fee Details</span>
+                  </button>
+                  <button
+                    onClick={() => navigate("/parent/attendance")}
+                    className="flex flex-col items-center gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-center"
                   >
-                    <Calendar className="h-5 w-5" />
-                    <span className="text-sm">Event Calendar</span>
-                  </Button>
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
+                      <Calendar className="h-5 w-5 text-white" />
+                    </div>
+                    <span className="text-sm font-medium">Attendance Details</span>
+                  </button>
                 </div>
               </CardContent>
             </Card>
 
             <div className="grid md:grid-cols-2 gap-6">
               {/* Performance Chart */}
-              <Card>
+              <Card className="shadow-soft">
                 <CardHeader>
                   <CardTitle>Academic Performance</CardTitle>
                   <CardDescription>Recent test scores</CardDescription>
@@ -479,7 +485,7 @@ const ParentDashboard = () => {
                         <YAxis domain={[0, 100]} />
                         <Tooltip />
                         <Legend />
-                        <Bar dataKey="score" fill="#8884d8" name="Percentage" />
+                        <Bar dataKey="score" fill="hsl(var(--primary))" name="Percentage" />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
@@ -491,7 +497,7 @@ const ParentDashboard = () => {
               </Card>
 
               {/* Recent Test Results */}
-              <Card>
+              <Card className="shadow-soft">
                 <CardHeader>
                   <CardTitle>Recent Test Results</CardTitle>
                   <CardDescription>Latest scores and grades</CardDescription>
@@ -542,7 +548,7 @@ const ParentDashboard = () => {
               </Card>
 
               {/* Attendance Details */}
-              <Card>
+              <Card className="shadow-soft">
                 <CardHeader>
                   <CardTitle>Attendance Overview</CardTitle>
                   <CardDescription>Monthly attendance summary</CardDescription>
@@ -588,7 +594,7 @@ const ParentDashboard = () => {
               </Card>
 
               {/* Homework Status */}
-              <Card>
+              <Card className="shadow-soft">
                 <CardHeader>
                   <CardTitle>Homework Status</CardTitle>
                   <CardDescription>Assignment completion tracking</CardDescription>

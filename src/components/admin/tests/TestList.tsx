@@ -17,7 +17,8 @@ const TestList = () => {
         .from("tests")
         .select(`
           *,
-          classes(name)
+          classes(name),
+          test_questions(count)
         `)
         .order("created_at", { ascending: false });
       

@@ -86,31 +86,26 @@ const ParentDashboard = () => {
     queryFn: async () => {
       if (!user?.id) return [];
 
-      // Find children by parent user_id
-      const { data, error } = await supabase
+      // Step 1: get all student_ids linked to this parent
+      const { data: parentRows, error: parentError } = await supabase
         .from("parents")
-        .select(`
-          id,
-          student_id,
-          students (
-            id,
-            full_name,
-            email,
-            grade,
-            date_of_birth
-          )
-        `)
+        .select("student_id")
         .eq("user_id", user.id);
 
-      if (error) throw error;
+      if (parentError) throw parentError;
 
-      // Extract students from parent records - students is an object, not array
-      const students = data
-        ?.map(p => p.students)
-        .filter((student): student is NonNullable<typeof student> => student !== null) 
-        || [];
+      const ids = (parentRows || []).map((p: any) => p.student_id).filter(Boolean);
+      if (ids.length === 0) return [];
 
-      return students;
+      // Step 2: fetch student details explicitly (avoids relying on missing FK for nested selects)
+      const { data: students, error: studentsError } = await supabase
+        .from("students")
+        .select("id, full_name, email, grade, date_of_birth")
+        .in("id", ids);
+
+      if (studentsError) throw studentsError;
+
+      return students || [];
     },
     enabled: !!user,
   });
@@ -292,9 +287,17 @@ const ParentDashboard = () => {
       <div className="min-h-screen flex w-full">
         <ParentSidebar />
         <main className="flex-1">
-          <header className="h-14 border-b flex items-center px-6 sticky top-0 bg-background z-10">
-            <SidebarTrigger />
-          </header>
+            <header className="h-14 border-b flex items-center px-6 sticky top-0 bg-background z-10">
+              <div className="flex items-center justify-between w-full">
+                <div className="flex items-center gap-3">
+                  <SidebarTrigger />
+                  <h1 className="text-lg font-semibold">Parent Dashboard</h1>
+                </div>
+                <Button variant="outline" onClick={() => navigate("/announcements")}>
+                  <Megaphone className="mr-2 h-4 w-4" /> Announcements
+                </Button>
+              </div>
+            </header>
           <div className="p-6 space-y-6">
         {/* Welcome Section */}
         <div className="flex items-center justify-between">

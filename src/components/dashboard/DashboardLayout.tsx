@@ -121,6 +121,13 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           ...baseNav,
           { icon: MessageSquare, label: "Messages", path: `/messages` },
           { icon: Bell, label: "Announcements", path: `/announcements` },
+          { icon: DollarSign, label: "Fees", path: `/parent/fees` },
+          { icon: Calendar, label: "Attendance", path: `/parent/attendance` },
+          { icon: BarChart3, label: "Performance", path: `/parent/performance` },
+          { icon: BookOpen, label: "Homework", path: `/parent/homework` },
+          { icon: Calendar, label: "School Calendar", path: `/parent/calendar` },
+          { icon: FileText, label: "Report Cards", path: `/parent/reports` },
+          { icon: UserCircle, label: "Profile", path: `/parent/profile` },
         ];
       case "admin":
         return [

@@ -4,8 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { ParentSidebar } from "@/components/parent/ParentSidebar";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
 import { TrendingUp, Award, BookOpen } from "lucide-react";
@@ -14,6 +13,7 @@ export default function PerformanceAnalytics() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
   const [children, setChildren] = useState<any[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<any[]>([]);
@@ -36,6 +36,7 @@ export default function PerformanceAnalytics() {
       navigate("/auth");
       return;
     }
+    setUser(session.user);
     await fetchChildren(session.user.id);
   };
 
@@ -139,32 +140,21 @@ export default function PerformanceAnalytics() {
 
   if (loading) {
     return (
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full">
-          <ParentSidebar />
-          <main className="flex-1 p-6">
-            <Skeleton className="h-10 w-48 mb-6" />
-            <Skeleton className="h-96 w-full" />
-          </main>
-        </div>
-      </SidebarProvider>
+      <DashboardLayout role="parent" user={user}>
+        <Skeleton className="h-10 w-48 mb-6" />
+        <Skeleton className="h-96 w-full" />
+      </DashboardLayout>
     );
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <ParentSidebar />
-        <main className="flex-1 p-6">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Performance Analytics</h1>
-              <p className="text-muted-foreground">
-                Detailed performance analysis for {selectedChild?.students?.full_name}
-              </p>
-            </div>
-            <SidebarTrigger />
-          </div>
+    <DashboardLayout role="parent" user={user}>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">Performance Analytics</h1>
+        <p className="text-muted-foreground">
+          Detailed performance analysis for {selectedChild?.students?.full_name}
+        </p>
+      </div>
 
           {children.length > 1 && (
             <Card className="mb-6">
@@ -289,10 +279,8 @@ export default function PerformanceAnalytics() {
                   <p className="text-muted-foreground text-center py-8">No test results available</p>
                 )}
               </div>
-            </CardContent>
-          </Card>
-        </main>
-      </div>
-    </SidebarProvider>
+              </CardContent>
+            </Card>
+    </DashboardLayout>
   );
 }

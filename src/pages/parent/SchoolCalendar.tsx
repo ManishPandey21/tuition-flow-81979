@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { ParentSidebar } from "@/components/parent/ParentSidebar";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay } from "date-fns";
 import { Bell, Calendar as CalendarIcon } from "lucide-react";
@@ -16,6 +15,7 @@ export default function SchoolCalendar() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
@@ -30,6 +30,7 @@ export default function SchoolCalendar() {
       navigate("/auth");
       return;
     }
+    setUser(session.user);
     await fetchEvents();
   };
 
@@ -70,30 +71,19 @@ export default function SchoolCalendar() {
 
   if (loading) {
     return (
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full">
-          <ParentSidebar />
-          <main className="flex-1 p-6">
-            <Skeleton className="h-10 w-48 mb-6" />
-            <Skeleton className="h-96 w-full" />
-          </main>
-        </div>
-      </SidebarProvider>
+      <DashboardLayout role="parent" user={user}>
+        <Skeleton className="h-10 w-48 mb-6" />
+        <Skeleton className="h-96 w-full" />
+      </DashboardLayout>
     );
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <ParentSidebar />
-        <main className="flex-1 p-6">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">School Calendar</h1>
-              <p className="text-muted-foreground">View all school events and important dates</p>
-            </div>
-            <SidebarTrigger />
-          </div>
+    <DashboardLayout role="parent" user={user}>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">School Calendar</h1>
+        <p className="text-muted-foreground">View all school events and important dates</p>
+      </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
@@ -175,8 +165,6 @@ export default function SchoolCalendar() {
               </div>
             </CardContent>
           </Card>
-        </main>
-      </div>
-    </SidebarProvider>
+    </DashboardLayout>
   );
 }

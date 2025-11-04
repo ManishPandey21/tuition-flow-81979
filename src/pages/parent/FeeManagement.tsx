@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, CreditCard, AlertCircle } from "lucide-react";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { ParentSidebar } from "@/components/parent/ParentSidebar";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
@@ -15,6 +14,7 @@ export default function FeeManagement() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
   const [children, setChildren] = useState<any[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [feeDetails, setFeeDetails] = useState<any[]>([]);
@@ -36,6 +36,7 @@ export default function FeeManagement() {
       navigate("/auth");
       return;
     }
+    setUser(session.user);
     await fetchChildren(session.user.id);
   };
 
@@ -117,32 +118,21 @@ export default function FeeManagement() {
 
   if (loading) {
     return (
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full">
-          <ParentSidebar />
-          <main className="flex-1 p-6">
-            <Skeleton className="h-10 w-48 mb-6" />
-            <Skeleton className="h-64 w-full" />
-          </main>
-        </div>
-      </SidebarProvider>
+      <DashboardLayout role="parent" user={user}>
+        <Skeleton className="h-10 w-48 mb-6" />
+        <Skeleton className="h-64 w-full" />
+      </DashboardLayout>
     );
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <ParentSidebar />
-        <main className="flex-1 p-6">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Fee Management</h1>
-              <p className="text-muted-foreground">
-                View and manage fee payments for {selectedChild?.students?.full_name}
-              </p>
-            </div>
-            <SidebarTrigger />
-          </div>
+    <DashboardLayout role="parent" user={user}>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">Fee Management</h1>
+        <p className="text-muted-foreground">
+          View and manage fee payments for {selectedChild?.students?.full_name}
+        </p>
+      </div>
 
           {children.length > 1 && (
             <Card className="mb-6">
@@ -272,8 +262,6 @@ export default function FeeManagement() {
               )}
             </CardContent>
           </Card>
-        </main>
-      </div>
-    </SidebarProvider>
+    </DashboardLayout>
   );
 }

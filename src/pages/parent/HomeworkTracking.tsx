@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { ParentSidebar } from "@/components/parent/ParentSidebar";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { format, isPast } from "date-fns";
 import { BookOpen, Clock, CheckCircle, XCircle } from "lucide-react";
@@ -16,6 +15,7 @@ export default function HomeworkTracking() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
   const [children, setChildren] = useState<any[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [assignments, setAssignments] = useState<any[]>([]);
@@ -36,6 +36,7 @@ export default function HomeworkTracking() {
       navigate("/auth");
       return;
     }
+    setUser(session.user);
     await fetchChildren(session.user.id);
   };
 
@@ -119,32 +120,21 @@ export default function HomeworkTracking() {
 
   if (loading) {
     return (
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full">
-          <ParentSidebar />
-          <main className="flex-1 p-6">
-            <Skeleton className="h-10 w-48 mb-6" />
-            <Skeleton className="h-96 w-full" />
-          </main>
-        </div>
-      </SidebarProvider>
+      <DashboardLayout role="parent" user={user}>
+        <Skeleton className="h-10 w-48 mb-6" />
+        <Skeleton className="h-96 w-full" />
+      </DashboardLayout>
     );
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <ParentSidebar />
-        <main className="flex-1 p-6">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Homework Tracking</h1>
-              <p className="text-muted-foreground">
-                Track assignments for {selectedChild?.students?.full_name}
-              </p>
-            </div>
-            <SidebarTrigger />
-          </div>
+    <DashboardLayout role="parent" user={user}>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">Homework Tracking</h1>
+        <p className="text-muted-foreground">
+          Track assignments for {selectedChild?.students?.full_name}
+        </p>
+      </div>
 
           {children.length > 1 && (
             <Card className="mb-6">
@@ -334,10 +324,8 @@ export default function HomeworkTracking() {
                   </CardContent>
                 </Card>
               ))}
-            </TabsContent>
-          </Tabs>
-        </main>
-      </div>
-    </SidebarProvider>
+              </TabsContent>
+            </Tabs>
+    </DashboardLayout>
   );
 }

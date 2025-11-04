@@ -5,8 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { ParentSidebar } from "@/components/parent/ParentSidebar";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { Download, FileText, Eye } from "lucide-react";
 import { format } from "date-fns";
@@ -15,6 +14,7 @@ export default function ReportCards() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
   const [children, setChildren] = useState<any[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [reportCards, setReportCards] = useState<any[]>([]);
@@ -35,6 +35,7 @@ export default function ReportCards() {
       navigate("/auth");
       return;
     }
+    setUser(session.user);
     await fetchChildren(session.user.id);
   };
 
@@ -109,32 +110,21 @@ export default function ReportCards() {
 
   if (loading) {
     return (
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full">
-          <ParentSidebar />
-          <main className="flex-1 p-6">
-            <Skeleton className="h-10 w-48 mb-6" />
-            <Skeleton className="h-64 w-full" />
-          </main>
-        </div>
-      </SidebarProvider>
+      <DashboardLayout role="parent" user={user}>
+        <Skeleton className="h-10 w-48 mb-6" />
+        <Skeleton className="h-64 w-full" />
+      </DashboardLayout>
     );
   }
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <ParentSidebar />
-        <main className="flex-1 p-6">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Report Cards</h1>
-              <p className="text-muted-foreground">
-                View and download report cards for {selectedChild?.students?.full_name}
-              </p>
-            </div>
-            <SidebarTrigger />
-          </div>
+    <DashboardLayout role="parent" user={user}>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">Report Cards</h1>
+        <p className="text-muted-foreground">
+          View and download report cards for {selectedChild?.students?.full_name}
+        </p>
+      </div>
 
           {children.length > 1 && (
             <Card className="mb-6">
@@ -234,8 +224,6 @@ export default function ReportCards() {
               ))}
             </div>
           )}
-        </main>
-      </div>
-    </SidebarProvider>
+    </DashboardLayout>
   );
 }

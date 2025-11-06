@@ -46,12 +46,11 @@ export default function FeeManagement() {
       .select(`
         id,
         student_id,
-        students (
+        students:students!parents_student_id_fkey (
           id,
           student_id,
           full_name,
-          grade,
-          classes (name)
+          grade
         )
       `)
       .eq("user_id", userId);

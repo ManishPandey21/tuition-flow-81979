@@ -46,7 +46,7 @@ export default function PerformanceAnalytics() {
       .select(`
         id,
         student_id,
-        students (
+        students:students!parents_student_id_fkey (
           id,
           student_id,
           full_name,

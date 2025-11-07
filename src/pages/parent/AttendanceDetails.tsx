@@ -41,59 +41,75 @@ export default function AttendanceDetails() {
   };
 
   const fetchChildren = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("parents")
-      .select(`
-        id,
-        student_id,
-        students:students!parents_student_id_fkey (
+    try {
+      const { data, error } = await supabase
+        .from("parents")
+        .select(`
           id,
           student_id,
-          full_name,
-          grade
-        )
-      `)
-      .eq("user_id", userId);
+          students:students!parents_student_id_fkey (
+            id,
+            student_id,
+            full_name,
+            grade
+          )
+        `)
+        .eq("user_id", userId);
 
-    if (error) {
-      toast({ title: "Error fetching children", variant: "destructive" });
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        setChildren(data);
+        setSelectedChildId(data[0].student_id);
+      } else {
+        toast({ 
+          title: "No children found", 
+          description: "Please contact the school to link your account",
+          variant: "destructive" 
+        });
+      }
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading data", 
+        description: err.message || "Failed to fetch children information",
+        variant: "destructive" 
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (data && data.length > 0) {
-      setChildren(data);
-      setSelectedChildId(data[0].student_id);
-    }
-    setLoading(false);
   };
 
   const fetchAttendanceData = async () => {
-    const start = startOfMonth(selectedDate);
-    const end = endOfMonth(selectedDate);
+    try {
+      const start = startOfMonth(selectedDate);
+      const end = endOfMonth(selectedDate);
 
-    const { data, error } = await supabase
-      .from("attendance_records")
-      .select("*")
-      .eq("student_id", selectedChildId)
-      .gte("attendance_date", format(start, "yyyy-MM-dd"))
-      .lte("attendance_date", format(end, "yyyy-MM-dd"))
-      .order("attendance_date", { ascending: false });
+      const { data, error } = await supabase
+        .from("attendance_records")
+        .select("*")
+        .eq("student_id", selectedChildId)
+        .gte("attendance_date", format(start, "yyyy-MM-dd"))
+        .lte("attendance_date", format(end, "yyyy-MM-dd"))
+        .order("attendance_date", { ascending: false });
 
-    if (error) {
-      toast({ title: "Error fetching attendance", variant: "destructive" });
-      return;
+      if (error) throw error;
+
+      setAttendanceRecords(data || []);
+      
+      // Calculate stats
+      const present = data?.filter(r => r.status === "present").length || 0;
+      const absent = data?.filter(r => r.status === "absent").length || 0;
+      const late = data?.filter(r => r.status === "late").length || 0;
+      const total = data?.length || 0;
+
+      setStats({ present, absent, late, total });
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading attendance", 
+        description: err.message || "Failed to fetch attendance data",
+        variant: "destructive" 
+      });
     }
-
-    setAttendanceRecords(data || []);
-    
-    // Calculate stats
-    const present = data?.filter(r => r.status === "present").length || 0;
-    const absent = data?.filter(r => r.status === "absent").length || 0;
-    const late = data?.filter(r => r.status === "late").length || 0;
-    const total = data?.length || 0;
-
-    setStats({ present, absent, late, total });
   };
 
   const getAttendanceColor = (date: Date) => {

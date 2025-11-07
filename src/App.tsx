@@ -39,6 +39,7 @@ import ParentPerformanceAnalytics from "./pages/parent/PerformanceAnalytics";
 import ParentHomeworkTracking from "./pages/parent/HomeworkTracking";
 import ParentSchoolCalendar from "./pages/parent/SchoolCalendar";
 import ParentReportCards from "./pages/parent/ReportCards";
+import ParentProfile from "./pages/profile/ParentProfile";
 
 const queryClient = new QueryClient();
 
@@ -64,6 +65,7 @@ const App = () => (
           <Route path="/admin/settings" element={<Settings />} />
           <Route path="/profile/student" element={<StudentProfile />} />
           <Route path="/profile/teacher" element={<TeacherProfile />} />
+          <Route path="/profile/parent" element={<ParentProfile />} />
           <Route path="/student/test/:testId" element={<TakeTest />} />
           <Route path="/student/performance" element={<StudentPerformanceAnalytics />} />
           <Route path="/student/assignments" element={<StudentAssignments />} />

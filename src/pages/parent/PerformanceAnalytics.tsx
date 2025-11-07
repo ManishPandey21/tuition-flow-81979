@@ -41,77 +41,93 @@ export default function PerformanceAnalytics() {
   };
 
   const fetchChildren = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("parents")
-      .select(`
-        id,
-        student_id,
-        students:students!parents_student_id_fkey (
+    try {
+      const { data, error } = await supabase
+        .from("parents")
+        .select(`
           id,
           student_id,
-          full_name,
-          grade
-        )
-      `)
-      .eq("user_id", userId);
+          students:students!parents_student_id_fkey (
+            id,
+            student_id,
+            full_name,
+            grade
+          )
+        `)
+        .eq("user_id", userId);
 
-    if (error) {
-      toast({ title: "Error fetching children", variant: "destructive" });
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        setChildren(data);
+        setSelectedChildId(data[0].student_id);
+      } else {
+        toast({ 
+          title: "No children found", 
+          description: "Please contact the school to link your account",
+          variant: "destructive" 
+        });
+      }
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading data", 
+        description: err.message || "Failed to fetch children information",
+        variant: "destructive" 
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (data && data.length > 0) {
-      setChildren(data);
-      setSelectedChildId(data[0].student_id);
-    }
-    setLoading(false);
   };
 
   const fetchPerformanceData = async () => {
     setLoading(true);
 
-    // Fetch test submissions
-    const { data: tests, error: testsError } = await supabase
-      .from("test_submissions")
-      .select(`
-        *,
-        tests (
-          title,
-          subject,
-          total_marks
-        )
-      `)
-      .eq("student_id", selectedChildId)
-      .order("submitted_at", { ascending: false });
+    try {
+      // Fetch test submissions
+      const { data: tests, error: testsError } = await supabase
+        .from("test_submissions")
+        .select(`
+          *,
+          tests (
+            title,
+            subject,
+            total_marks
+          )
+        `)
+        .eq("student_id", selectedChildId)
+        .order("submitted_at", { ascending: false });
 
-    if (!testsError) {
+      if (testsError) throw testsError;
       setTestResults(tests || []);
-    }
 
-    // Fetch offline scores
-    const { data: offline, error: offlineError } = await supabase
-      .from("offline_test_scores")
-      .select("*")
-      .eq("student_id", selectedChildId)
-      .order("created_at", { ascending: false });
+      // Fetch offline scores
+      const { data: offline, error: offlineError } = await supabase
+        .from("offline_test_scores")
+        .select("*")
+        .eq("student_id", selectedChildId)
+        .order("created_at", { ascending: false });
 
-    if (!offlineError) {
+      if (offlineError) throw offlineError;
       setOfflineScores(offline || []);
-    }
 
-    // Fetch academic history
-    const { data: history, error: historyError } = await supabase
-      .from("academic_history")
-      .select("*")
-      .eq("student_id", selectedChildId)
-      .order("academic_year", { ascending: true });
+      // Fetch academic history
+      const { data: history, error: historyError } = await supabase
+        .from("academic_history")
+        .select("*")
+        .eq("student_id", selectedChildId)
+        .order("academic_year", { ascending: true });
 
-    if (!historyError) {
+      if (historyError) throw historyError;
       setAcademicHistory(history || []);
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading performance data", 
+        description: err.message || "Failed to fetch performance information",
+        variant: "destructive" 
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const selectedChild = children.find((c) => c.student_id === selectedChildId);

@@ -33,7 +33,7 @@ const items = [
   { title: "Homework", url: "/parent/homework", icon: BookOpen },
   { title: "School Calendar", url: "/parent/calendar", icon: CalendarDays },
   { title: "Report Cards", url: "/parent/reports", icon: FileText },
-  { title: "Profile", url: "/parent/profile", icon: User },
+  { title: "Profile", url: "/profile/parent", icon: User },
 ];
 
 export function ParentSidebar() {

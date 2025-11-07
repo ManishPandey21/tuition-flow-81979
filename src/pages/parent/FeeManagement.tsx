@@ -41,76 +41,89 @@ export default function FeeManagement() {
   };
 
   const fetchChildren = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("parents")
-      .select(`
-        id,
-        student_id,
-        students:students!parents_student_id_fkey (
+    try {
+      const { data, error } = await supabase
+        .from("parents")
+        .select(`
           id,
           student_id,
-          full_name,
-          grade
-        )
-      `)
-      .eq("user_id", userId);
+          students:students!parents_student_id_fkey (
+            id,
+            student_id,
+            full_name,
+            grade
+          )
+        `)
+        .eq("user_id", userId);
 
-    if (error) {
-      toast({ title: "Error fetching children", variant: "destructive" });
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        setChildren(data);
+        setSelectedChildId(data[0].student_id);
+      } else {
+        toast({ 
+          title: "No children found", 
+          description: "Please contact the school to link your account",
+          variant: "destructive" 
+        });
+      }
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading data", 
+        description: err.message || "Failed to fetch children information",
+        variant: "destructive" 
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (data && data.length > 0) {
-      setChildren(data);
-      setSelectedChildId(data[0].student_id);
-    }
-    setLoading(false);
   };
 
   const fetchFeeData = async () => {
     setLoading(true);
 
-    // Fetch student fees
-    const { data: fees, error: feesError } = await supabase
-      .from("student_fees")
-      .select(`
-        *,
-        fee_structure_items (
-          fee_name,
-          amount,
-          frequency,
-          fee_type
-        ),
-        fee_discounts (
-          name,
-          discount_value,
-          discount_type
-        )
-      `)
-      .eq("student_id", selectedChildId)
-      .order("due_date", { ascending: true });
+    try {
+      // Fetch student fees
+      const { data: fees, error: feesError } = await supabase
+        .from("student_fees")
+        .select(`
+          *,
+          fee_structure_items (
+            fee_name,
+            amount,
+            frequency,
+            fee_type
+          ),
+          fee_discounts (
+            name,
+            discount_value,
+            discount_type
+          )
+        `)
+        .eq("student_id", selectedChildId)
+        .order("due_date", { ascending: true });
 
-    if (feesError) {
-      toast({ title: "Error fetching fees", variant: "destructive" });
-    } else {
+      if (feesError) throw feesError;
       setFeeDetails(fees || []);
-    }
 
-    // Fetch payment history
-    const { data: payments, error: paymentsError } = await supabase
-      .from("fee_payments")
-      .select("*")
-      .eq("student_id", selectedChildId)
-      .order("payment_date", { ascending: false });
+      // Fetch payment history
+      const { data: payments, error: paymentsError } = await supabase
+        .from("fee_payments")
+        .select("*")
+        .eq("student_id", selectedChildId)
+        .order("payment_date", { ascending: false });
 
-    if (paymentsError) {
-      toast({ title: "Error fetching payment history", variant: "destructive" });
-    } else {
+      if (paymentsError) throw paymentsError;
       setPaymentHistory(payments || []);
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading fee data", 
+        description: err.message || "Failed to fetch fee information",
+        variant: "destructive" 
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const selectedChild = children.find((c) => c.student_id === selectedChildId);

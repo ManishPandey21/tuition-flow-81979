@@ -41,75 +41,93 @@ export default function HomeworkTracking() {
   };
 
   const fetchChildren = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("parents")
-      .select(`
-        id,
-        student_id,
-        students (
+    try {
+      const { data, error } = await supabase
+        .from("parents")
+        .select(`
           id,
           student_id,
-          full_name,
-          grade
-        )
-      `)
-      .eq("user_id", userId);
+          students:students!parents_student_id_fkey (
+            id,
+            student_id,
+            full_name,
+            grade
+          )
+        `)
+        .eq("user_id", userId);
 
-    if (error) {
-      toast({ title: "Error fetching children", variant: "destructive" });
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        setChildren(data);
+        setSelectedChildId(data[0].student_id);
+      } else {
+        toast({ 
+          title: "No children found", 
+          description: "Please contact the school to link your account to your child's profile",
+          variant: "destructive" 
+        });
+      }
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading data", 
+        description: err.message || "Failed to fetch children information",
+        variant: "destructive" 
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (data && data.length > 0) {
-      setChildren(data);
-      setSelectedChildId(data[0].student_id);
-    }
-    setLoading(false);
   };
 
   const fetchAssignments = async () => {
     setLoading(true);
 
-    // Get student's classes
-    const { data: studentClasses } = await supabase
-      .from("student_classes")
-      .select("class_id")
-      .eq("student_id", selectedChildId);
+    try {
+      // Get student's classes
+      const { data: studentClasses, error: classError } = await supabase
+        .from("student_classes")
+        .select("class_id")
+        .eq("student_id", selectedChildId);
 
-    if (!studentClasses || studentClasses.length === 0) {
-      setAssignments([]);
+      if (classError) throw classError;
+
+      if (!studentClasses || studentClasses.length === 0) {
+        setAssignments([]);
+        setLoading(false);
+        return;
+      }
+
+      const classIds = studentClasses.map((sc) => sc.class_id);
+
+      // Fetch assignments
+      const { data: assignmentsData, error } = await supabase
+        .from("assignments")
+        .select(`
+          *,
+          assignment_submissions (
+            id,
+            status,
+            submission_date,
+            marks_obtained,
+            feedback
+          )
+        `)
+        .in("class_id", classIds)
+        .eq("status", "published")
+        .order("due_date", { ascending: false });
+
+      if (error) throw error;
+
+      setAssignments(assignmentsData || []);
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading assignments", 
+        description: err.message || "Failed to fetch assignment data",
+        variant: "destructive" 
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const classIds = studentClasses.map((sc) => sc.class_id);
-
-    // Fetch assignments
-    const { data: assignmentsData, error } = await supabase
-      .from("assignments")
-      .select(`
-        *,
-        assignment_submissions (
-          id,
-          status,
-          submission_date,
-          marks_obtained,
-          feedback
-        )
-      `)
-      .in("class_id", classIds)
-      .eq("status", "published")
-      .order("due_date", { ascending: false });
-
-    if (error) {
-      toast({ title: "Error fetching assignments", variant: "destructive" });
-      setLoading(false);
-      return;
-    }
-
-    setAssignments(assignmentsData || []);
-    setLoading(false);
   };
 
   const pendingAssignments = assignments.filter((a) => !a.assignment_submissions || a.assignment_submissions.length === 0);

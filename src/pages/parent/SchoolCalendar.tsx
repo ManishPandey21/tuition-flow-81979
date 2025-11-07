@@ -35,19 +35,24 @@ export default function SchoolCalendar() {
   };
 
   const fetchEvents = async () => {
-    const { data, error } = await supabase
-      .from("school_events")
-      .select("*")
-      .order("event_date", { ascending: true });
+    try {
+      const { data, error } = await supabase
+        .from("school_events")
+        .select("*")
+        .order("event_date", { ascending: true });
 
-    if (error) {
-      toast({ title: "Error fetching events", variant: "destructive" });
+      if (error) throw error;
+
+      setEvents(data || []);
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading events", 
+        description: err.message || "Failed to fetch school events",
+        variant: "destructive" 
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setEvents(data || []);
-    setLoading(false);
   };
 
   const eventsOnSelectedDate = events.filter((event) =>

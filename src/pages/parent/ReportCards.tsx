@@ -40,31 +40,42 @@ export default function ReportCards() {
   };
 
   const fetchChildren = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("parents")
-      .select(`
-        id,
-        student_id,
-        students (
+    try {
+      const { data, error } = await supabase
+        .from("parents")
+        .select(`
           id,
           student_id,
-          full_name,
-          grade
-        )
-      `)
-      .eq("user_id", userId);
+          students:students!parents_student_id_fkey (
+            id,
+            student_id,
+            full_name,
+            grade
+          )
+        `)
+        .eq("user_id", userId);
 
-    if (error) {
-      toast({ title: "Error fetching children", variant: "destructive" });
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        setChildren(data);
+        setSelectedChildId(data[0].student_id);
+      } else {
+        toast({ 
+          title: "No children found", 
+          description: "Please contact the school to link your account to your child's profile",
+          variant: "destructive" 
+        });
+      }
+    } catch (err: any) {
+      toast({ 
+        title: "Error loading data", 
+        description: err.message || "Failed to fetch children information",
+        variant: "destructive" 
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (data && data.length > 0) {
-      setChildren(data);
-      setSelectedChildId(data[0].student_id);
-    }
-    setLoading(false);
   };
 
   const fetchReportCards = async () => {

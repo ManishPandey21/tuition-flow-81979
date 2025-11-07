@@ -32,23 +32,39 @@ export const ensureUserRole = async (
   }
 
   try {
-    const { data, error } = await supabase.functions.invoke<{ role?: AppRole }>(
-      "ensure-user-role",
-      {
-        body: { role: roleToEnsure },
-      }
-    );
+    const { data, error } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("role", roleToEnsure)
+      .maybeSingle();
 
-    if (error) {
-      console.error("Failed to ensure user role via edge function", error);
+    if (error && error.code !== "PGRST116") {
+      console.error("Failed to verify user role", error);
       return;
     }
 
-    const ensuredRole = normalizeRole(data?.role);
-    if (ensuredRole && ensuredRole !== metadataRole) {
-      const { error: refreshError } = await supabase.auth.refreshSession();
-      if (refreshError) {
-        console.warn("Failed to refresh session after role update", refreshError);
+    if (!data) {
+      const { error: insertError } = await supabase
+        .from("user_roles")
+        .upsert(
+          { user_id: user.id, role: roleToEnsure },
+          { onConflict: "user_id,role", ignoreDuplicates: false }
+        );
+
+      if (insertError) {
+        console.error("Failed to upsert user role", insertError);
+        return;
+      }
+    }
+
+    if (metadataRole !== roleToEnsure) {
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { ...(user.user_metadata ?? {}), role: roleToEnsure },
+      });
+
+      if (metadataError) {
+        console.warn("Failed to normalize user metadata role", metadataError);
       }
     }
   } catch (err) {

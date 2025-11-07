@@ -208,6 +208,8 @@ export default function FeeManagement() {
   }, []);
 
   const fetchFeeData = useCallback(async () => {
+
+  const fetchFeeData = async () => {
     setLoading(true);
 
     try {

@@ -3,6 +3,15 @@ import { User } from "@supabase/supabase-js";
 
 export type AppRole = "student" | "teacher" | "parent" | "admin";
 
+const VALID_ROLES: readonly AppRole[] = ["student", "teacher", "parent", "admin"];
+
+const normalizeRole = (role?: string | null): AppRole | undefined => {
+  if (!role) return undefined;
+
+  const lower = role.toLowerCase() as AppRole;
+  return VALID_ROLES.includes(lower) ? lower : undefined;
+};
+
 /**
  * Guarantees that the authenticated user has a matching entry in the
  * `user_roles` table so RLS policies that rely on `has_role` do not block
@@ -15,7 +24,7 @@ export const ensureUserRole = async (
 ) => {
   if (!user) return;
 
-  const metadataRole = user.user_metadata?.role as AppRole | undefined;
+  const metadataRole = normalizeRole(user.user_metadata?.role);
   const roleToEnsure = metadataRole ?? fallbackRole;
 
   if (!roleToEnsure) {
@@ -38,10 +47,24 @@ export const ensureUserRole = async (
     if (!data) {
       const { error: insertError } = await supabase
         .from("user_roles")
-        .upsert({ user_id: user.id, role: roleToEnsure }, { onConflict: "user_id,role" });
+        .upsert(
+          { user_id: user.id, role: roleToEnsure },
+          { onConflict: "user_id,role", ignoreDuplicates: false }
+        );
 
       if (insertError) {
         console.error("Failed to upsert user role", insertError);
+        return;
+      }
+    }
+
+    if (metadataRole !== roleToEnsure) {
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { ...(user.user_metadata ?? {}), role: roleToEnsure },
+      });
+
+      if (metadataError) {
+        console.warn("Failed to normalize user metadata role", metadataError);
       }
     }
   } catch (err) {

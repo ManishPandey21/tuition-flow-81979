@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Download, CreditCard, AlertCircle } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
 
 declare global {
@@ -55,6 +56,7 @@ export default function FeeManagement() {
       navigate("/auth");
       return;
     }
+    await ensureUserRole(session.user, "parent");
     setUser(session.user);
     await fetchChildren(session.user.id);
   };

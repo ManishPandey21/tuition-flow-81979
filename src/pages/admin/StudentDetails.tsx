@@ -12,6 +12,7 @@ import { AcademicHistory } from "@/components/admin/students/AcademicHistory";
 import { EmergencyContacts } from "@/components/admin/students/EmergencyContacts";
 import { ClassAssignments } from "@/components/admin/students/ClassAssignments";
 import { toast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 
 type Student = {
   id: string;
@@ -43,6 +44,7 @@ const StudentDetails = () => {
         return;
       }
       
+      await ensureUserRole(session.user, "admin");
       setUser(session.user);
       fetchStudent();
     };

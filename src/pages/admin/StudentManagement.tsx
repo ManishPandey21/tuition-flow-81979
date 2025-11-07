@@ -8,6 +8,7 @@ import { StudentList } from "@/components/admin/students/StudentList";
 import { ClassManagement } from "@/components/admin/students/ClassManagement";
 import { BulkImport } from "@/components/admin/students/BulkImport";
 import { TeacherManagement } from "@/components/admin/students/TeacherManagement";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 
 const StudentManagement = () => {
   const navigate = useNavigate();
@@ -23,16 +24,18 @@ const StudentManagement = () => {
         return;
       }
       
+      await ensureUserRole(session.user, "admin");
       setUser(session.user);
       setIsLoading(false);
     };
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=admin");
       } else {
+        await ensureUserRole(session.user, "admin");
         setUser(session.user);
       }
     });

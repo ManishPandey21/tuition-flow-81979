@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 
 export default function AttendanceDetails() {
@@ -36,6 +37,7 @@ export default function AttendanceDetails() {
       navigate("/auth");
       return;
     }
+    await ensureUserRole(session.user, "parent");
     setUser(session.user);
     await fetchChildren(session.user.id);
   };

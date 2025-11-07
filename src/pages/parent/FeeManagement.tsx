@@ -10,6 +10,12 @@ import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
+
 export default function FeeManagement() {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -19,9 +25,22 @@ export default function FeeManagement() {
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [feeDetails, setFeeDetails] = useState<any[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
+  const [processingPayment, setProcessingPayment] = useState(false);
+  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
 
   useEffect(() => {
     checkAuth();
+    
+    // Load Razorpay script
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => setRazorpayLoaded(true);
+    document.body.appendChild(script);
+
+    return () => {
+      document.body.removeChild(script);
+    };
   }, []);
 
   useEffect(() => {
@@ -123,6 +142,103 @@ export default function FeeManagement() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePayment = async (fee: any) => {
+    if (!razorpayLoaded) {
+      toast({
+        title: "Payment gateway not ready",
+        description: "Please wait a moment and try again",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!selectedChild?.students?.email || !selectedChild?.students?.phone) {
+      toast({
+        title: "Missing contact information",
+        description: "Please update your profile with email and phone number",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setProcessingPayment(true);
+
+    try {
+      const amount = fee.total_amount - (fee.paid_amount || 0);
+      
+      const { data, error } = await supabase.functions.invoke("create-razorpay-order", {
+        body: {
+          studentId: selectedChildId,
+          studentFeeId: fee.id,
+          amount: amount,
+          email: selectedChild.students.email,
+          contact: selectedChild.students.phone,
+        },
+      });
+
+      if (error) throw error;
+
+      const options = {
+        key: data.razorpayKeyId,
+        amount: data.order.amount,
+        currency: data.order.currency,
+        name: "School Fee Payment",
+        description: fee.fee_structure_items?.fee_name || "Fee Payment",
+        order_id: data.order.id,
+        handler: async (response: any) => {
+          await verifyPayment(response, data.transactionId);
+        },
+        prefill: {
+          email: selectedChild.students.email,
+          contact: selectedChild.students.phone,
+        },
+        theme: {
+          color: "#3399cc",
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+      razorpay.open();
+    } catch (err: any) {
+      toast({
+        title: "Payment initiation failed",
+        description: err.message || "Failed to start payment process",
+        variant: "destructive",
+      });
+    } finally {
+      setProcessingPayment(false);
+    }
+  };
+
+  const verifyPayment = async (response: any, transactionId: string) => {
+    try {
+      const { error } = await supabase.functions.invoke("verify-razorpay-payment", {
+        body: {
+          razorpayOrderId: response.razorpay_order_id,
+          razorpayPaymentId: response.razorpay_payment_id,
+          razorpaySignature: response.razorpay_signature,
+          transactionId: transactionId,
+        },
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Payment successful",
+        description: "Your payment has been recorded successfully",
+      });
+
+      // Refresh fee data
+      await fetchFeeData();
+    } catch (err: any) {
+      toast({
+        title: "Payment verification failed",
+        description: err.message || "Payment may still be processing",
+        variant: "destructive",
+      });
     }
   };
 
@@ -229,9 +345,14 @@ export default function FeeManagement() {
                         </Badge>
                       </div>
                       {fee.status !== "paid" && (
-                        <Button className="ml-4" size="sm">
+                        <Button 
+                          className="ml-4" 
+                          size="sm"
+                          onClick={() => handlePayment(fee)}
+                          disabled={processingPayment || !razorpayLoaded}
+                        >
                           <CreditCard className="h-4 w-4 mr-2" />
-                          Pay Now
+                          {processingPayment ? "Processing..." : "Pay Now"}
                         </Button>
                       )}
                     </div>

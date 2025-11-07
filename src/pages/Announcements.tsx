@@ -6,11 +6,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AnnouncementList from "@/components/announcements/AnnouncementList";
 import CreateAnnouncement from "@/components/announcements/CreateAnnouncement";
 import { Megaphone, Plus } from "lucide-react";
+import { ensureUserRole, AppRole } from "@/lib/auth/ensureUserRole";
 
 const Announcements = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
-  const [role, setRole] = useState<string | null>(null);
+  const [role, setRole] = useState<AppRole>("student");
   const [activeTab, setActiveTab] = useState("view");
 
   useEffect(() => {
@@ -20,6 +21,8 @@ const Announcements = () => {
         navigate("/auth");
         return;
       }
+      const fallbackRole = (session.user.user_metadata?.role || "student") as AppRole;
+      await ensureUserRole(session.user, fallbackRole);
       setUser(session.user);
 
       // Check user role
@@ -29,7 +32,7 @@ const Announcements = () => {
         .eq("user_id", session.user.id)
         .single();
 
-      setRole(roleData?.role || null);
+      setRole((roleData?.role as AppRole | null) || fallbackRole);
     };
     checkAuth();
   }, [navigate]);
@@ -41,7 +44,7 @@ const Announcements = () => {
   const canCreate = role === "admin" || role === "teacher";
 
   return (
-    <DashboardLayout role="parent" user={user}>
+    <DashboardLayout role={role} user={user}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>

@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
 import { FileText, Download, Save } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -30,6 +31,7 @@ const AssignmentGrading = () => {
         navigate("/auth?role=teacher");
         return;
       }
+      await ensureUserRole(session.user, "teacher");
       setUser(session.user);
     };
     checkAuth();

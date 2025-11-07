@@ -8,6 +8,7 @@ import { Users, Calendar, FileText, BarChart3, TrendingUp, BookOpen, MessageSqua
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 const TeacherDashboard = () => {
@@ -24,16 +25,18 @@ const TeacherDashboard = () => {
         return;
       }
       
+      await ensureUserRole(session.user, "teacher");
       setUser(session.user);
       setIsLoading(false);
     };
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=teacher");
       } else {
+        await ensureUserRole(session.user, "teacher");
         setUser(session.user);
       }
     });

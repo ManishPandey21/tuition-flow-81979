@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Download, CreditCard, AlertCircle } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
 
 declare global {
@@ -55,6 +56,7 @@ export default function FeeManagement() {
       navigate("/auth");
       return;
     }
+    await ensureUserRole(session.user, "parent");
     setUser(session.user);
     await fetchChildren(session.user.id);
   };
@@ -70,7 +72,9 @@ export default function FeeManagement() {
             id,
             student_id,
             full_name,
-            grade
+            grade,
+            email,
+            phone
           )
         `)
         .eq("user_id", userId);
@@ -97,6 +101,8 @@ export default function FeeManagement() {
       setLoading(false);
     }
   };
+
+  const selectedChild = children.find((c) => c.student_id === selectedChildId);
 
   const fetchFeeData = async () => {
     setLoading(true);
@@ -146,6 +152,15 @@ export default function FeeManagement() {
   };
 
   const handlePayment = async (fee: any) => {
+    if (!selectedChild) {
+      toast({
+        title: "No student selected",
+        description: "Please choose a student before initiating a payment.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!razorpayLoaded) {
       toast({
         title: "Payment gateway not ready",
@@ -155,7 +170,7 @@ export default function FeeManagement() {
       return;
     }
 
-    if (!selectedChild?.students?.email || !selectedChild?.students?.phone) {
+    if (!selectedChild.students?.email || !selectedChild.students?.phone) {
       toast({
         title: "Missing contact information",
         description: "Please update your profile with email and phone number",
@@ -167,7 +182,15 @@ export default function FeeManagement() {
     setProcessingPayment(true);
 
     try {
-      const amount = fee.total_amount - (fee.paid_amount || 0);
+      const amount = Math.max(0, (fee.total_amount || 0) - (fee.paid_amount || 0));
+
+      if (amount <= 0) {
+        toast({
+          title: "Fee already settled",
+          description: "No outstanding balance remains for this fee item.",
+        });
+        return;
+      }
       
       const { data, error } = await supabase.functions.invoke("create-razorpay-order", {
         body: {
@@ -241,8 +264,6 @@ export default function FeeManagement() {
       });
     }
   };
-
-  const selectedChild = children.find((c) => c.student_id === selectedChildId);
 
   if (loading) {
     return (

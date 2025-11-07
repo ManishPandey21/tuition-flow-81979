@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { Download, FileText, Eye } from "lucide-react";
 import { format } from "date-fns";
 
@@ -35,6 +36,7 @@ export default function ReportCards() {
       navigate("/auth");
       return;
     }
+    await ensureUserRole(session.user, "parent");
     setUser(session.user);
     await fetchChildren(session.user.id);
   };

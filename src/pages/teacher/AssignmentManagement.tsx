@@ -8,6 +8,7 @@ import AssignmentCreation from "@/components/teacher/assignments/AssignmentCreat
 import AssignmentList from "@/components/teacher/assignments/AssignmentList";
 import AssignmentCalendar from "@/components/teacher/assignments/AssignmentCalendar";
 import { Calendar, List, Plus } from "lucide-react";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 
 const AssignmentManagement = () => {
   const [activeTab, setActiveTab] = useState("list");
@@ -21,6 +22,7 @@ const AssignmentManagement = () => {
         navigate("/auth?role=teacher");
         return;
       }
+      await ensureUserRole(session.user, "teacher");
       setUser(session.user);
     };
     checkAuth();

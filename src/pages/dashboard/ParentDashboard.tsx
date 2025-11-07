@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import {
   Users,
   Calendar,
@@ -62,16 +63,18 @@ const ParentDashboard = () => {
         });
       }
       
+      await ensureUserRole(session.user, "parent");
       setUser(session.user);
       setIsLoading(false);
     };
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=parent");
       } else {
+        await ensureUserRole(session.user, "parent");
         setUser(session.user);
       }
     });

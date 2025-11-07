@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format, isPast } from "date-fns";
 import { BookOpen, Clock, CheckCircle, XCircle } from "lucide-react";
 
@@ -36,6 +37,7 @@ export default function HomeworkTracking() {
       navigate("/auth");
       return;
     }
+    await ensureUserRole(session.user, "parent");
     setUser(session.user);
     await fetchChildren(session.user.id);
   };

@@ -1,18 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, CreditCard, AlertCircle } from "lucide-react";
+import { Download, CreditCard } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
 
 declare global {
   interface Window {
     Razorpay: any;
+    pdfMake: any;
   }
 }
 
@@ -27,10 +29,13 @@ export default function FeeManagement() {
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [processingPayment, setProcessingPayment] = useState(false);
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+  const [pdfReady, setPdfReady] = useState(false);
+  const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
+  const [exportingHistory, setExportingHistory] = useState<"csv" | "pdf" | null>(null);
 
   useEffect(() => {
     checkAuth();
-    
+
     // Load Razorpay script
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -44,10 +49,37 @@ export default function FeeManagement() {
   }, []);
 
   useEffect(() => {
+    const pdfScript = document.createElement("script");
+    pdfScript.src = "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js";
+    pdfScript.async = true;
+
+    const fontScript = document.createElement("script");
+    fontScript.src = "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.min.js";
+    fontScript.async = true;
+
+    pdfScript.onload = () => {
+      document.body.appendChild(fontScript);
+    };
+
+    fontScript.onload = () => {
+      setPdfReady(true);
+    };
+
+    document.body.appendChild(pdfScript);
+
+    return () => {
+      document.body.removeChild(pdfScript);
+      if (fontScript.parentElement) {
+        document.body.removeChild(fontScript);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (selectedChildId) {
       fetchFeeData();
     }
-  }, [selectedChildId]);
+  }, [fetchFeeData, selectedChildId]);
 
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -55,6 +87,7 @@ export default function FeeManagement() {
       navigate("/auth");
       return;
     }
+    await ensureUserRole(session.user, "parent");
     setUser(session.user);
     await fetchChildren(session.user.id);
   };
@@ -66,11 +99,15 @@ export default function FeeManagement() {
         .select(`
           id,
           student_id,
+          full_name,
+          email,
           students:students!parents_student_id_fkey (
             id,
             student_id,
             full_name,
-            grade
+            grade,
+            email,
+            phone
           )
         `)
         .eq("user_id", userId);
@@ -98,7 +135,79 @@ export default function FeeManagement() {
     }
   };
 
-  const fetchFeeData = async () => {
+  const selectedChild = children.find((c) => c.student_id === selectedChildId);
+  const studentName = useMemo(() => {
+    if (!selectedChild) return "Student";
+    return selectedChild.students?.full_name || selectedChild.full_name || "Student";
+  }, [selectedChild]);
+
+  const notifyFeeStatus = useCallback(
+    async (status: "due" | "overdue", feesToNotify: any[]) => {
+      if (!selectedChildId || feesToNotify.length === 0) {
+        return;
+      }
+
+      try {
+        const storageKey = `fee-notification-${selectedChildId}-${status}`;
+        const lastSent = typeof window !== "undefined" ? window.localStorage.getItem(storageKey) : null;
+
+        if (lastSent && Date.now() - Number(lastSent) < 24 * 60 * 60 * 1000) {
+          return;
+        }
+
+        const { data, error } = await supabase.functions.invoke("send-fee-notifications", {
+          body: {
+            eventType: status,
+            studentId: selectedChildId,
+            fees: feesToNotify.map((fee) => ({
+              id: fee.id,
+              name: fee.fee_structure_items?.fee_name || "Fee",
+              dueDate: fee.due_date,
+              amount: fee.total_amount || 0,
+              balance: Math.max(0, (fee.total_amount || 0) - (fee.paid_amount || 0)),
+            })),
+          },
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        if (data?.skipped) {
+          return;
+        }
+
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem(storageKey, Date.now().toString());
+        }
+      } catch (err: any) {
+        console.error(`Failed to send ${status} notification`, err);
+        toast({
+          title: "Notification error",
+          description: err.message || `Unable to send ${status} reminder email`,
+          variant: "destructive",
+        });
+      }
+    },
+    [selectedChildId, toast]
+  );
+
+  const downloadBlob = useCallback((blob: Blob, fileName: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }, []);
+
+  const escapeCsvValue = useCallback((value: string) => {
+    return `"${value.replace(/"/g, '""')}"`;
+  }, []);
+
+  const fetchFeeData = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -134,6 +243,12 @@ export default function FeeManagement() {
 
       if (paymentsError) throw paymentsError;
       setPaymentHistory(payments || []);
+
+      const dueFees = (fees || []).filter((fee) => fee.status === "due");
+      const overdueFees = (fees || []).filter((fee) => fee.status === "overdue");
+
+      await notifyFeeStatus("due", dueFees);
+      await notifyFeeStatus("overdue", overdueFees);
     } catch (err: any) {
       toast({ 
         title: "Error loading fee data", 
@@ -143,9 +258,18 @@ export default function FeeManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [notifyFeeStatus, selectedChildId, toast]);
 
   const handlePayment = async (fee: any) => {
+    if (!selectedChild) {
+      toast({
+        title: "No student selected",
+        description: "Please choose a student before initiating a payment.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!razorpayLoaded) {
       toast({
         title: "Payment gateway not ready",
@@ -155,7 +279,7 @@ export default function FeeManagement() {
       return;
     }
 
-    if (!selectedChild?.students?.email || !selectedChild?.students?.phone) {
+    if (!selectedChild.students?.email || !selectedChild.students?.phone) {
       toast({
         title: "Missing contact information",
         description: "Please update your profile with email and phone number",
@@ -167,7 +291,15 @@ export default function FeeManagement() {
     setProcessingPayment(true);
 
     try {
-      const amount = fee.total_amount - (fee.paid_amount || 0);
+      const amount = Math.max(0, (fee.total_amount || 0) - (fee.paid_amount || 0));
+
+      if (amount <= 0) {
+        toast({
+          title: "Fee already settled",
+          description: "No outstanding balance remains for this fee item.",
+        });
+        return;
+      }
       
       const { data, error } = await supabase.functions.invoke("create-razorpay-order", {
         body: {
@@ -242,7 +374,169 @@ export default function FeeManagement() {
     }
   };
 
-  const selectedChild = children.find((c) => c.student_id === selectedChildId);
+  const handleDownloadReceipt = async (payment: any) => {
+    if (!pdfReady || !window.pdfMake) {
+      toast({
+        title: "PDF generator not ready",
+        description: "Please wait a moment and try again",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setDownloadingReceiptId(payment.id);
+
+    try {
+      const docDefinition = {
+        content: [
+          { text: "Payment Receipt", style: "header" },
+          { text: studentName, style: "subheader" },
+          {
+            text: `Payment Date: ${format(new Date(payment.payment_date), "PPP")}`,
+            margin: [0, 0, 0, 12],
+          },
+          {
+            style: "detailsTable",
+            table: {
+              widths: ["*", "*"],
+              body: [
+                ["Amount", `₹${Number(payment.amount).toFixed(2)}`],
+                ["Payment Method", payment.payment_method || "N/A"],
+                ["Transaction ID", payment.transaction_id || "N/A"],
+                ["Notes", payment.notes || "Online fee payment"],
+              ],
+            },
+            layout: "lightHorizontalLines",
+          },
+        ],
+        styles: {
+          header: { fontSize: 20, bold: true, margin: [0, 0, 0, 8] },
+          subheader: { fontSize: 14, margin: [0, 0, 0, 4] },
+          detailsTable: { fontSize: 12 },
+        },
+        defaultStyle: {
+          fontSize: 11,
+        },
+      };
+
+      await new Promise<void>((resolve, reject) => {
+        try {
+          window.pdfMake.createPdf(docDefinition).download(`receipt-${payment.id}.pdf`, () => resolve());
+        } catch (error) {
+          reject(error);
+        }
+      });
+
+      toast({
+        title: "Receipt ready",
+        description: "Your payment receipt has been downloaded.",
+      });
+    } catch (err: any) {
+      console.error("Failed to generate receipt", err);
+      toast({
+        title: "Receipt download failed",
+        description: err.message || "Unable to generate the PDF receipt",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloadingReceiptId(null);
+    }
+  };
+
+  const handleExportHistory = async (formatType: "csv" | "pdf") => {
+    if (paymentHistory.length === 0) {
+      toast({
+        title: "No payments found",
+        description: "There are no completed payments to export yet.",
+      });
+      return;
+    }
+
+    setExportingHistory(formatType);
+
+    try {
+      if (formatType === "csv") {
+        const header = ["Payment Date", "Amount", "Method", "Transaction ID", "Notes"];
+        const rows = paymentHistory.map((payment) => [
+          format(new Date(payment.payment_date), "yyyy-MM-dd"),
+          Number(payment.amount).toFixed(2),
+          payment.payment_method || "N/A",
+          payment.transaction_id || "",
+          payment.notes || "",
+        ]);
+
+        const csvContent = [header, ...rows]
+          .map((row) => row.map((cell) => escapeCsvValue(String(cell))).join(","))
+          .join("\n");
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        downloadBlob(blob, `payment-history-${studentName.replace(/\s+/g, "-").toLowerCase()}.csv`);
+      } else {
+        if (!pdfReady || !window.pdfMake) {
+          throw new Error("PDF generator is still loading. Please try again shortly.");
+        }
+
+        const tableBody = [
+          ["Payment Date", "Amount", "Method", "Transaction ID", "Notes"],
+          ...paymentHistory.map((payment) => [
+            format(new Date(payment.payment_date), "PPP"),
+            `₹${Number(payment.amount).toFixed(2)}`,
+            payment.payment_method || "N/A",
+            payment.transaction_id || "-",
+            payment.notes || "",
+          ]),
+        ];
+
+        const docDefinition = {
+          content: [
+            { text: "Payment History", style: "header" },
+            { text: studentName, style: "subheader" },
+            {
+              table: {
+                headerRows: 1,
+                widths: ["*", "auto", "auto", "auto", "*"],
+                body: tableBody,
+              },
+              layout: "lightHorizontalLines",
+              style: "detailsTable",
+            },
+          ],
+          styles: {
+            header: { fontSize: 18, bold: true, margin: [0, 0, 0, 6] },
+            subheader: { fontSize: 14, margin: [0, 0, 0, 12] },
+            detailsTable: { fontSize: 11 },
+          },
+          defaultStyle: {
+            fontSize: 10,
+          },
+        };
+
+        await new Promise<void>((resolve, reject) => {
+          try {
+            window.pdfMake
+              .createPdf(docDefinition)
+              .download(`payment-history-${studentName.replace(/\s+/g, "-").toLowerCase()}.pdf`, () => resolve());
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }
+
+      toast({
+        title: "Export complete",
+        description: formatType === "csv" ? "Payment history CSV downloaded." : "Payment history PDF downloaded.",
+      });
+    } catch (err: any) {
+      console.error("Failed to export payment history", err);
+      toast({
+        title: "Export failed",
+        description: err.message || "Unable to export payment history",
+        variant: "destructive",
+      });
+    } finally {
+      setExportingHistory(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -258,7 +552,7 @@ export default function FeeManagement() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Fee Management</h1>
         <p className="text-muted-foreground">
-          View and manage fee payments for {selectedChild?.students?.full_name}
+          View and manage fee payments for {studentName}
         </p>
       </div>
 
@@ -363,8 +657,28 @@ export default function FeeManagement() {
           </Card>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <CardTitle>Payment History</CardTitle>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleExportHistory("csv")}
+                  disabled={exportingHistory !== null}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  {exportingHistory === "csv" ? "Exporting..." : "Export CSV"}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleExportHistory("pdf")}
+                  disabled={exportingHistory !== null}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  {exportingHistory === "pdf" ? "Exporting..." : "Export PDF"}
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {paymentHistory.length === 0 ? (
@@ -381,12 +695,20 @@ export default function FeeManagement() {
                         <p className="text-sm text-muted-foreground">
                           Method: {payment.payment_method || "N/A"}
                         </p>
+                        {payment.notes && (
+                          <p className="text-xs text-muted-foreground mt-1">{payment.notes}</p>
+                        )}
                       </div>
                       <div className="text-right">
                         <p className="font-bold">₹{payment.amount}</p>
-                        <Button variant="ghost" size="sm">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDownloadReceipt(payment)}
+                          disabled={!pdfReady || downloadingReceiptId === payment.id}
+                        >
                           <Download className="h-4 w-4 mr-2" />
-                          Receipt
+                          {downloadingReceiptId === payment.id ? "Preparing..." : "Receipt"}
                         </Button>
                       </div>
                     </div>

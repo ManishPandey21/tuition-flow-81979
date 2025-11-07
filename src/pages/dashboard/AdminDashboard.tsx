@@ -8,6 +8,7 @@ import { Users, BookOpen, GraduationCap, BarChart3, DollarSign, TrendingUp, Aler
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 const AdminDashboard = () => {
@@ -24,16 +25,18 @@ const AdminDashboard = () => {
         return;
       }
       
+      await ensureUserRole(session.user, "admin");
       setUser(session.user);
       setIsLoading(false);
     };
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=admin");
       } else {
+        await ensureUserRole(session.user, "admin");
         setUser(session.user);
       }
     });

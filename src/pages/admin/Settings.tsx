@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 
@@ -43,6 +44,7 @@ const Settings = () => {
         return;
       }
       
+      await ensureUserRole(session.user, "admin");
       setUser(session.user);
       await fetchSettings();
       setIsLoading(false);
@@ -50,10 +52,11 @@ const Settings = () => {
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=admin");
       } else {
+        await ensureUserRole(session.user, "admin");
         setUser(session.user);
       }
     });

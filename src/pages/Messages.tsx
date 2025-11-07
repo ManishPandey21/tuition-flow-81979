@@ -7,11 +7,12 @@ import ChatInterface from "@/components/messages/ChatInterface";
 import NewConversationDialog from "@/components/messages/NewConversationDialog";
 import { Button } from "@/components/ui/button";
 import { MessageSquarePlus } from "lucide-react";
+import { ensureUserRole, AppRole } from "@/lib/auth/ensureUserRole";
 
 const Messages = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
-  const [userRole, setUserRole] = useState<string>("student");
+  const [userRole, setUserRole] = useState<AppRole>("student");
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showNewConversation, setShowNewConversation] = useState(false);
 
@@ -22,10 +23,9 @@ const Messages = () => {
         navigate("/auth");
         return;
       }
+      const role = (session.user.user_metadata?.role || "student") as AppRole;
+      await ensureUserRole(session.user, role);
       setUser(session.user);
-      
-      // Get user's actual role
-      const role = session.user.user_metadata?.role || "student";
       setUserRole(role);
     };
     checkAuth();
@@ -36,7 +36,7 @@ const Messages = () => {
   }
 
   return (
-    <DashboardLayout role="parent" user={user}>
+    <DashboardLayout role={userRole} user={user}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>

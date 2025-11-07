@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { User, Bell, Mail, MessageSquare, Save } from "lucide-react";
 
 export default function ParentProfile() {
@@ -48,6 +49,7 @@ export default function ParentProfile() {
         return;
       }
 
+      await ensureUserRole(session.user, "parent");
       setUser(session.user);
       await fetchParentProfile(session.user.id);
     } catch (err: any) {

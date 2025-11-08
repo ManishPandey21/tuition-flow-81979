@@ -1368,6 +1368,66 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          frequency: string
+          id: string
+          is_active: boolean
+          next_payment_date: string
+          razorpay_subscription_id: string | null
+          start_date: string
+          student_fee_id: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          next_payment_date: string
+          razorpay_subscription_id?: string | null
+          start_date: string
+          student_fee_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          next_payment_date?: string
+          razorpay_subscription_id?: string | null
+          start_date?: string
+          student_fee_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_payments_student_fee_id_fkey"
+            columns: ["student_fee_id"]
+            isOneToOne: false
+            referencedRelation: "student_fees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_cards: {
         Row: {
           academic_year: string
@@ -2272,10 +2332,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      parent_has_student: {
-        Args: { _student_id: string; _user_id: string }
-        Returns: boolean
-      }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }
         Returns: boolean
@@ -2286,10 +2342,6 @@ export type Database = {
       }
       teacher_has_access_to_class: {
         Args: { _class_id: string; _user_id: string }
-        Returns: boolean
-      }
-      teacher_has_parent_in_class: {
-        Args: { _parent_id: string; _user_id: string }
         Returns: boolean
       }
       teacher_has_students_in_class: {

@@ -10,6 +10,7 @@ import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
+import { RecurringPaymentDialog } from "@/components/parent/RecurringPaymentDialog";
 
 declare global {
   interface Window {
@@ -29,6 +30,9 @@ export default function FeeManagement() {
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [processingPayment, setProcessingPayment] = useState(false);
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+  const [recurringDialogOpen, setRecurringDialogOpen] = useState(false);
+  const [selectedFeeForRecurring, setSelectedFeeForRecurring] = useState<any>(null);
+  const [recurringPayments, setRecurringPayments] = useState<any[]>([]);
   const [pdfReady, setPdfReady] = useState(false);
   const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
   const [exportingHistory, setExportingHistory] = useState<"csv" | "pdf" | null>(null);
@@ -285,6 +289,17 @@ export default function FeeManagement() {
 
       await notifyFeeStatus("due", dueFees);
       await notifyFeeStatus("overdue", overdueFees);
+
+      // Fetch recurring payments
+      const { data: recurring, error: recurringError } = await supabase
+        .from("recurring_payments")
+        .select("*")
+        .eq("student_id", selectedChildId)
+        .eq("is_active", true);
+
+      if (!recurringError) {
+        setRecurringPayments(recurring || []);
+      }
     } catch (err: any) {
       toast({ 
         title: "Error loading fee data", 
@@ -384,6 +399,35 @@ export default function FeeManagement() {
       });
     } finally {
       setProcessingPayment(false);
+    }
+  };
+
+  const handleSetupRecurring = (fee: any) => {
+    setSelectedFeeForRecurring(fee);
+    setRecurringDialogOpen(true);
+  };
+
+  const handleCancelRecurring = async (recurringPaymentId: string) => {
+    try {
+      const { error } = await supabase
+        .from("recurring_payments")
+        .update({ is_active: false })
+        .eq("id", recurringPaymentId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Recurring payment cancelled",
+        description: "Auto-pay has been disabled successfully",
+      });
+      fetchFeeData();
+    } catch (error: any) {
+      console.error("Error cancelling recurring payment:", error);
+      toast({
+        title: "Cancellation failed",
+        description: error.message || "Failed to cancel recurring payment",
+        variant: "destructive",
+      });
     }
   };
 
@@ -681,15 +725,37 @@ export default function FeeManagement() {
                         </Badge>
                       </div>
                       {fee.status !== "paid" && (
-                        <Button 
-                          className="ml-4" 
-                          size="sm"
-                          onClick={() => handlePayment(fee)}
-                          disabled={processingPayment || !razorpayLoaded}
-                        >
-                          <CreditCard className="h-4 w-4 mr-2" />
-                          {processingPayment ? "Processing..." : "Pay Now"}
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            className="ml-4" 
+                            size="sm"
+                            onClick={() => handlePayment(fee)}
+                            disabled={processingPayment || !razorpayLoaded}
+                          >
+                            <CreditCard className="h-4 w-4 mr-2" />
+                            {processingPayment ? "Processing..." : "Pay Now"}
+                          </Button>
+                          {recurringPayments.find(rp => rp.student_fee_id === fee.id) ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const recurring = recurringPayments.find(rp => rp.student_fee_id === fee.id);
+                                if (recurring) handleCancelRecurring(recurring.id);
+                              }}
+                            >
+                              Cancel Auto-Pay
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleSetupRecurring(fee)}
+                            >
+                              Set Up Auto-Pay
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </div>
                   ))}
@@ -759,6 +825,16 @@ export default function FeeManagement() {
               )}
             </CardContent>
           </Card>
+
+      {selectedFeeForRecurring && (
+        <RecurringPaymentDialog
+          open={recurringDialogOpen}
+          onOpenChange={setRecurringDialogOpen}
+          fee={selectedFeeForRecurring}
+          studentId={selectedChildId}
+          onSuccess={fetchFeeData}
+        />
+      )}
     </DashboardLayout>
   );
 }

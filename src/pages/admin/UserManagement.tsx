@@ -7,6 +7,7 @@ import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentRegistrationForm } from "@/components/admin/StudentRegistrationForm";
 import { TeacherRegistrationForm } from "@/components/admin/TeacherRegistrationForm";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 
 const UserManagement = () => {
   const navigate = useNavigate();
@@ -22,16 +23,18 @@ const UserManagement = () => {
         return;
       }
       
+      await ensureUserRole(session.user, "admin");
       setUser(session.user);
       setIsLoading(false);
     };
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=admin");
       } else {
+        await ensureUserRole(session.user, "admin");
         setUser(session.user);
       }
     });

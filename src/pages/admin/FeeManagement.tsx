@@ -16,6 +16,7 @@ import { OnlinePaymentGateway } from "@/components/admin/fees/OnlinePaymentGatew
 import { PaymentLinkGenerator } from "@/components/admin/fees/PaymentLinkGenerator";
 import { OnlinePaymentAnalytics } from "@/components/admin/fees/OnlinePaymentAnalytics";
 import { RefundManagement } from "@/components/admin/fees/RefundManagement";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 
 const FeeManagement = () => {
   const navigate = useNavigate();
@@ -31,16 +32,18 @@ const FeeManagement = () => {
         return;
       }
       
+      await ensureUserRole(session.user, "admin");
       setUser(session.user);
       setIsLoading(false);
     };
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=admin");
       } else {
+        await ensureUserRole(session.user, "admin");
         setUser(session.user);
       }
     });

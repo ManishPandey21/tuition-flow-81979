@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import {
   Users,
   Calendar,
@@ -24,6 +25,7 @@ import {
   CheckCircle,
   Clock,
   Megaphone,
+  Repeat,
 } from "lucide-react";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import {
@@ -62,16 +64,18 @@ const ParentDashboard = () => {
         });
       }
       
+      await ensureUserRole(session.user, "parent");
       setUser(session.user);
       setIsLoading(false);
     };
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!session) {
         navigate("/auth?role=parent");
       } else {
+        await ensureUserRole(session.user, "parent");
         setUser(session.user);
       }
     });
@@ -180,6 +184,51 @@ const ParentDashboard = () => {
         pending: pending,
         status: pending > 0 ? "pending" : "paid",
       };
+    },
+    enabled: !!selectedChildId,
+  });
+
+  const { data: recurringPayments } = useQuery({
+    queryKey: ["child-recurring-payments", selectedChildId],
+    queryFn: async () => {
+      if (!selectedChildId) return [];
+
+      const { data, error } = await supabase
+        .from("student_fees")
+        .select(`
+          id,
+          due_date,
+          total_amount,
+          fee_structure_items (
+            fee_name,
+            frequency
+          )
+        `)
+        .eq("student_id", selectedChildId)
+        .order("due_date", { ascending: true });
+
+      if (error) throw error;
+
+      const now = new Date();
+
+      return (data || [])
+        .filter((fee: any) => {
+          const frequency = fee.fee_structure_items?.frequency;
+          if (!frequency || frequency === "one_time") {
+            return false;
+          }
+
+          if (!fee.due_date) {
+            return false;
+          }
+
+          const dueDate = new Date(fee.due_date);
+          return dueDate >= now;
+        })
+        .sort((a: any, b: any) =>
+          new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
+        )
+        .slice(0, 4);
     },
     enabled: !!selectedChildId,
   });
@@ -393,7 +442,7 @@ const ParentDashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer" onClick={() => navigate("/announcements")}>
+              <Card className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer" onClick={() => navigate("/announcements")}> 
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Announcements</CardTitle>
                   <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
@@ -407,6 +456,40 @@ const ParentDashboard = () => {
                   <p className="text-xs text-muted-foreground mt-2">
                     Unread notifications
                   </p>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-soft hover:shadow-medium transition-smooth">
+                <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Upcoming Recurring Payments</CardTitle>
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-sky-600 flex items-center justify-center">
+                    <Repeat className="w-5 h-5 text-white" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {recurringPayments && recurringPayments.length > 0 ? (
+                    <div className="space-y-3">
+                      {recurringPayments.map((payment: any) => (
+                        <div key={payment.id} className="flex items-center justify-between rounded-lg border p-3">
+                          <div>
+                            <p className="text-sm font-medium text-foreground">
+                              {payment.fee_structure_items?.fee_name || "Recurring Fee"}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Due {payment.due_date ? format(new Date(payment.due_date), "PPP") : "soon"}
+                            </p>
+                          </div>
+                          <div className="text-sm font-semibold text-primary">
+                            ₹{Number(payment.total_amount || 0).toFixed(2)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      No upcoming recurring payments
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </div>

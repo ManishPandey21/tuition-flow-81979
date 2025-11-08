@@ -113,6 +113,30 @@ serve(async (req) => {
       throw new Error(`Payment recording error: ${paymentError.message}`);
     }
 
+    try {
+      const { error: notificationError } = await supabaseClient.functions.invoke('send-fee-notifications', {
+        body: {
+          eventType: 'paid',
+          studentId: transaction.student_id,
+          payment: {
+            amount: Number(transaction.amount ?? 0),
+            method: 'Razorpay',
+            reference: razorpayPaymentId,
+            paidAt: new Date().toISOString(),
+          },
+        },
+        headers: {
+          'X-Service-Role': 'true',
+        },
+      });
+
+      if (notificationError) {
+        console.error('Failed to queue payment confirmation email', notificationError);
+      }
+    } catch (emailError) {
+      console.error('Unexpected error sending payment confirmation email', emailError);
+    }
+
     console.log('Payment verified and recorded successfully');
 
     return new Response(

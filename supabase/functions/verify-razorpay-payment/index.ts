@@ -114,6 +114,24 @@ serve(async (req) => {
     }
 
     try {
+      const { error: notificationError } = await supabaseClient.functions.invoke('send-fee-notifications', {
+        body: {
+          eventType: 'paid',
+          studentId: transaction.student_id,
+          payment: {
+            amount: Number(transaction.amount ?? 0),
+            method: 'Razorpay',
+            reference: razorpayPaymentId,
+            paidAt: new Date().toISOString(),
+          },
+        },
+        headers: {
+          'X-Service-Role': 'true',
+        },
+      });
+
+      if (notificationError) {
+        console.error('Failed to queue payment confirmation email', notificationError);
       const resendApiKey = Deno.env.get('RESEND_API_KEY');
       const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'EduManage <no-reply@example.com>';
 

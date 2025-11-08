@@ -32,6 +32,23 @@ export const ensureUserRole = async (
   }
 
   try {
+    const { data, error } = await supabase.functions.invoke<{ role?: AppRole }>(
+      "ensure-user-role",
+      {
+        body: { role: roleToEnsure },
+      }
+    );
+
+    if (error) {
+      console.error("Failed to ensure user role via edge function", error);
+      return;
+    }
+
+    const ensuredRole = normalizeRole(data?.role);
+    if (ensuredRole && ensuredRole !== metadataRole) {
+      const { error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) {
+        console.warn("Failed to refresh session after role update", refreshError);
     const { data, error } = await supabase
       .from("user_roles")
       .select("role")

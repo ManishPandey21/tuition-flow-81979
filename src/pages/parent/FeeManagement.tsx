@@ -79,6 +79,12 @@ export default function FeeManagement() {
     };
   }, []);
 
+  useEffect(() => {
+    if (selectedChildId) {
+      fetchFeeData();
+    }
+  }, [fetchFeeData, selectedChildId]);
+
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
@@ -254,6 +260,11 @@ export default function FeeManagement() {
       if (paymentsError) throw paymentsError;
       setPaymentHistory(payments || []);
 
+      const dueFees = (fees || []).filter((fee) => fee.status === "due");
+      const overdueFees = (fees || []).filter((fee) => fee.status === "overdue");
+
+      await notifyFeeStatus("due", dueFees);
+      await notifyFeeStatus("overdue", overdueFees);
       // Calculate paid amounts and status for each fee
       const feesWithStatus = (fees || []).map((fee) => {
         const feePayments = (payments || []).filter(p => p.student_fee_id === fee.id);

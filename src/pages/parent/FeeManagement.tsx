@@ -75,12 +75,6 @@ export default function FeeManagement() {
     };
   }, []);
 
-  useEffect(() => {
-    if (selectedChildId) {
-      fetchFeeData();
-    }
-  }, [fetchFeeData, selectedChildId]);
-
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
@@ -208,21 +202,32 @@ export default function FeeManagement() {
   }, []);
 
   const fetchFeeData = useCallback(async () => {
-
-  const fetchFeeData = async () => {
     setLoading(true);
 
     try {
-      // Fetch student fees
+      // Fetch student fees with proper joins
       const { data: fees, error: feesError } = await supabase
         .from("student_fees")
         .select(`
-          *,
-          fee_structure_items (
-            fee_name,
-            amount,
-            frequency,
-            fee_type
+          id,
+          student_id,
+          fee_structure_id,
+          academic_year,
+          assigned_date,
+          total_amount,
+          discount_amount,
+          final_amount,
+          created_at,
+          updated_at,
+          fee_structures!inner (
+            name,
+            grade,
+            fee_structure_items (
+              fee_name,
+              amount,
+              frequency,
+              fee_type
+            )
           ),
           fee_discounts (
             name,
@@ -231,10 +236,9 @@ export default function FeeManagement() {
           )
         `)
         .eq("student_id", selectedChildId)
-        .order("due_date", { ascending: true });
+        .order("assigned_date", { ascending: true });
 
       if (feesError) throw feesError;
-      setFeeDetails(fees || []);
 
       // Fetch payment history
       const { data: payments, error: paymentsError } = await supabase
@@ -246,8 +250,38 @@ export default function FeeManagement() {
       if (paymentsError) throw paymentsError;
       setPaymentHistory(payments || []);
 
-      const dueFees = (fees || []).filter((fee) => fee.status === "due");
-      const overdueFees = (fees || []).filter((fee) => fee.status === "overdue");
+      // Calculate paid amounts and status for each fee
+      const feesWithStatus = (fees || []).map((fee) => {
+        const feePayments = (payments || []).filter(p => p.student_fee_id === fee.id);
+        const paid_amount = feePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+        const balance = (fee.final_amount || 0) - paid_amount;
+        
+        // Determine due date (use assigned_date + 30 days as default)
+        const assignedDate = new Date(fee.assigned_date);
+        const due_date = new Date(assignedDate);
+        due_date.setDate(due_date.getDate() + 30);
+        
+        let status = "paid";
+        if (balance > 0) {
+          status = due_date < new Date() ? "overdue" : "due";
+        }
+
+        // Flatten fee_structure_items for easier access
+        const feeItem = fee.fee_structures?.fee_structure_items?.[0];
+
+        return {
+          ...fee,
+          paid_amount,
+          due_date: due_date.toISOString(),
+          status,
+          fee_structure_items: feeItem,
+        };
+      });
+
+      setFeeDetails(feesWithStatus);
+
+      const dueFees = feesWithStatus.filter((fee) => fee.status === "due");
+      const overdueFees = feesWithStatus.filter((fee) => fee.status === "overdue");
 
       await notifyFeeStatus("due", dueFees);
       await notifyFeeStatus("overdue", overdueFees);
@@ -261,6 +295,12 @@ export default function FeeManagement() {
       setLoading(false);
     }
   }, [notifyFeeStatus, selectedChildId, toast]);
+
+  useEffect(() => {
+    if (selectedChildId) {
+      fetchFeeData();
+    }
+  }, [fetchFeeData, selectedChildId]);
 
   const handlePayment = async (fee: any) => {
     if (!selectedChild) {

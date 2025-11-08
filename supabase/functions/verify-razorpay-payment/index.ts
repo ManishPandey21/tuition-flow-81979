@@ -132,6 +132,67 @@ serve(async (req) => {
 
       if (notificationError) {
         console.error('Failed to queue payment confirmation email', notificationError);
+      const resendApiKey = Deno.env.get('RESEND_API_KEY');
+      const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'EduManage <no-reply@example.com>';
+
+      if (!resendApiKey) {
+        console.warn('RESEND_API_KEY not configured; skipping payment confirmation email');
+      } else {
+        const { data: parentProfile, error: parentError } = await supabaseClient
+          .from('parents')
+          .select('email, full_name, students:students!parents_student_id_fkey(full_name)')
+          .eq('student_id', transaction.student_id)
+          .limit(1)
+          .maybeSingle();
+
+        if (parentError) {
+          console.error('Failed to load parent profile for receipt email:', parentError);
+        } else if (parentProfile?.email) {
+          const parentName = parentProfile.full_name ?? 'Parent';
+          const studentName = parentProfile.students?.full_name ?? 'your child';
+          const paymentDate = new Date().toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          });
+
+          const amount = new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+          }).format(transaction.amount ?? 0);
+
+          const html = `
+            <p>Hi ${parentName},</p>
+            <p>We successfully received ${amount} for ${studentName} on ${paymentDate}.</p>
+            <p><strong>Transaction ID:</strong> ${razorpayPaymentId}</p>
+            <p>You can download a detailed receipt anytime from the EduManage parent portal.</p>
+            <p>Thank you,<br/>The EduManage Team</p>
+          `;
+
+          const text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate}.\nTransaction ID: ${razorpayPaymentId}.\nYou can download a detailed receipt anytime from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
+
+          const emailResponse = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${resendApiKey}`,
+            },
+            body: JSON.stringify({
+              from: resendFrom,
+              to: parentProfile.email,
+              subject: `Payment received for ${studentName}`,
+              html,
+              text,
+            }),
+          });
+
+          if (!emailResponse.ok) {
+            const errorText = await emailResponse.text();
+            console.error('Failed to send payment confirmation email', errorText);
+          }
+        } else {
+          console.warn('No parent email found for payment receipt notification');
+        }
       }
     } catch (emailError) {
       console.error('Unexpected error sending payment confirmation email', emailError);

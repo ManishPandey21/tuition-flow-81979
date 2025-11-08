@@ -35,6 +35,21 @@ const notificationSchema = z.discriminatedUnion("eventType", [
     }),
   }),
 ]);
+const notificationSchema = z.object({
+  eventType: z.enum(["due", "overdue"]),
+  studentId: z.string().uuid(),
+  fees: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        name: z.string().min(1).max(255),
+        dueDate: z.string().datetime().optional().or(z.null()),
+        amount: z.number().nonnegative(),
+        balance: z.number().nonnegative(),
+      })
+    )
+    .min(1),
+});
 
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
@@ -124,6 +139,34 @@ serve(async (req) => {
 
     const { data: parentProfile, error: parentError } = await parentQuery.limit(1).maybeSingle();
 
+    const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: { Authorization: req.headers.get("Authorization") ?? "" },
+      },
+    });
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabaseClient.auth.getUser();
+
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const payload = notificationSchema.parse(await req.json());
+    const { eventType, studentId, fees } = payload;
+
+    const { data: parentProfile, error: parentError } = await supabaseClient
+      .from("parents")
+      .select("email, full_name, students:students!parents_student_id_fkey(full_name)")
+      .eq("student_id", studentId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
     if (parentError) {
       throw new Error(`Unable to load parent profile: ${parentError.message}`);
     }
@@ -199,6 +242,29 @@ serve(async (req) => {
         .map((fee) => `• ${fee.name} – due ${formatDate(fee.dueDate)} – outstanding ${formatCurrency(fee.balance || fee.amount || 0)}`)
         .join("\n")}\n\nYou can review details and pay securely from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
     }
+    const feeItems = fees
+      .map((fee) => {
+        const amount = formatCurrency(fee.balance || fee.amount || 0);
+        return `<li><strong>${fee.name}</strong> – due ${formatDate(fee.dueDate)} – outstanding ${amount}</li>`;
+      })
+      .join("");
+
+    const intro =
+      eventType === "due"
+        ? `This is a friendly reminder that the following fees are due soon for ${studentName}.`
+        : `The following fees for ${studentName} are now overdue. Please complete payment as soon as possible.`;
+
+    const html = `
+      <p>Hi ${parentName},</p>
+      <p>${intro}</p>
+      <ul>${feeItems}</ul>
+      <p>You can review details and pay securely from the EduManage parent portal.</p>
+      <p>Thank you,<br/>The EduManage Team</p>
+    `;
+
+    const text = `Hi ${parentName},\n\n${intro}\n\n${fees
+      .map((fee) => `• ${fee.name} – due ${formatDate(fee.dueDate)} – outstanding ${formatCurrency(fee.balance || fee.amount || 0)}`)
+      .join("\n")}\n\nYou can review details and pay securely from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
 
     const emailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -215,6 +281,7 @@ serve(async (req) => {
             : eventType === "overdue"
             ? `Overdue fee notice for ${studentName}`
             : `Payment received for ${studentName}`,
+            : `Overdue fee notice for ${studentName}`,
         html,
         text,
       }),

@@ -194,41 +194,28 @@ const ParentDashboard = () => {
       if (!selectedChildId) return [];
 
       const { data, error } = await supabase
-        .from("student_fees")
+        .from("recurring_payments")
         .select(`
           id,
-          due_date,
-          total_amount,
-          fee_structure_items (
-            fee_name,
-            frequency
+          amount,
+          frequency,
+          next_payment_date,
+          is_active,
+          student_fees (
+            id,
+            fee_structure_items (
+              fee_name
+            )
           )
         `)
         .eq("student_id", selectedChildId)
-        .order("due_date", { ascending: true });
+        .eq("is_active", true)
+        .gte("next_payment_date", new Date().toISOString().split('T')[0])
+        .order("next_payment_date", { ascending: true })
+        .limit(4);
 
       if (error) throw error;
-
-      const now = new Date();
-
-      return (data || [])
-        .filter((fee: any) => {
-          const frequency = fee.fee_structure_items?.frequency;
-          if (!frequency || frequency === "one_time") {
-            return false;
-          }
-
-          if (!fee.due_date) {
-            return false;
-          }
-
-          const dueDate = new Date(fee.due_date);
-          return dueDate >= now;
-        })
-        .sort((a: any, b: any) =>
-          new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
-        )
-        .slice(0, 4);
+      return data || [];
     },
     enabled: !!selectedChildId,
   });
@@ -470,24 +457,26 @@ const ParentDashboard = () => {
                   {recurringPayments && recurringPayments.length > 0 ? (
                     <div className="space-y-3">
                       {recurringPayments.map((payment: any) => (
-                        <div key={payment.id} className="flex items-center justify-between rounded-lg border p-3">
-                          <div>
+                        <div key={payment.id} className="flex items-center justify-between rounded-lg border border-border p-3 bg-muted/50">
+                          <div className="flex-1">
                             <p className="text-sm font-medium text-foreground">
-                              {payment.fee_structure_items?.fee_name || "Recurring Fee"}
+                              {payment.student_fees?.fee_structure_items?.fee_name || "Recurring Fee"}
                             </p>
-                            <p className="text-xs text-muted-foreground">
-                              Due {payment.due_date ? format(new Date(payment.due_date), "PPP") : "soon"}
+                            <p className="text-xs text-muted-foreground capitalize">
+                              {payment.frequency} • Due {format(new Date(payment.next_payment_date), "MMM dd, yyyy")}
                             </p>
                           </div>
-                          <div className="text-sm font-semibold text-primary">
-                            ₹{Number(payment.total_amount || 0).toFixed(2)}
+                          <div className="text-right">
+                            <div className="text-sm font-semibold text-primary">
+                              ₹{Number(payment.amount || 0).toFixed(2)}
+                            </div>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-muted-foreground">
-                      No upcoming recurring payments
+                    <p className="text-sm text-muted-foreground">
+                      No active recurring payments
                     </p>
                   )}
                 </CardContent>

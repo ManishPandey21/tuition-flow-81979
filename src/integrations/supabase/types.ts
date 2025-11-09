@@ -2332,7 +2332,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      parent_has_student: {
+      parent_has_access_to_student: {
         Args: { _student_id: string; _user_id: string }
         Returns: boolean
       }
@@ -2348,8 +2348,8 @@ export type Database = {
         Args: { _class_id: string; _user_id: string }
         Returns: boolean
       }
-      teacher_has_parent_in_class: {
-        Args: { _parent_id: string; _user_id: string }
+      teacher_has_access_to_parent: {
+        Args: { _parent_student_id: string; _user_id: string }
         Returns: boolean
       }
       teacher_has_students_in_class: {

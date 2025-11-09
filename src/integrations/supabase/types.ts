@@ -1322,11 +1322,13 @@ export type Database = {
       }
       questions: {
         Row: {
+          board: string | null
           correct_answer: string | null
           created_at: string | null
           created_by: string | null
           difficulty_level: string | null
           explanation: string | null
+          grade: string | null
           id: string
           marks: number
           options: Json | null
@@ -1337,11 +1339,13 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          board?: string | null
           correct_answer?: string | null
           created_at?: string | null
           created_by?: string | null
           difficulty_level?: string | null
           explanation?: string | null
+          grade?: string | null
           id?: string
           marks?: number
           options?: Json | null
@@ -1352,11 +1356,13 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          board?: string | null
           correct_answer?: string | null
           created_at?: string | null
           created_by?: string | null
           difficulty_level?: string | null
           explanation?: string | null
+          grade?: string | null
           id?: string
           marks?: number
           options?: Json | null
@@ -2209,12 +2215,14 @@ export type Database = {
       }
       tests: {
         Row: {
+          board: string | null
           class_id: string | null
           created_at: string | null
           created_by: string | null
           description: string | null
           duration_minutes: number
           ends_at: string | null
+          grade: string | null
           id: string
           instructions: string | null
           is_template: boolean | null
@@ -2230,12 +2238,14 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          board?: string | null
           class_id?: string | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
           duration_minutes: number
           ends_at?: string | null
+          grade?: string | null
           id?: string
           instructions?: string | null
           is_template?: boolean | null
@@ -2251,12 +2261,14 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          board?: string | null
           class_id?: string | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
           duration_minutes?: number
           ends_at?: string | null
+          grade?: string | null
           id?: string
           instructions?: string | null
           is_template?: boolean | null

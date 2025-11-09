@@ -14,6 +14,8 @@ interface Question {
   difficulty_level: string;
   options?: any;
   correct_answer?: string;
+  board?: string;
+  grade?: string;
 }
 
 interface QuestionListProps {
@@ -87,6 +89,12 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
               <div className="flex-1">
                 <p className="font-medium mb-2">{question.question_text}</p>
                 <div className="flex gap-2 flex-wrap">
+                  {question.board && (
+                    <Badge variant="secondary">{question.board}</Badge>
+                  )}
+                  {question.grade && (
+                    <Badge variant="secondary">Class {question.grade}</Badge>
+                  )}
                   <Badge variant="outline">{question.subject}</Badge>
                   {question.topic && (
                     <Badge variant="outline">{question.topic}</Badge>

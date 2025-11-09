@@ -41,19 +41,20 @@ const formSchema = z.object({
 
 interface QuestionFormProps {
   onSuccess?: () => void;
-  initialData?: any;
+  question?: any;
 }
 
-const QuestionForm = ({ onSuccess, initialData }: QuestionFormProps) => {
+const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
   const [options, setOptions] = useState<{ text: string; is_correct: boolean }[]>(
-    initialData?.options || [{ text: "", is_correct: false }]
+    question?.options || [{ text: "", is_correct: false }]
   );
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isEditing = !!question;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: initialData || {
+    defaultValues: question || {
       question_text: "",
       question_type: "mcq",
       subject: "",
@@ -69,24 +70,34 @@ const QuestionForm = ({ onSuccess, initialData }: QuestionFormProps) => {
 
   const questionType = form.watch("question_type");
 
-  const createMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
       const questionData = {
         ...values,
         options: questionType === "mcq" ? (options as any) : null,
       };
 
-      const { error } = await supabase.from("questions").insert(questionData as any);
-      if (error) throw error;
+      if (isEditing) {
+        const { error } = await supabase
+          .from("questions")
+          .update(questionData as any)
+          .eq("id", question.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("questions").insert(questionData as any);
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["questions"] });
       toast({
         title: "Success",
-        description: "Question created successfully",
+        description: isEditing ? "Question updated successfully" : "Question created successfully",
       });
-      form.reset();
-      setOptions([{ text: "", is_correct: false }]);
+      if (!isEditing) {
+        form.reset();
+        setOptions([{ text: "", is_correct: false }]);
+      }
       onSuccess?.();
     },
     onError: (error) => {
@@ -118,7 +129,7 @@ const QuestionForm = ({ onSuccess, initialData }: QuestionFormProps) => {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
+      <form onSubmit={form.handleSubmit((data) => saveMutation.mutate(data))} className="space-y-4">
         <FormField
           control={form.control}
           name="question_type"
@@ -387,8 +398,11 @@ const QuestionForm = ({ onSuccess, initialData }: QuestionFormProps) => {
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={createMutation.isPending}>
-          {createMutation.isPending ? "Creating..." : "Create Question"}
+        <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
+          {saveMutation.isPending 
+            ? (isEditing ? "Updating..." : "Creating...") 
+            : (isEditing ? "Update Question" : "Create Question")
+          }
         </Button>
       </form>
     </Form>

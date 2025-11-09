@@ -29,11 +29,14 @@ const QuestionBank = () => {
   const [selectedSubject, setSelectedSubject] = useState<string>("all");
   const [selectedTopic, setSelectedTopic] = useState<string>("all");
   const [selectedType, setSelectedType] = useState<string>("all");
+  const [selectedBoard, setSelectedBoard] = useState<string>("all");
+  const [selectedGrade, setSelectedGrade] = useState<string>("all");
+  const [editingQuestion, setEditingQuestion] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: questions, isLoading } = useQuery({
-    queryKey: ["questions", selectedSubject, selectedTopic, selectedType, searchTerm],
+    queryKey: ["questions", selectedSubject, selectedTopic, selectedType, selectedBoard, selectedGrade, searchTerm],
     queryFn: async () => {
       let query = supabase
         .from("questions")
@@ -48,6 +51,12 @@ const QuestionBank = () => {
       }
       if (selectedType !== "all") {
         query = query.eq("question_type", selectedType as any);
+      }
+      if (selectedBoard !== "all") {
+        query = query.eq("board", selectedBoard);
+      }
+      if (selectedGrade !== "all") {
+        query = query.eq("grade", selectedGrade);
       }
       if (searchTerm) {
         query = query.ilike("question_text", `%${searchTerm}%`);
@@ -163,9 +172,34 @@ const QuestionBank = () => {
           />
         </div>
         
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Select value={selectedBoard} onValueChange={setSelectedBoard}>
+            <SelectTrigger className="w-[130px]">
+              <SelectValue placeholder="Board" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Boards</SelectItem>
+              <SelectItem value="CBSE">CBSE</SelectItem>
+              <SelectItem value="ICSE">ICSE</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedGrade} onValueChange={setSelectedGrade}>
+            <SelectTrigger className="w-[130px]">
+              <SelectValue placeholder="Grade" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Grades</SelectItem>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((grade) => (
+                <SelectItem key={grade} value={grade.toString()}>
+                  Grade {grade}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-            <SelectTrigger className="w-[150px]">
+            <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Subject" />
             </SelectTrigger>
             <SelectContent>
@@ -178,7 +212,7 @@ const QuestionBank = () => {
           </Select>
 
           <Select value={selectedType} onValueChange={setSelectedType}>
-            <SelectTrigger className="w-[150px]">
+            <SelectTrigger className="w-[130px]">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
@@ -212,7 +246,10 @@ const QuestionBank = () => {
           </Button>
         </div>
 
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) setEditingQuestion(null);
+        }}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
@@ -221,12 +258,18 @@ const QuestionBank = () => {
           </DialogTrigger>
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Add New Question</DialogTitle>
+              <DialogTitle>{editingQuestion ? "Edit Question" : "Add New Question"}</DialogTitle>
               <DialogDescription>
-                Create a new question for your question bank
+                {editingQuestion ? "Update the question details" : "Create a new question for your question bank"}
               </DialogDescription>
             </DialogHeader>
-            <QuestionForm onSuccess={() => setIsDialogOpen(false)} />
+            <QuestionForm 
+              question={editingQuestion}
+              onSuccess={() => {
+                setIsDialogOpen(false);
+                setEditingQuestion(null);
+              }} 
+            />
           </DialogContent>
         </Dialog>
       </div>
@@ -235,6 +278,10 @@ const QuestionBank = () => {
         questions={questions || []}
         isLoading={isLoading}
         onDelete={(id) => deleteMutation.mutate(id)}
+        onEdit={(question) => {
+          setEditingQuestion(question);
+          setIsDialogOpen(true);
+        }}
       />
     </div>
   );

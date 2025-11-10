@@ -3,11 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Eye, Edit, Trash2, Calendar, Clock, BookOpen, BarChart3, FileEdit, Download } from "lucide-react";
+import { Eye, Edit, Trash2, Calendar, Clock, BookOpen, BarChart3, FileEdit, Download, FileCheck } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { generateTestPDF } from "@/lib/testPdfGenerator";
+import { generateAnswerSheetPDF } from "@/lib/answerSheetGenerator";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import TestPreviewDialog from "./TestPreviewDialog";
@@ -16,6 +17,7 @@ const TestList = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
+  const [downloadingAnswerSheetId, setDownloadingAnswerSheetId] = useState<string | null>(null);
   const [previewTestId, setPreviewTestId] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const { data: tests, isLoading } = useQuery({
@@ -51,6 +53,25 @@ const TestList = () => {
       });
     } finally {
       setDownloadingTestId(null);
+    }
+  };
+
+  const handleDownloadAnswerSheet = async (testId: string, testTitle: string) => {
+    setDownloadingAnswerSheetId(testId);
+    try {
+      await generateAnswerSheetPDF(testId);
+      toast({
+        title: "Success",
+        description: "Answer sheet downloaded successfully",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to download answer sheet",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloadingAnswerSheetId(null);
     }
   };
 
@@ -160,9 +181,18 @@ const TestList = () => {
                   size="sm"
                   onClick={() => handleDownloadPDF(test.id, test.title)}
                   disabled={downloadingTestId === test.id}
-                  title="Download PDF"
+                  title="Download Test PDF"
                 >
                   <Download className={`h-4 w-4 ${downloadingTestId === test.id ? "animate-pulse" : ""}`} />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => handleDownloadAnswerSheet(test.id, test.title)}
+                  disabled={downloadingAnswerSheetId === test.id}
+                  title="Download Answer Sheet"
+                >
+                  <FileCheck className={`h-4 w-4 ${downloadingAnswerSheetId === test.id ? "animate-pulse" : ""}`} />
                 </Button>
                 <Button 
                   variant="ghost" 

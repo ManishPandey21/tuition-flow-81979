@@ -14,6 +14,9 @@ import { useForm } from "react-hook-form";
 
 interface InstituteForm {
   instituteName: string;
+  contactPerson: string;
+  phoneNumber: string;
+  watermarkText: string;
 }
 
 interface PasswordForm {
@@ -68,13 +71,18 @@ const Settings = () => {
     try {
       const { data, error } = await supabase
         .from("settings")
-        .select("institute_name, logo_url")
+        .select("institute_name, logo_url, contact_person, phone_number, watermark_text")
         .single();
       
       if (error) throw error;
       
       if (data) {
-        instituteForm.reset({ instituteName: data.institute_name });
+        instituteForm.reset({ 
+          instituteName: data.institute_name,
+          contactPerson: data.contact_person || "",
+          phoneNumber: data.phone_number || "",
+          watermarkText: data.watermark_text || "CONFIDENTIAL"
+        });
         setCurrentLogoUrl(data.logo_url || "");
       }
     } catch (error: any) {
@@ -141,6 +149,9 @@ const Settings = () => {
         .update({
           institute_name: data.instituteName,
           logo_url: logoUrl,
+          contact_person: data.contactPerson,
+          phone_number: data.phoneNumber,
+          watermark_text: data.watermarkText,
         })
         .eq("id", (await supabase.from("settings").select("id").single()).data?.id);
 
@@ -240,16 +251,47 @@ const Settings = () => {
           </CardHeader>
           <CardContent>
             <form onSubmit={instituteForm.handleSubmit(onSubmitInstitute)} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="instituteName">Institute Name</Label>
-                <Input
-                  id="instituteName"
-                  {...instituteForm.register("instituteName", { required: "Institute name is required" })}
-                  placeholder="Enter institute name"
-                />
-                {instituteForm.formState.errors.instituteName && (
-                  <p className="text-sm text-destructive">{instituteForm.formState.errors.instituteName.message}</p>
-                )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="instituteName">Institute Name</Label>
+                  <Input
+                    id="instituteName"
+                    {...instituteForm.register("instituteName", { required: "Institute name is required" })}
+                    placeholder="Enter institute name"
+                  />
+                  {instituteForm.formState.errors.instituteName && (
+                    <p className="text-sm text-destructive">{instituteForm.formState.errors.instituteName.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="contactPerson">Contact Person</Label>
+                  <Input
+                    id="contactPerson"
+                    {...instituteForm.register("contactPerson")}
+                    placeholder="Enter contact person name"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="phoneNumber">Phone Number</Label>
+                  <Input
+                    id="phoneNumber"
+                    {...instituteForm.register("phoneNumber")}
+                    placeholder="Enter phone number"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="watermarkText">Watermark Text</Label>
+                  <Input
+                    id="watermarkText"
+                    {...instituteForm.register("watermarkText")}
+                    placeholder="e.g., CONFIDENTIAL"
+                  />
+                </div>
               </div>
 
               <div className="space-y-2">

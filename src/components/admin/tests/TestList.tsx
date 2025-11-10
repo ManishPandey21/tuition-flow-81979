@@ -3,13 +3,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Eye, Edit, Trash2, Calendar, Clock, BookOpen, BarChart3, FileEdit } from "lucide-react";
+import { Eye, Edit, Trash2, Calendar, Clock, BookOpen, BarChart3, FileEdit, Download } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
+import { generateTestPDF } from "@/lib/testPdfGenerator";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 const TestList = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
   const { data: tests, isLoading } = useQuery({
     queryKey: ["tests"],
     queryFn: async () => {
@@ -26,6 +31,25 @@ const TestList = () => {
       return data;
     },
   });
+
+  const handleDownloadPDF = async (testId: string, testTitle: string) => {
+    setDownloadingTestId(testId);
+    try {
+      await generateTestPDF(testId);
+      toast({
+        title: "Success",
+        description: "Test PDF downloaded successfully",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to download PDF",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloadingTestId(null);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -89,6 +113,12 @@ const TestList = () => {
                   <Badge className={getStatusColor(test.status)}>
                     {test.status}
                   </Badge>
+                  {test.board && (
+                    <Badge variant="secondary">{test.board}</Badge>
+                  )}
+                  {test.grade && (
+                    <Badge variant="secondary">Class {test.grade}</Badge>
+                  )}
                   <Badge variant="outline">
                     <BookOpen className="h-3 w-3 mr-1" />
                     {test.subject}
@@ -115,6 +145,15 @@ const TestList = () => {
                 </div>
               </div>
               <div className="flex gap-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => handleDownloadPDF(test.id, test.title)}
+                  disabled={downloadingTestId === test.id}
+                  title="Download PDF"
+                >
+                  <Download className={`h-4 w-4 ${downloadingTestId === test.id ? "animate-pulse" : ""}`} />
+                </Button>
                 <Button 
                   variant="ghost" 
                   size="sm"

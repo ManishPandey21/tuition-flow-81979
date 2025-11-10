@@ -1,0 +1,219 @@
+import jsPDF from "jspdf";
+import { supabase } from "@/integrations/supabase/client";
+
+interface TestData {
+  id: string;
+  title: string;
+  description?: string;
+  subject: string;
+  topic?: string;
+  duration_minutes: number;
+  total_marks: number;
+  scheduled_at?: string;
+  board?: string;
+  grade?: string;
+}
+
+interface Question {
+  question_text: string;
+  question_type: string;
+  marks: number;
+  options?: any;
+}
+
+interface InstituteSettings {
+  institute_name: string;
+  logo_url?: string;
+  contact_person?: string;
+  phone_number?: string;
+  watermark_text?: string;
+}
+
+export const generateTestPDF = async (testId: string) => {
+  try {
+    // Fetch test data
+    const { data: test, error: testError } = await supabase
+      .from("tests")
+      .select("*")
+      .eq("id", testId)
+      .single();
+
+    if (testError) throw testError;
+
+    // Fetch questions
+    const { data: testQuestions, error: questionsError } = await supabase
+      .from("test_questions")
+      .select(`
+        question_id,
+        questions(*)
+      `)
+      .eq("test_id", testId)
+      .order("question_order");
+
+    if (questionsError) throw questionsError;
+
+    // Fetch institute settings
+    const { data: settings, error: settingsError } = await supabase
+      .from("settings")
+      .select("institute_name, logo_url, contact_person, phone_number, watermark_text")
+      .single();
+
+    if (settingsError) throw settingsError;
+
+    // Generate PDF
+    const pdf = new jsPDF();
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    let yPos = 20;
+
+    // Add watermark
+    if (settings.watermark_text) {
+      pdf.setFontSize(60);
+      pdf.setTextColor(200, 200, 200);
+      pdf.setFont(undefined, "bold");
+      const watermarkWidth = pdf.getTextWidth(settings.watermark_text);
+      pdf.text(
+        settings.watermark_text,
+        (pageWidth - watermarkWidth) / 2,
+        pageHeight / 2,
+        { angle: 45 }
+      );
+    }
+
+    // Reset text color
+    pdf.setTextColor(0, 0, 0);
+
+    // Header with logo and institute name
+    pdf.setFontSize(18);
+    pdf.setFont(undefined, "bold");
+    pdf.text(settings.institute_name || "Institute", pageWidth / 2, yPos, {
+      align: "center",
+    });
+    yPos += 10;
+
+    // Test title
+    pdf.setFontSize(16);
+    pdf.text(test.title, pageWidth / 2, yPos, { align: "center" });
+    yPos += 8;
+
+    // Test details
+    pdf.setFontSize(10);
+    pdf.setFont(undefined, "normal");
+    const details = [];
+    if (test.subject) details.push(`Subject: ${test.subject}`);
+    if (test.board) details.push(`Board: ${test.board}`);
+    if (test.grade) details.push(`Class: ${test.grade}`);
+    if (test.duration_minutes) details.push(`Duration: ${test.duration_minutes} min`);
+    if (test.total_marks) details.push(`Total Marks: ${test.total_marks}`);
+
+    pdf.text(details.join(" | "), pageWidth / 2, yPos, { align: "center" });
+    yPos += 15;
+
+    // Line separator
+    pdf.line(20, yPos, pageWidth - 20, yPos);
+    yPos += 10;
+
+    // Instructions
+    pdf.setFontSize(11);
+    pdf.setFont(undefined, "bold");
+    pdf.text("Instructions:", 20, yPos);
+    yPos += 6;
+    pdf.setFont(undefined, "normal");
+    pdf.setFontSize(9);
+    pdf.text("• Read each question carefully before answering", 22, yPos);
+    yPos += 5;
+    pdf.text("• Write your answers clearly and legibly", 22, yPos);
+    yPos += 5;
+    pdf.text("• Manage your time wisely", 22, yPos);
+    yPos += 10;
+
+    // Questions
+    testQuestions?.forEach((tq: any, index: number) => {
+      const question = tq.questions;
+      if (!question) return;
+
+      // Check if we need a new page
+      if (yPos > pageHeight - 60) {
+        pdf.addPage();
+        yPos = 20;
+
+        // Add watermark to new page
+        if (settings.watermark_text) {
+          pdf.setFontSize(60);
+          pdf.setTextColor(200, 200, 200);
+          pdf.setFont(undefined, "bold");
+          const watermarkWidth = pdf.getTextWidth(settings.watermark_text);
+          pdf.text(
+            settings.watermark_text,
+            (pageWidth - watermarkWidth) / 2,
+            pageHeight / 2,
+            { angle: 45 }
+          );
+          pdf.setTextColor(0, 0, 0);
+        }
+      }
+
+      // Question number and marks
+      pdf.setFontSize(11);
+      pdf.setFont(undefined, "bold");
+      pdf.text(
+        `Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`,
+        20,
+        yPos
+      );
+      yPos += 7;
+
+      // Question text
+      pdf.setFont(undefined, "normal");
+      pdf.setFontSize(10);
+      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
+      pdf.text(questionLines, 25, yPos);
+      yPos += questionLines.length * 5 + 5;
+
+      // Options for MCQ
+      if (question.question_type === "mcq" && question.options) {
+        question.options.forEach((option: any, optIndex: number) => {
+          const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
+          const optionLines = pdf.splitTextToSize(optionText, pageWidth - 50);
+          pdf.text(optionLines, 30, yPos);
+          yPos += optionLines.length * 5 + 3;
+        });
+      }
+
+      // Answer space
+      yPos += 15;
+    });
+
+    // Footer on all pages
+    const pageCount = pdf.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      pdf.setPage(i);
+      pdf.setFontSize(8);
+      pdf.setFont(undefined, "italic");
+
+      // Contact info
+      const footerText = [];
+      if (settings.contact_person) footerText.push(`Contact: ${settings.contact_person}`);
+      if (settings.phone_number) footerText.push(`Phone: ${settings.phone_number}`);
+
+      if (footerText.length > 0) {
+        pdf.text(footerText.join(" | "), pageWidth / 2, pageHeight - 10, {
+          align: "center",
+        });
+      }
+
+      // Page number
+      pdf.text(`Page ${i} of ${pageCount}`, pageWidth - 20, pageHeight - 10, {
+        align: "right",
+      });
+    }
+
+    // Download PDF
+    pdf.save(`${test.title.replace(/[^a-z0-9]/gi, "_")}.pdf`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error generating PDF:", error);
+    throw new Error(error.message || "Failed to generate PDF");
+  }
+};

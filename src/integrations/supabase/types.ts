@@ -1714,25 +1714,34 @@ export type Database = {
       }
       settings: {
         Row: {
+          contact_person: string | null
           created_at: string
           id: string
           institute_name: string
           logo_url: string | null
+          phone_number: string | null
           updated_at: string
+          watermark_text: string | null
         }
         Insert: {
+          contact_person?: string | null
           created_at?: string
           id?: string
           institute_name?: string
           logo_url?: string | null
+          phone_number?: string | null
           updated_at?: string
+          watermark_text?: string | null
         }
         Update: {
+          contact_person?: string | null
           created_at?: string
           id?: string
           institute_name?: string
           logo_url?: string | null
+          phone_number?: string | null
           updated_at?: string
+          watermark_text?: string | null
         }
         Relationships: []
       }

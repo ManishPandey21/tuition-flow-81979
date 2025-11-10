@@ -10,11 +10,14 @@ import { useNavigate } from "react-router-dom";
 import { generateTestPDF } from "@/lib/testPdfGenerator";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import TestPreviewDialog from "./TestPreviewDialog";
 
 const TestList = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
+  const [previewTestId, setPreviewTestId] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const { data: tests, isLoading } = useQuery({
     queryKey: ["tests"],
     queryFn: async () => {
@@ -97,8 +100,15 @@ const TestList = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {tests.map((test) => (
+    <>
+      <TestPreviewDialog 
+        testId={previewTestId}
+        open={showPreview}
+        onOpenChange={setShowPreview}
+      />
+      
+      <div className="space-y-4">
+        {tests.map((test) => (
         <Card key={test.id}>
           <CardHeader>
             <div className="flex justify-between items-start">
@@ -170,10 +180,23 @@ const TestList = () => {
                 >
                   <FileEdit className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm" title="Preview">
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => {
+                    setPreviewTestId(test.id);
+                    setShowPreview(true);
+                  }}
+                  title="Preview"
+                >
                   <Eye className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm" title="Edit">
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => navigate(`/admin/tests/edit/${test.id}`)}
+                  title="Edit"
+                >
                   <Edit className="h-4 w-4" />
                 </Button>
                 <Button variant="ghost" size="sm" title="Delete">
@@ -183,8 +206,9 @@ const TestList = () => {
             </div>
           </CardHeader>
         </Card>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   );
 };
 

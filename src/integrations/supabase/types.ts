@@ -703,6 +703,44 @@ export type Database = {
         }
         Relationships: []
       }
+      fee_notification_log: {
+        Row: {
+          created_at: string
+          id: string
+          notification_type: string
+          parent_email: string
+          payment_link: string | null
+          sent_at: string
+          student_fee_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notification_type: string
+          parent_email: string
+          payment_link?: string | null
+          sent_at?: string
+          student_fee_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notification_type?: string
+          parent_email?: string
+          payment_link?: string | null
+          sent_at?: string
+          student_fee_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_notification_log_student_fee_id_fkey"
+            columns: ["student_fee_id"]
+            isOneToOne: false
+            referencedRelation: "student_fees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_payments: {
         Row: {
           amount: number

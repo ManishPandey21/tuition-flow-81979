@@ -1,58 +1,29 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
 };
 
-const notificationSchema = z.discriminatedUnion("eventType", [
-  z.object({
-    eventType: z.enum(["due", "overdue"]),
-    studentId: z.string().uuid(),
-    fees: z
-      .array(
-        z.object({
-          id: z.string().uuid(),
-          name: z.string().min(1).max(255),
-          dueDate: z.string().datetime().optional().or(z.null()),
-          amount: z.number().nonnegative(),
-          balance: z.number().nonnegative(),
-        })
-      )
-      .min(1),
-  }),
-  z.object({
-    eventType: z.literal("paid"),
-    studentId: z.string().uuid(),
-    payment: z.object({
-      amount: z.number().nonnegative(),
-      method: z.string().min(1).optional(),
-      reference: z.string().optional(),
-      paidAt: z.string().datetime().optional(),
-      feeName: z.string().optional(),
-    }),
-  }),
-]);
 const notificationSchema = z.object({
-  eventType: z.enum(["due", "overdue"]),
-  studentId: z.string().uuid(),
-  fees: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        name: z.string().min(1).max(255),
-        dueDate: z.string().datetime().optional().or(z.null()),
-        amount: z.number().nonnegative(),
-        balance: z.number().nonnegative(),
-      })
-    )
-    .min(1),
+  studentFeeId: z.string().uuid(),
+  parentEmail: z.string().email(),
+  studentName: z.string(),
+  feeName: z.string(),
+  amount: z.number(),
+  dueDate: z.string().nullable().optional(),
+  eventType: z.enum(["due", "overdue", "paid", "reminder"]),
+  paymentLink: z.string().url().optional(),
 });
 
 const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+  }).format(amount);
 };
 
 const formatDate = (value: string | null | undefined) => {
@@ -89,182 +60,164 @@ serve(async (req) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const isServiceRequest =
-      req.headers.get("x-service-role") === "true" || authHeader === `Bearer ${supabaseServiceKey}`;
-
-    const supabaseClient = createClient(
-      supabaseUrl,
-      isServiceRequest ? supabaseServiceKey || supabaseAnonKey : supabaseAnonKey,
-      {
-        global: {
-          headers: !isServiceRequest && authHeader ? { Authorization: authHeader } : {},
-        },
-      }
-    );
-
-    let userId: string | null = null;
-
-    if (!isServiceRequest) {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabaseClient.auth.getUser();
-
-      if (authError || !user) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      userId = user.id;
-    }
-
-    const payload = notificationSchema.parse(await req.json());
-    const { eventType, studentId } = payload;
-
-    let parentQuery = supabaseClient
-      .from("parents")
-      .select("email, full_name, user_id, students:students!parents_student_id_fkey(full_name)")
-      .eq("student_id", studentId);
-
-    if (userId) {
-      parentQuery = parentQuery.eq("user_id", userId);
-    }
-
-    const { data: parentProfile, error: parentError } = await parentQuery.limit(1).maybeSingle();
-
-    const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: {
-        headers: { Authorization: req.headers.get("Authorization") ?? "" },
-      },
-    });
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabaseClient.auth.getUser();
-
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const payload = notificationSchema.parse(await req.json());
-    const { eventType, studentId, fees } = payload;
-
-    const { data: parentProfile, error: parentError } = await supabaseClient
-      .from("parents")
-      .select("email, full_name, students:students!parents_student_id_fkey(full_name)")
-      .eq("student_id", studentId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (parentError) {
-      throw new Error(`Unable to load parent profile: ${parentError.message}`);
-    }
-
-    if (!parentProfile || !parentProfile.email) {
-      throw new Error("No parent email on file for notifications");
-    }
-
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const resendFrom = Deno.env.get("RESEND_FROM_EMAIL") ?? "EduManage <no-reply@example.com>";
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error("Missing Supabase environment variables");
+    }
 
     if (!resendApiKey) {
-      console.warn("RESEND_API_KEY not configured; skipping fee notification email");
-      return new Response(JSON.stringify({ skipped: true, reason: "RESEND_API_KEY not configured" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      console.warn("RESEND_API_KEY not configured");
+      return new Response(
+        JSON.stringify({
+          skipped: true,
+          reason: "RESEND_API_KEY not configured",
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
-    const parentName = parentProfile.full_name ?? "Parent";
-    const studentName = parentProfile.students?.full_name ?? "your child";
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    let html = "";
-    let text = "";
+    const payload = notificationSchema.parse(await req.json());
+    const {
+      studentFeeId,
+      parentEmail,
+      studentName,
+      feeName,
+      amount,
+      dueDate,
+      eventType,
+      paymentLink,
+    } = payload;
 
-    if (eventType === "paid") {
-      const payment = payload.payment;
-      const amount = formatCurrency(payment.amount || 0);
-      const paymentDate = formatDateTime(payment.paidAt);
-      const method = payment.method ?? "online payment";
-      const referenceLine = payment.reference
-        ? `<p><strong>Reference:</strong> ${payment.reference}</p>`
-        : "";
-      const feeLine = payment.feeName
-        ? `<p><strong>Fee:</strong> ${payment.feeName}</p>`
-        : "";
+    const senderEmail = Deno.env.get("RESEND_FROM_EMAIL") ||
+      "EduManage <no-reply@example.com>";
 
-      html = `
-        <p>Hi ${parentName},</p>
-        <p>We successfully received ${amount} for ${studentName} on ${paymentDate} via ${method}.</p>
-        ${feeLine}
-        ${referenceLine}
-        <p>You can download a detailed receipt anytime from the EduManage parent portal.</p>
-        <p>Thank you,<br/>The EduManage Team</p>
+    let subject = "";
+    let emailHtml = "";
+    let emailText = "";
+
+    const portalUrl = `${supabaseUrl.replace("/rest/v1", "")}/parent/fees`;
+    const paymentButtonHtml = paymentLink
+      ? `<div style="text-align: center; margin: 30px 0;">
+          <a href="${paymentLink}" style="background-color: #2563eb; color: white; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Pay Now</a>
+        </div>`
+      : "";
+
+    if (eventType === "due" || eventType === "reminder") {
+      subject = eventType === "reminder"
+        ? `Reminder: Fee Payment Due for ${studentName}`
+        : `Fee Payment Due: ${feeName} for ${studentName}`;
+      emailHtml = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #2563eb;">Fee Payment ${
+        eventType === "reminder" ? "Reminder" : "Due"
+      }</h2>
+          <p>Dear Parent,</p>
+          <p>This is a ${
+        eventType === "reminder" ? "friendly reminder" : "notification"
+      } that the following fee is due for <strong>${studentName}</strong>:</p>
+          <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <p style="margin: 5px 0;"><strong>Fee:</strong> ${feeName}</p>
+            <p style="margin: 5px 0;"><strong>Amount:</strong> ${
+        formatCurrency(amount)
+      }</p>
+            <p style="margin: 5px 0;"><strong>Due Date:</strong> ${
+        formatDate(dueDate)
+      }</p>
+          </div>
+          ${paymentButtonHtml}
+          <p>Please ensure timely payment to avoid late fees.</p>
+          <p>You can also view all fees and payment history in your parent portal:</p>
+          <p style="text-align: center;">
+            <a href="${portalUrl}" style="color: #2563eb;">View Fee Details</a>
+          </p>
+          <p>Thank you for your cooperation.</p>
+        </div>
       `;
-
-      text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate} via ${method}.` +
-        (payment.feeName ? `\nFee: ${payment.feeName}` : "") +
-        (payment.reference ? `\nReference: ${payment.reference}` : "") +
-        `\n\nYou can download a detailed receipt anytime from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
-    } else {
-      const fees = payload.fees;
-      const feeItems = fees
-        .map((fee) => {
-          const amount = formatCurrency(fee.balance || fee.amount || 0);
-          return `<li><strong>${fee.name}</strong> – due ${formatDate(fee.dueDate)} – outstanding ${amount}</li>`;
-        })
-        .join("");
-
-      const intro =
-        eventType === "due"
-          ? `This is a friendly reminder that the following fees are due soon for ${studentName}.`
-          : `The following fees for ${studentName} are now overdue. Please complete payment as soon as possible.`;
-
-      html = `
-        <p>Hi ${parentName},</p>
-        <p>${intro}</p>
-        <ul>${feeItems}</ul>
-        <p>You can review details and pay securely from the EduManage parent portal.</p>
-        <p>Thank you,<br/>The EduManage Team</p>
+      emailText =
+        `Fee Payment ${eventType === "reminder" ? "Reminder" : "Due"}\n\nDear Parent,\n\nThis is a ${
+          eventType === "reminder" ? "friendly reminder" : "notification"
+        } that the following fee is due for ${studentName}:\n\nFee: ${feeName}\nAmount: ${
+          formatCurrency(amount)
+        }\nDue Date: ${formatDate(dueDate)}\n\n${
+          paymentLink ? `Pay online: ${paymentLink}\n\n` : ""
+        }Please ensure timely payment to avoid late fees.\n\nView fee details: ${portalUrl}\n\nThank you for your cooperation.`;
+    } else if (eventType === "overdue") {
+      subject = `OVERDUE: Fee Payment Required for ${studentName}`;
+      emailHtml = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #dc2626;">Fee Payment Overdue</h2>
+          <p>Dear Parent,</p>
+          <p>The following fee is <strong style="color: #dc2626;">OVERDUE</strong> for <strong>${studentName}</strong>:</p>
+          <div style="background-color: #fee2e2; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #dc2626;">
+            <p style="margin: 5px 0;"><strong>Fee:</strong> ${feeName}</p>
+            <p style="margin: 5px 0;"><strong>Amount:</strong> ${
+        formatCurrency(amount)
+      }</p>
+            <p style="margin: 5px 0;"><strong>Due Date:</strong> ${
+        formatDate(dueDate)
+      }</p>
+            <p style="margin: 5px 0; color: #dc2626;"><strong>Status: OVERDUE</strong></p>
+          </div>
+          ${paymentButtonHtml}
+          <p><strong>Late fees may apply.</strong> Please make payment immediately to avoid additional charges.</p>
+          <p>You can also view all fees and payment history in your parent portal:</p>
+          <p style="text-align: center;">
+            <a href="${portalUrl}" style="color: #2563eb;">View Fee Details</a>
+          </p>
+          <p>If you have already made the payment, please disregard this notice.</p>
+          <p>Thank you for your prompt attention.</p>
+        </div>
       `;
-
-      text = `Hi ${parentName},\n\n${intro}\n\n${fees
-        .map((fee) => `• ${fee.name} – due ${formatDate(fee.dueDate)} – outstanding ${formatCurrency(fee.balance || fee.amount || 0)}`)
-        .join("\n")}\n\nYou can review details and pay securely from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
+      emailText =
+        `Fee Payment Overdue\n\nDear Parent,\n\nThe following fee is OVERDUE for ${studentName}:\n\nFee: ${feeName}\nAmount: ${
+          formatCurrency(amount)
+        }\nDue Date: ${formatDate(dueDate)}\nStatus: OVERDUE\n\n${
+          paymentLink ? `Pay online: ${paymentLink}\n\n` : ""
+        }Late fees may apply. Please make payment immediately to avoid additional charges.\n\nView fee details: ${portalUrl}\n\nIf you have already made the payment, please disregard this notice.\n\nThank you for your prompt attention.`;
+    } else if (eventType === "paid") {
+      subject = `Payment Confirmation: ${feeName} for ${studentName}`;
+      emailHtml = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #16a34a;">Payment Received</h2>
+          <p>Dear Parent,</p>
+          <p>We have successfully received the payment for <strong>${studentName}</strong>:</p>
+          <div style="background-color: #f0fdf4; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #16a34a;">
+            <p style="margin: 5px 0;"><strong>Fee:</strong> ${feeName}</p>
+            <p style="margin: 5px 0;"><strong>Amount Paid:</strong> ${
+        formatCurrency(amount)
+      }</p>
+            <p style="margin: 5px 0;"><strong>Payment Date:</strong> ${
+        formatDateTime(new Date().toISOString())
+      }</p>
+            <p style="margin: 5px 0; color: #16a34a;"><strong>Status: PAID</strong></p>
+          </div>
+          <p>Thank you for your timely payment.</p>
+          <p>You can view your payment receipt in the parent portal:</p>
+          <p style="text-align: center;">
+            <a href="${portalUrl}" style="color: #2563eb;">View Payment History</a>
+          </p>
+        </div>
+      `;
+      emailText =
+        `Payment Received\n\nDear Parent,\n\nWe have successfully received the payment for ${studentName}:\n\nFee: ${feeName}\nAmount Paid: ${
+          formatCurrency(amount)
+        }\nPayment Date: ${
+          formatDateTime(new Date().toISOString())
+        }\nStatus: PAID\n\nThank you for your timely payment.\n\nView payment history: ${portalUrl}`;
     }
-    const feeItems = fees
-      .map((fee) => {
-        const amount = formatCurrency(fee.balance || fee.amount || 0);
-        return `<li><strong>${fee.name}</strong> – due ${formatDate(fee.dueDate)} – outstanding ${amount}</li>`;
-      })
-      .join("");
 
-    const intro =
-      eventType === "due"
-        ? `This is a friendly reminder that the following fees are due soon for ${studentName}.`
-        : `The following fees for ${studentName} are now overdue. Please complete payment as soon as possible.`;
-
-    const html = `
-      <p>Hi ${parentName},</p>
-      <p>${intro}</p>
-      <ul>${feeItems}</ul>
-      <p>You can review details and pay securely from the EduManage parent portal.</p>
-      <p>Thank you,<br/>The EduManage Team</p>
-    `;
-
-    const text = `Hi ${parentName},\n\n${intro}\n\n${fees
-      .map((fee) => `• ${fee.name} – due ${formatDate(fee.dueDate)} – outstanding ${formatCurrency(fee.balance || fee.amount || 0)}`)
-      .join("\n")}\n\nYou can review details and pay securely from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
+    console.log("Sending email notification:", {
+      to: parentEmail,
+      subject,
+      eventType,
+    });
 
     const emailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -273,40 +226,60 @@ serve(async (req) => {
         Authorization: `Bearer ${resendApiKey}`,
       },
       body: JSON.stringify({
-        from: resendFrom,
-        to: parentProfile.email,
-        subject:
-          eventType === "due"
-            ? `Fee reminder for ${studentName}`
-            : eventType === "overdue"
-            ? `Overdue fee notice for ${studentName}`
-            : `Payment received for ${studentName}`,
-            : `Overdue fee notice for ${studentName}`,
-        html,
-        text,
+        from: senderEmail,
+        to: [parentEmail],
+        subject,
+        html: emailHtml,
+        text: emailText,
       }),
     });
 
     if (!emailResponse.ok) {
       const errorText = await emailResponse.text();
-      console.error("Failed to send fee notification email", errorText);
+      console.error("Failed to send email:", errorText);
       throw new Error(`Email delivery failed: ${errorText}`);
     }
 
-    return new Response(JSON.stringify({ success: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (error) {
+    const emailData = await emailResponse.json();
+    console.log("Email sent successfully:", emailData);
+
+    // Log the notification to prevent spam
+    const { error: logError } = await supabaseAdmin
+      .from("fee_notification_log")
+      .insert({
+        student_fee_id: studentFeeId,
+        parent_email: parentEmail,
+        notification_type: eventType,
+        payment_link: paymentLink || null,
+      });
+
+    if (logError) {
+      console.error("Error logging notification:", logError);
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: "Fee notification sent successfully",
+        emailId: emailData?.id,
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      }
+    );
+  } catch (error: any) {
     console.error("Error in send-fee-notifications:", error);
     const message = error instanceof z.ZodError
       ? `Validation error: ${error.errors.map((err) => err.message).join(", ")}`
-      : error instanceof Error
-      ? error.message
-      : "Unknown error";
+      : error.message || "Unknown error";
 
-    return new Response(JSON.stringify({ error: message }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ error: message }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500,
+      }
+    );
   }
 });

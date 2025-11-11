@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, CreditCard } from "lucide-react";
+import { Download, CreditCard, Calendar, Bell } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
@@ -36,6 +36,8 @@ export default function FeeManagement() {
   const [pdfReady, setPdfReady] = useState(false);
   const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
   const [exportingHistory, setExportingHistory] = useState<"csv" | "pdf" | null>(null);
+  const [sendingReminder, setSendingReminder] = useState<string | null>(null);
+  const [notificationLogs, setNotificationLogs] = useState<Record<string, any>>({});
 
   useEffect(() => {
     checkAuth();
@@ -245,6 +247,26 @@ export default function FeeManagement() {
         .order("assigned_date", { ascending: true });
 
       if (feesError) throw feesError;
+
+      // Fetch notification logs for each fee
+      if (fees && fees.length > 0) {
+        const feeIds = fees.map((f) => f.id);
+        const { data: logsData } = await supabase
+          .from("fee_notification_log")
+          .select("student_fee_id, sent_at, notification_type")
+          .in("student_fee_id", feeIds)
+          .order("sent_at", { ascending: false });
+
+        if (logsData) {
+          const logsMap: Record<string, any> = {};
+          logsData.forEach((log) => {
+            if (!logsMap[log.student_fee_id]) {
+              logsMap[log.student_fee_id] = log;
+            }
+          });
+          setNotificationLogs(logsMap);
+        }
+      }
 
       // Fetch payment history
       const { data: payments, error: paymentsError } = await supabase
@@ -459,6 +481,104 @@ export default function FeeManagement() {
         description: err.message || "Payment may still be processing",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleSendReminder = async (fee: any) => {
+    try {
+      setSendingReminder(fee.id);
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("Please log in to send reminders");
+        return;
+      }
+
+      const { data: parentData } = await supabase
+        .from("parents")
+        .select("email, students!inner(full_name)")
+        .eq("user_id", user.id)
+        .eq("student_id", selectedChildId)
+        .single();
+
+      if (!parentData) {
+        toast.error("Parent information not found");
+        return;
+      }
+
+      const dueDate = new Date(fee.assigned_date);
+      dueDate.setDate(dueDate.getDate() + 30);
+
+      const { error } = await supabase.functions.invoke("send-fee-notifications", {
+        body: {
+          studentFeeId: fee.id,
+          parentEmail: parentData.email,
+          studentName: parentData.students.full_name,
+          feeName: fee.fee_structures.name,
+          amount: fee.final_amount,
+          dueDate: dueDate.toISOString(),
+          eventType: "reminder",
+        },
+      });
+
+      if (error) throw error;
+
+      toast.success("Reminder sent successfully!");
+      fetchFeeData();
+    } catch (error: any) {
+      console.error("Error sending reminder:", error);
+      toast.error("Failed to send reminder");
+    } finally {
+      setSendingReminder(null);
+    }
+  };
+
+  const handleSendReminder = async (fee: any) => {
+    try {
+      setSendingReminder(fee.id);
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({ title: "Error", description: "Please log in to send reminders", variant: "destructive" });
+        return;
+      }
+
+      const { data: parentData } = await supabase
+        .from("parents")
+        .select("email, students!inner(full_name)")
+        .eq("user_id", user.id)
+        .eq("student_id", selectedChildId)
+        .single();
+
+      if (!parentData) {
+        toast({ title: "Error", description: "Parent information not found", variant: "destructive" });
+        return;
+      }
+
+      const dueDate = new Date(fee.assigned_date);
+      dueDate.setDate(dueDate.getDate() + 30);
+
+      const { error } = await supabase.functions.invoke("send-fee-notifications", {
+        body: {
+          studentFeeId: fee.id,
+          parentEmail: parentData.email,
+          studentName: parentData.students.full_name,
+          feeName: fee.fee_structures.name,
+          amount: fee.final_amount,
+          dueDate: dueDate.toISOString(),
+          eventType: "reminder",
+        },
+      });
+
+      if (error) throw error;
+
+      toast({ title: "Success", description: "Reminder sent successfully!" });
+      fetchFeeData();
+    } catch (error: any) {
+      console.error("Error sending reminder:", error);
+      toast({ title: "Error", description: "Failed to send reminder", variant: "destructive" });
+    } finally {
+      setSendingReminder(null);
     }
   };
 
@@ -727,8 +847,14 @@ export default function FeeManagement() {
                         </Badge>
                       </div>
                       {fee.status !== "paid" && (
-                        <div className="flex gap-2">
-                          <Button 
+                        <div className="flex flex-col gap-2 ml-4">
+                          {notificationLogs[fee.id] && (
+                            <p className="text-xs text-muted-foreground">
+                              Last reminder: {format(new Date(notificationLogs[fee.id].sent_at), "PPp")}
+                            </p>
+                          )}
+                          <div className="flex gap-2 flex-wrap">
+                            <Button
                             className="ml-4" 
                             size="sm"
                             onClick={() => handlePayment(fee)}

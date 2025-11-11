@@ -239,11 +239,6 @@ export default function FeeManagement() {
               frequency,
               fee_type
             )
-          ),
-          fee_discounts (
-            name,
-            discount_value,
-            discount_type
           )
         `)
         .eq("student_id", selectedChildId)

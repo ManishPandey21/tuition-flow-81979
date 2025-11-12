@@ -34,7 +34,8 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
               content,
               created_at,
               sender_id
-            )
+            ),
+            conversation_participants(count)
           )
         `)
         .eq("user_id", user.id)
@@ -42,11 +43,12 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
 
       if (error) throw error;
 
-      // Get unread count for each conversation
+      // Get unread count and participant count for each conversation
       const conversationsWithUnread = await Promise.all(
         data.map(async (conv: any) => {
           const conversation = conv.conversations;
           const lastMessage = conversation.messages?.[0];
+          const participantCount = conversation.conversation_participants?.[0]?.count || 0;
           
           const { count } = await supabase
             .from("messages")
@@ -58,6 +60,7 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
             ...conversation,
             lastMessage,
             unreadCount: count || 0,
+            participantCount,
           };
         })
       );
@@ -101,8 +104,13 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
               )}
             >
               <div className="flex items-start justify-between mb-2">
-                <div className="font-semibold truncate flex-1">
+                <div className="font-semibold truncate flex-1 flex items-center gap-2">
                   {conversation.subject}
+                  {conversation.is_group && conversation.participantCount > 2 && (
+                    <Badge variant="outline" className="text-xs">
+                      {conversation.participantCount} participants
+                    </Badge>
+                  )}
                 </div>
                 {conversation.unreadCount > 0 && (
                   <Badge className="bg-primary">{conversation.unreadCount}</Badge>

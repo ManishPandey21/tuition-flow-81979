@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
@@ -12,8 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ParticipantSelector } from "./ParticipantSelector";
 
 interface NewConversationDialogProps {
   open: boolean;
@@ -29,120 +28,67 @@ const NewConversationDialog = ({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [subject, setSubject] = useState("");
-  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
 
-  const { data: users } = useQuery({
-    queryKey: ["users-for-messaging"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+  const handleUserToggle = (userId: string) => {
+    setSelectedUserIds(prev =>
+      prev.includes(userId)
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
+  };
 
-      // Check user role
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id);
-
-      const isAdmin = roles?.some(r => r.role === "admin");
-      const isTeacher = roles?.some(r => r.role === "teacher");
-
-      if (isAdmin) {
-        // Admin can message everyone
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .neq("id", user.id);
-
-        if (error) throw error;
-        return data;
-      } else if (isTeacher) {
-        // Teacher can only message students and parents in their classes
-        const { data: teacher } = await supabase
-          .from("teachers")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-
-        if (!teacher) return [];
-
-        // First, get classes taught by this teacher
-        const { data: teacherClasses } = await supabase
-          .from("classes")
-          .select("id")
-          .eq("teacher_id", teacher.id);
-
-        if (!teacherClasses || teacherClasses.length === 0) return [];
-
-        const classIds = teacherClasses.map(c => c.id);
-
-        // Get student IDs in these classes
-        const { data: studentClassData } = await supabase
-          .from("student_classes")
-          .select("student_id")
-          .in("class_id", classIds);
-
-        if (!studentClassData || studentClassData.length === 0) return [];
-
-        const studentIds = studentClassData.map(sc => sc.student_id);
-
-        // Get student profiles
-        const { data: students } = await supabase
-          .from("students")
-          .select("user_id")
-          .in("id", studentIds);
-
-        const studentUserIds = students?.map(s => s.user_id).filter(Boolean) || [];
-
-        // Get parent profiles
-        const { data: parents } = await supabase
-          .from("parents")
-          .select("user_id")
-          .in("student_id", studentIds);
-
-        const parentUserIds = parents?.map(p => p.user_id).filter(Boolean) || [];
-
-        // Get all profile details
-        const allUserIds = [...studentUserIds, ...parentUserIds];
-        
-        if (allUserIds.length === 0) return [];
-
-        const { data: profiles, error } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", allUserIds);
-
-        if (error) throw error;
-        return profiles || [];
-      } else {
-        // Students and parents - get all profiles (existing behavior)
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .neq("id", user.id);
-
-        if (error) throw error;
-        return data;
-      }
-    },
-    enabled: open,
-  });
+  const handleClassToggle = (classId: string) => {
+    setSelectedClassIds(prev =>
+      prev.includes(classId)
+        ? prev.filter(id => id !== classId)
+        : [...prev, classId]
+    );
+  };
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!subject.trim() || selectedUsers.length === 0) {
+      if (!subject.trim() || (selectedUserIds.length === 0 && selectedClassIds.length === 0)) {
         throw new Error("Please enter a subject and select at least one participant");
       }
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
+      // Expand class selections to individual student user_ids
+      let allParticipantIds = [...selectedUserIds];
+
+      if (selectedClassIds.length > 0) {
+        // Get all students in selected classes
+        const { data: studentClasses } = await supabase
+          .from("student_classes")
+          .select("student_id")
+          .in("class_id", selectedClassIds);
+
+        if (studentClasses && studentClasses.length > 0) {
+          const studentIds = studentClasses.map(sc => sc.student_id);
+
+          // Get user_ids for these students
+          const { data: students } = await supabase
+            .from("students")
+            .select("user_id")
+            .in("id", studentIds);
+
+          const studentUserIds = students?.map(s => s.user_id).filter(Boolean) || [];
+          allParticipantIds = [...allParticipantIds, ...studentUserIds];
+        }
+      }
+
+      // Remove duplicates
+      allParticipantIds = [...new Set(allParticipantIds)];
+
       // Create conversation
       const { data: conversation, error: convError } = await supabase
         .from("conversations")
         .insert({
           subject: subject.trim(),
-          is_group: selectedUsers.length > 1,
+          is_group: allParticipantIds.length > 1,
           created_by: user.id,
         })
         .select()
@@ -153,7 +99,7 @@ const NewConversationDialog = ({
       // Add participants
       const participants = [
         { conversation_id: conversation.id, user_id: user.id },
-        ...selectedUsers.map(userId => ({
+        ...allParticipantIds.map(userId => ({
           conversation_id: conversation.id,
           user_id: userId,
         })),
@@ -174,7 +120,8 @@ const NewConversationDialog = ({
       });
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
       setSubject("");
-      setSelectedUsers([]);
+      setSelectedUserIds([]);
+      setSelectedClassIds([]);
       onSuccess(conversationId);
     },
     onError: (error: any) => {
@@ -186,13 +133,11 @@ const NewConversationDialog = ({
     },
   });
 
-  const filteredUsers = users?.filter(u =>
-    u.full_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const totalSelected = selectedUserIds.length + selectedClassIds.length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>New Conversation</DialogTitle>
         </DialogHeader>
@@ -209,37 +154,12 @@ const NewConversationDialog = ({
 
           <div>
             <Label>Participants</Label>
-            <Input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search users..."
-              className="mb-2"
+            <ParticipantSelector
+              selectedUserIds={selectedUserIds}
+              selectedClassIds={selectedClassIds}
+              onUserToggle={handleUserToggle}
+              onClassToggle={handleClassToggle}
             />
-            <ScrollArea className="h-64 border rounded-lg p-4">
-              <div className="space-y-2">
-                {filteredUsers?.map((user) => (
-                  <div key={user.id} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={user.id}
-                      checked={selectedUsers.includes(user.id)}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          setSelectedUsers([...selectedUsers, user.id]);
-                        } else {
-                          setSelectedUsers(selectedUsers.filter(id => id !== user.id));
-                        }
-                      }}
-                    />
-                    <label
-                      htmlFor={user.id}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                    >
-                      {user.full_name || "Unknown User"}
-                    </label>
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
           </div>
         </div>
         <DialogFooter>
@@ -248,9 +168,9 @@ const NewConversationDialog = ({
           </Button>
           <Button
             onClick={() => createMutation.mutate()}
-            disabled={!subject.trim() || selectedUsers.length === 0}
+            disabled={!subject.trim() || totalSelected === 0}
           >
-            Create
+            Create ({totalSelected} selected)
           </Button>
         </DialogFooter>
       </DialogContent>

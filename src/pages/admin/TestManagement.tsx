@@ -8,6 +8,7 @@ import TestCreation from "@/components/admin/tests/TestCreation";
 import QuestionBank from "@/components/admin/tests/QuestionBank";
 import TestList from "@/components/admin/tests/TestList";
 import TestTemplates from "@/components/admin/tests/TestTemplates";
+import AITestGeneration from "@/components/admin/tests/AITestGeneration";
 
 const TestManagement = () => {
   const [activeTab, setActiveTab] = useState("tests");
@@ -38,9 +39,10 @@ const TestManagement = () => {
         </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="tests">Tests</TabsTrigger>
           <TabsTrigger value="create">Create Test</TabsTrigger>
+          <TabsTrigger value="ai-generate">AI Generate</TabsTrigger>
           <TabsTrigger value="questions">Question Bank</TabsTrigger>
           <TabsTrigger value="templates">Templates</TabsTrigger>
         </TabsList>
@@ -71,6 +73,10 @@ const TestManagement = () => {
               <TestCreation />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="ai-generate" className="space-y-4">
+          <AITestGeneration />
         </TabsContent>
 
         <TabsContent value="questions" className="space-y-4">

@@ -1,0 +1,335 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { Loader2, Sparkles } from "lucide-react";
+
+interface GeneratedQuestion {
+  question_text: string;
+  question_type: "mcq" | "short_answer" | "long_answer";
+  marks: number;
+  difficulty_level: "easy" | "medium" | "hard";
+  options?: Array<{ text: string; is_correct: boolean }>;
+  correct_answer?: string;
+  explanation: string;
+}
+
+const AITestGeneration = () => {
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [generatedQuestions, setGeneratedQuestions] = useState<GeneratedQuestion[]>([]);
+
+  const [formData, setFormData] = useState({
+    subject: "",
+    topic: "",
+    grade: "",
+    board: "",
+    difficulty: "medium",
+    numQuestions: "5",
+    questionTypes: ["mcq"] as string[],
+  });
+
+  const handleQuestionTypeToggle = (type: string) => {
+    setFormData(prev => ({
+      ...prev,
+      questionTypes: prev.questionTypes.includes(type)
+        ? prev.questionTypes.filter(t => t !== type)
+        : [...prev.questionTypes, type]
+    }));
+  };
+
+  const handleGenerate = async () => {
+    if (!formData.subject || !formData.topic || formData.questionTypes.length === 0) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in subject, topic, and select at least one question type",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-test-questions", {
+        body: {
+          subject: formData.subject,
+          topic: formData.topic,
+          grade: formData.grade,
+          board: formData.board,
+          difficulty: formData.difficulty,
+          numQuestions: parseInt(formData.numQuestions),
+          questionTypes: formData.questionTypes,
+        },
+      });
+
+      if (error) throw error;
+
+      setGeneratedQuestions(data.questions);
+      toast({
+        title: "Questions Generated!",
+        description: `Successfully generated ${data.questions.length} questions`,
+      });
+    } catch (error: any) {
+      console.error("Error generating questions:", error);
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to generate questions",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveToQuestionBank = async () => {
+    if (generatedQuestions.length === 0) return;
+
+    setLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      // Map question types to database schema
+      const mapQuestionType = (type: string) => {
+        if (type === "short_answer" || type === "long_answer") return "descriptive";
+        return type as "mcq" | "descriptive" | "true_false";
+      };
+
+      const questionsToInsert = generatedQuestions.map(q => ({
+        question_text: q.question_text,
+        question_type: mapQuestionType(q.question_type),
+        subject: formData.subject,
+        topic: formData.topic,
+        difficulty_level: q.difficulty_level,
+        marks: q.marks,
+        correct_answer: q.correct_answer || null,
+        explanation: q.explanation,
+        options: q.options || null,
+        created_by: user.id,
+      }));
+
+      const { error } = await supabase.from("questions").insert(questionsToInsert);
+
+      if (error) throw error;
+
+      toast({
+        title: "Saved Successfully",
+        description: `${generatedQuestions.length} questions added to question bank`,
+      });
+      setGeneratedQuestions([]);
+    } catch (error: any) {
+      console.error("Error saving questions:", error);
+      toast({
+        title: "Save Failed",
+        description: error.message || "Failed to save questions",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            AI Test Generator
+          </CardTitle>
+          <CardDescription>
+            Generate test questions automatically using AI based on your requirements
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="subject">Subject *</Label>
+              <Input
+                id="subject"
+                placeholder="e.g., Mathematics"
+                value={formData.subject}
+                onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="topic">Topic *</Label>
+              <Input
+                id="topic"
+                placeholder="e.g., Quadratic Equations"
+                value={formData.topic}
+                onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="grade">Grade/Class</Label>
+              <Input
+                id="grade"
+                placeholder="e.g., 10"
+                value={formData.grade}
+                onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="board">Board</Label>
+              <Input
+                id="board"
+                placeholder="e.g., CBSE, ICSE"
+                value={formData.board}
+                onChange={(e) => setFormData({ ...formData, board: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="difficulty">Difficulty Level</Label>
+              <Select value={formData.difficulty} onValueChange={(value) => setFormData({ ...formData, difficulty: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="easy">Easy</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="hard">Hard</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="numQuestions">Number of Questions</Label>
+              <Input
+                id="numQuestions"
+                type="number"
+                min="1"
+                max="20"
+                value={formData.numQuestions}
+                onChange={(e) => setFormData({ ...formData, numQuestions: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Question Types *</Label>
+            <div className="flex gap-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="mcq"
+                  checked={formData.questionTypes.includes("mcq")}
+                  onCheckedChange={() => handleQuestionTypeToggle("mcq")}
+                />
+                <label htmlFor="mcq" className="text-sm cursor-pointer">
+                  Multiple Choice
+                </label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="short"
+                  checked={formData.questionTypes.includes("short_answer")}
+                  onCheckedChange={() => handleQuestionTypeToggle("short_answer")}
+                />
+                <label htmlFor="short" className="text-sm cursor-pointer">
+                  Short Answer
+                </label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="long"
+                  checked={formData.questionTypes.includes("long_answer")}
+                  onCheckedChange={() => handleQuestionTypeToggle("long_answer")}
+                />
+                <label htmlFor="long" className="text-sm cursor-pointer">
+                  Long Answer
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <Button onClick={handleGenerate} disabled={loading} className="w-full">
+            {loading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Generating Questions...
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Generate Questions with AI
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {generatedQuestions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Generated Questions ({generatedQuestions.length})</CardTitle>
+            <CardDescription>Review and save to question bank</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {generatedQuestions.map((question, index) => (
+              <Card key={index}>
+                <CardContent className="pt-6 space-y-2">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <p className="font-semibold">Q{index + 1}. {question.question_text}</p>
+                      <div className="flex gap-2 mt-2 text-sm text-muted-foreground">
+                        <span className="bg-secondary px-2 py-1 rounded">{question.question_type}</span>
+                        <span className="bg-secondary px-2 py-1 rounded">{question.difficulty_level}</span>
+                        <span className="bg-secondary px-2 py-1 rounded">{question.marks} marks</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {question.question_type === "mcq" && question.options && (
+                    <div className="space-y-1 mt-3">
+                      {question.options.map((option, optIndex) => (
+                        <div
+                          key={optIndex}
+                          className={`p-2 rounded ${option.is_correct ? "bg-green-50 border border-green-200" : "bg-secondary"}`}
+                        >
+                          {String.fromCharCode(65 + optIndex)}. {option.text}
+                          {option.is_correct && <span className="ml-2 text-green-600 font-semibold">✓ Correct</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {question.correct_answer && (
+                    <div className="mt-3">
+                      <p className="text-sm font-semibold text-green-600">Answer: {question.correct_answer}</p>
+                    </div>
+                  )}
+
+                  <div className="mt-3 p-3 bg-blue-50 rounded">
+                    <p className="text-sm"><strong>Explanation:</strong> {question.explanation}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+
+            <Button onClick={handleSaveToQuestionBank} disabled={loading} className="w-full">
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save All to Question Bank"
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default AITestGeneration;

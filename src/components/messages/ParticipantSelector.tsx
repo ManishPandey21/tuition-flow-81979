@@ -188,7 +188,7 @@ export const ParticipantSelector = ({
         }
 
       } else if (isTeacher) {
-        // Teacher can see their classes and students
+        // Teacher can see their classes, students in their classes, and parents of their students
         const { data: teacher } = await supabase
           .from("teachers")
           .select("id")
@@ -257,7 +257,7 @@ export const ParticipantSelector = ({
                 }).filter(s => s.id);
               }
 
-              // Fetch parents
+              // Fetch parents of students in teacher's classes
               const { data: parentsData } = await supabase
                 .from("parents")
                 .select(`
@@ -287,43 +287,6 @@ export const ParticipantSelector = ({
               }
             }
           }
-
-          // Fetch other teachers
-          const { data: teachersData } = await supabase
-            .from("teachers")
-            .select("id, user_id")
-            .neq("user_id", user.id);
-
-          if (teachersData && teachersData.length > 0) {
-            const otherTeacherUserIds = teachersData.map(t => t.user_id).filter(Boolean);
-            const { data: teacherProfiles } = await supabase
-              .from("profiles")
-              .select("id, full_name")
-              .in("id", otherTeacherUserIds);
-
-            groups.teachers = teacherProfiles?.map(p => ({
-              id: p.id,
-              name: p.full_name || "Unknown Teacher",
-            })) || [];
-          }
-        }
-
-        // Fetch admins
-        const { data: adminRoles } = await supabase
-          .from("user_roles")
-          .select("user_id")
-          .eq("role", "admin");
-
-        if (adminRoles && adminRoles.length > 0) {
-          const { data: adminProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", adminRoles.map(r => r.user_id));
-
-          groups.admins = adminProfiles?.map(a => ({
-            id: a.id,
-            name: a.full_name || "Unknown Admin",
-          })) || [];
         }
 
       } else if (isParent) {

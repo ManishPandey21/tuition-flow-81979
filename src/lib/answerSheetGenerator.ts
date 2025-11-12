@@ -12,8 +12,8 @@ interface InstituteSettings {
 // Helper function to add watermark
 const addWatermark = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number, pageHeight: number) => {
   if (settings.watermark_text) {
-    pdf.setFontSize(60);
-    pdf.setTextColor(200, 200, 200);
+    pdf.setFontSize(80);
+    pdf.setTextColor(220, 220, 220);
     pdf.setFont(undefined, "bold");
     pdf.text(
       settings.watermark_text,
@@ -28,12 +28,25 @@ const addWatermark = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number
 // Helper function to add header
 const addHeader = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number) => {
   let yPos = 20;
-  pdf.setFontSize(18);
+  
+  // Main institute name
+  pdf.setFontSize(22);
   pdf.setFont(undefined, "bold");
   pdf.text(settings.institute_name || "Institute", pageWidth / 2, yPos, {
     align: "center",
   });
-  return yPos + 10;
+  yPos += 8;
+  
+  // Subtitle if institute name is long enough
+  pdf.setFontSize(14);
+  pdf.setFont(undefined, "normal");
+  const subtitle = settings.institute_name ? settings.institute_name : "";
+  if (subtitle.length > 15) {
+    pdf.text(subtitle, pageWidth / 2, yPos, { align: "center" });
+    yPos += 8;
+  }
+  
+  return yPos + 4;
 };
 
 export const generateAnswerSheetPDF = async (testId: string) => {
@@ -118,7 +131,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       }
 
       // Question number and marks
-      pdf.setFontSize(11);
+      pdf.setFontSize(12);
       pdf.setFont(undefined, "bold");
       pdf.text(
         `Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`,
@@ -129,13 +142,14 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
       // Question text
       pdf.setFont(undefined, "normal");
-      pdf.setFontSize(10);
+      pdf.setFontSize(11);
       const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
       pdf.text(questionLines, 25, yPos);
-      yPos += questionLines.length * 5 + 5;
+      yPos += questionLines.length * 5.5 + 5;
 
-      // Options for MCQ
+      // Options for MCQ with correct answer highlighted
       if (question.question_type === "mcq" && question.options) {
+        pdf.setFontSize(11);
         question.options.forEach((option: any, optIndex: number) => {
           const isCorrect = option.is_correct;
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
@@ -155,7 +169,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
             pdf.text(" ✓", pageWidth - 30, yPos);
           }
           
-          yPos += optionLines.length * 5 + 3;
+          yPos += optionLines.length * 5.5 + 3;
         });
         pdf.setTextColor(0, 0, 0);
         pdf.setFont(undefined, "normal");
@@ -193,8 +207,6 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     const pageCount = pdf.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
       pdf.setPage(i);
-      pdf.setFontSize(10);
-      pdf.setFont(undefined, "normal");
 
       // Contact info
       const footerText = [];
@@ -202,12 +214,15 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       if (settings.phone_number) footerText.push(`Phone: ${settings.phone_number}`);
 
       if (footerText.length > 0) {
+        pdf.setFontSize(12);
+        pdf.setFont(undefined, "normal");
         pdf.text(footerText.join(" | "), pageWidth / 2, pageHeight - 10, {
           align: "center",
         });
       }
 
       // Page number
+      pdf.setFontSize(10);
       pdf.text(`Page ${i} of ${pageCount}`, pageWidth - 20, pageHeight - 10, {
         align: "right",
       });

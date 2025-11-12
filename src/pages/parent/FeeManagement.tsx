@@ -490,55 +490,6 @@ export default function FeeManagement() {
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast.error("Please log in to send reminders");
-        return;
-      }
-
-      const { data: parentData } = await supabase
-        .from("parents")
-        .select("email, students!inner(full_name)")
-        .eq("user_id", user.id)
-        .eq("student_id", selectedChildId)
-        .single();
-
-      if (!parentData) {
-        toast.error("Parent information not found");
-        return;
-      }
-
-      const dueDate = new Date(fee.assigned_date);
-      dueDate.setDate(dueDate.getDate() + 30);
-
-      const { error } = await supabase.functions.invoke("send-fee-notifications", {
-        body: {
-          studentFeeId: fee.id,
-          parentEmail: parentData.email,
-          studentName: parentData.students.full_name,
-          feeName: fee.fee_structures.name,
-          amount: fee.final_amount,
-          dueDate: dueDate.toISOString(),
-          eventType: "reminder",
-        },
-      });
-
-      if (error) throw error;
-
-      toast.success("Reminder sent successfully!");
-      fetchFeeData();
-    } catch (error: any) {
-      console.error("Error sending reminder:", error);
-      toast.error("Failed to send reminder");
-    } finally {
-      setSendingReminder(null);
-    }
-  };
-
-  const handleSendReminder = async (fee: any) => {
-    try {
-      setSendingReminder(fee.id);
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
         toast({ title: "Error", description: "Please log in to send reminders", variant: "destructive" });
         return;
       }
@@ -855,34 +806,44 @@ export default function FeeManagement() {
                           )}
                           <div className="flex gap-2 flex-wrap">
                             <Button
-                            className="ml-4" 
-                            size="sm"
-                            onClick={() => handlePayment(fee)}
-                            disabled={processingPayment || !razorpayLoaded}
-                          >
-                            <CreditCard className="h-4 w-4 mr-2" />
-                            {processingPayment ? "Processing..." : "Pay Now"}
-                          </Button>
-                          {recurringPayments.find(rp => rp.student_fee_id === fee.id) ? (
-                            <Button
-                              variant="outline"
                               size="sm"
-                              onClick={() => {
-                                const recurring = recurringPayments.find(rp => rp.student_fee_id === fee.id);
-                                if (recurring) handleCancelRecurring(recurring.id);
-                              }}
+                              onClick={() => handlePayment(fee)}
+                              disabled={processingPayment || !razorpayLoaded}
                             >
-                              Cancel Auto-Pay
+                              <CreditCard className="h-4 w-4 mr-2" />
+                              {processingPayment ? "Processing..." : "Pay Now"}
                             </Button>
-                          ) : (
+                            {recurringPayments.find(rp => rp.student_fee_id === fee.id) ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const recurring = recurringPayments.find(rp => rp.student_fee_id === fee.id);
+                                  if (recurring) handleCancelRecurring(recurring.id);
+                                }}
+                              >
+                                Cancel Auto-Pay
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleSetupRecurring(fee)}
+                              >
+                                <Calendar className="h-4 w-4 mr-2" />
+                                Set Up Auto-Pay
+                              </Button>
+                            )}
                             <Button
-                              variant="outline"
                               size="sm"
-                              onClick={() => handleSetupRecurring(fee)}
+                              variant="ghost"
+                              onClick={() => handleSendReminder(fee)}
+                              disabled={sendingReminder === fee.id}
                             >
-                              Set Up Auto-Pay
+                              <Bell className="h-4 w-4 mr-2" />
+                              {sendingReminder === fee.id ? "Sending..." : "Send Reminder"}
                             </Button>
-                          )}
+                          </div>
                         </div>
                       )}
                     </div>

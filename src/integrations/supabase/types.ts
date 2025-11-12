@@ -985,6 +985,7 @@ export type Database = {
           content: string
           conversation_id: string
           created_at: string
+          edited_at: string | null
           id: string
           priority: Database["public"]["Enums"]["message_priority"] | null
           sender_id: string
@@ -994,6 +995,7 @@ export type Database = {
           content: string
           conversation_id: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["message_priority"] | null
           sender_id: string
@@ -1003,6 +1005,7 @@ export type Database = {
           content?: string
           conversation_id?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["message_priority"] | null
           sender_id?: string
@@ -2413,6 +2416,10 @@ export type Database = {
       }
       teacher_has_students_in_class: {
         Args: { student_id_param: string; user_id_param: string }
+        Returns: boolean
+      }
+      user_is_conversation_participant: {
+        Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
       }
     }

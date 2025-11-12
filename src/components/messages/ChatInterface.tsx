@@ -7,9 +7,16 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Send, Paperclip, Download, AlertCircle } from "lucide-react";
+import { Send, Paperclip, Download, AlertCircle, Check, CheckCheck, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { MoreVertical } from "lucide-react";
 
 interface ChatInterfaceProps {
   conversationId: string;
@@ -22,6 +29,8 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState("");
 
   useEffect(() => {
     const getUserId = async () => {
@@ -65,6 +74,45 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
     enabled: !!conversationId,
   });
 
+  // Fetch read receipts for messages
+  const { data: readReceipts } = useQuery({
+    queryKey: ["readReceipts", conversationId],
+    queryFn: async () => {
+      if (!messages || messages.length === 0) return [];
+      
+      const messageIds = messages.map(m => m.id);
+      const { data, error } = await supabase
+        .from("message_read_receipts")
+        .select(`
+          *,
+          profiles!message_read_receipts_user_id_fkey(full_name)
+        `)
+        .in("message_id", messageIds);
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!conversationId && !!messages && messages.length > 0,
+  });
+
+  // Fetch conversation participants for delivery status
+  const { data: participants } = useQuery({
+    queryKey: ["participants", conversationId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("conversation_participants")
+        .select(`
+          user_id,
+          profiles!conversation_participants_user_id_fkey(full_name)
+        `)
+        .eq("conversation_id", conversationId);
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!conversationId,
+  });
+
   // Real-time subscription
   useEffect(() => {
     if (!conversationId) return;
@@ -74,7 +122,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "messages",
           filter: `conversation_id=eq.${conversationId}`,
@@ -83,12 +131,23 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
           refetch();
         }
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "message_read_receipts",
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["readReceipts"] });
+        }
+      )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [conversationId, refetch]);
+  }, [conversationId, refetch, queryClient]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -182,6 +241,61 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
     },
   });
 
+  const editMutation = useMutation({
+    mutationFn: async ({ messageId, content }: { messageId: string; content: string }) => {
+      const { error } = await supabase
+        .from("messages")
+        .update({ 
+          content: content.trim(),
+          edited_at: new Date().toISOString()
+        })
+        .eq("id", messageId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setEditingMessageId(null);
+      setEditingContent("");
+      queryClient.invalidateQueries({ queryKey: ["messages"] });
+      toast({
+        title: "Success",
+        description: "Message updated",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (messageId: string) => {
+      const { error } = await supabase
+        .from("messages")
+        .delete()
+        .eq("id", messageId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["messages"] });
+      toast({
+        title: "Success",
+        description: "Message deleted",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const downloadFile = async (filePath: string, fileName: string) => {
     try {
       const { data, error } = await supabase.storage
@@ -207,6 +321,29 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
     }
   };
 
+  const canEditOrDelete = (messageCreatedAt: string) => {
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    return new Date(messageCreatedAt) > fifteenMinutesAgo;
+  };
+
+  const getMessageStatus = (msg: any) => {
+    if (!readReceipts || !participants) return null;
+    
+    const messageReceipts = readReceipts.filter((r: any) => r.message_id === msg.id);
+    const otherParticipants = participants.filter((p: any) => p.user_id !== msg.sender_id);
+    
+    if (messageReceipts.length === 0) {
+      return { status: "delivered", count: 0 };
+    }
+    
+    const readCount = messageReceipts.length;
+    if (readCount >= otherParticipants.length) {
+      return { status: "read", count: readCount, readers: messageReceipts };
+    }
+    
+    return { status: "read", count: readCount, readers: messageReceipts };
+  };
+
   return (
     <Card className="flex flex-col h-full">
       <CardHeader>
@@ -217,17 +354,21 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
           <div className="space-y-4">
             {messages?.map((msg: any) => {
               const isOwn = msg.sender_id === currentUserId;
+              const messageStatus = isOwn ? getMessageStatus(msg) : null;
+              const canEdit = isOwn && canEditOrDelete(msg.created_at);
+              const isEditing = editingMessageId === msg.id;
+              
               return (
                 <div
                   key={msg.id}
                   className={cn(
-                    "flex",
+                    "flex group",
                     isOwn ? "justify-end" : "justify-start"
                   )}
                 >
                   <div
                     className={cn(
-                      "max-w-[70%] rounded-lg p-3 space-y-2",
+                      "max-w-[70%] rounded-lg p-3 space-y-2 relative",
                       isOwn
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted"
@@ -248,7 +389,44 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                         {msg.priority}
                       </Badge>
                     )}
-                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                    
+                    {isEditing ? (
+                      <div className="space-y-2">
+                        <Input
+                          value={editingContent}
+                          onChange={(e) => setEditingContent(e.target.value)}
+                          className="text-sm"
+                          autoFocus
+                        />
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => editMutation.mutate({ messageId: msg.id, content: editingContent })}
+                            disabled={!editingContent.trim()}
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditingMessageId(null);
+                              setEditingContent("");
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                        {msg.edited_at && (
+                          <span className="text-xs opacity-60 italic">(edited)</span>
+                        )}
+                      </>
+                    )}
+                    
                     {msg.message_attachments && msg.message_attachments.length > 0 && (
                       <div className="space-y-1">
                         {msg.message_attachments.map((file: any) => (
@@ -265,9 +443,60 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                         ))}
                       </div>
                     )}
-                    <div className="text-xs opacity-70">
-                      {format(new Date(msg.created_at), "p")}
+                    
+                    <div className="flex items-center gap-2 text-xs opacity-70">
+                      <span>{format(new Date(msg.created_at), "p")}</span>
+                      {isOwn && messageStatus && (
+                        <div className="flex items-center gap-1">
+                          {messageStatus.status === "delivered" ? (
+                            <Check className="h-3 w-3" />
+                          ) : (
+                            <CheckCheck className="h-3 w-3" />
+                          )}
+                          {messageStatus.count > 0 && (
+                            <span className="text-xs">({messageStatus.count})</span>
+                          )}
+                        </div>
+                      )}
                     </div>
+
+                    {canEdit && !isEditing && (
+                      <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              className="h-6 w-6 rounded-full"
+                            >
+                              <MoreVertical className="h-3 w-3" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setEditingMessageId(msg.id);
+                                setEditingContent(msg.content);
+                              }}
+                            >
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                if (confirm("Are you sure you want to delete this message?")) {
+                                  deleteMutation.mutate(msg.id);
+                                }
+                              }}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

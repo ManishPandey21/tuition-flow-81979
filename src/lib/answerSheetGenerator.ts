@@ -1,6 +1,41 @@
 import jsPDF from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
 
+interface InstituteSettings {
+  institute_name: string;
+  logo_url?: string;
+  contact_person?: string;
+  phone_number?: string;
+  watermark_text?: string;
+}
+
+// Helper function to add watermark
+const addWatermark = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number, pageHeight: number) => {
+  if (settings.watermark_text) {
+    pdf.setFontSize(60);
+    pdf.setTextColor(200, 200, 200);
+    pdf.setFont(undefined, "bold");
+    pdf.text(
+      settings.watermark_text,
+      pageWidth / 2,
+      pageHeight / 2,
+      { align: "center", angle: 45 }
+    );
+    pdf.setTextColor(0, 0, 0);
+  }
+};
+
+// Helper function to add header
+const addHeader = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number) => {
+  let yPos = 20;
+  pdf.setFontSize(18);
+  pdf.setFont(undefined, "bold");
+  pdf.text(settings.institute_name || "Institute", pageWidth / 2, yPos, {
+    align: "center",
+  });
+  return yPos + 10;
+};
+
 export const generateAnswerSheetPDF = async (testId: string) => {
   try {
     // Fetch test data
@@ -36,32 +71,12 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     const pdf = new jsPDF();
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    let yPos = 20;
-
-    // Add watermark
-    if (settings.watermark_text) {
-      pdf.setFontSize(60);
-      pdf.setTextColor(200, 200, 200);
-      pdf.setFont(undefined, "bold");
-      const watermarkWidth = pdf.getTextWidth(settings.watermark_text);
-      pdf.text(
-        settings.watermark_text,
-        (pageWidth - watermarkWidth) / 2,
-        pageHeight / 2,
-        { angle: 45 }
-      );
-    }
-
-    // Reset text color
-    pdf.setTextColor(0, 0, 0);
-
-    // Header with logo and institute name
-    pdf.setFontSize(18);
-    pdf.setFont(undefined, "bold");
-    pdf.text(settings.institute_name || "Institute", pageWidth / 2, yPos, {
-      align: "center",
-    });
-    yPos += 10;
+    
+    // Add watermark to first page
+    addWatermark(pdf, settings, pageWidth, pageHeight);
+    
+    // Add header to first page
+    let yPos = addHeader(pdf, settings, pageWidth);
 
     // Test title with ANSWER SHEET label
     pdf.setFontSize(16);
@@ -94,22 +109,12 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       // Check if we need a new page
       if (yPos > pageHeight - 80) {
         pdf.addPage();
-        yPos = 20;
-
+        
         // Add watermark to new page
-        if (settings.watermark_text) {
-          pdf.setFontSize(60);
-          pdf.setTextColor(200, 200, 200);
-          pdf.setFont(undefined, "bold");
-          const watermarkWidth = pdf.getTextWidth(settings.watermark_text);
-          pdf.text(
-            settings.watermark_text,
-            (pageWidth - watermarkWidth) / 2,
-            pageHeight / 2,
-            { angle: 45 }
-          );
-          pdf.setTextColor(0, 0, 0);
-        }
+        addWatermark(pdf, settings, pageWidth, pageHeight);
+        
+        // Add header to new page
+        yPos = addHeader(pdf, settings, pageWidth);
       }
 
       // Question number and marks
@@ -188,8 +193,8 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     const pageCount = pdf.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
       pdf.setPage(i);
-      pdf.setFontSize(8);
-      pdf.setFont(undefined, "italic");
+      pdf.setFontSize(10);
+      pdf.setFont(undefined, "normal");
 
       // Contact info
       const footerText = [];

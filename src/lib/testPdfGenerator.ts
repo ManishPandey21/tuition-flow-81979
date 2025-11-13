@@ -19,6 +19,7 @@ interface Question {
   question_type: string;
   marks: number;
   options?: any;
+  image_url?: string;
 }
 
 interface InstituteSettings {
@@ -67,6 +68,51 @@ const addHeader = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number) =
   }
   
   return yPos + 4;
+};
+
+// Helper function to load and add image to PDF
+const addImageToPDF = async (pdf: jsPDF, imageUrl: string, xPos: number, yPos: number, maxWidth: number): Promise<number> => {
+  try {
+    const response = await fetch(imageUrl);
+    const blob = await response.blob();
+    
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Calculate dimensions to fit within maxWidth while maintaining aspect ratio
+          let imgWidth = img.width;
+          let imgHeight = img.height;
+          const aspectRatio = imgWidth / imgHeight;
+          
+          if (imgWidth > maxWidth) {
+            imgWidth = maxWidth;
+            imgHeight = imgWidth / aspectRatio;
+          }
+          
+          // Convert pixels to PDF units (approximately)
+          const pdfWidth = imgWidth * 0.26;
+          const pdfHeight = imgHeight * 0.26;
+          
+          // Limit max height to prevent overflow
+          const maxPdfHeight = 60;
+          const finalWidth = pdfHeight > maxPdfHeight ? (maxPdfHeight * aspectRatio) : pdfWidth;
+          const finalHeight = pdfHeight > maxPdfHeight ? maxPdfHeight : pdfHeight;
+          
+          pdf.addImage(reader.result as string, 'JPEG', xPos, yPos, finalWidth, finalHeight);
+          resolve(finalHeight + 5); // Return height used plus margin
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+        img.src = reader.result as string;
+      };
+      reader.onerror = () => reject(new Error('Failed to read image'));
+      reader.readAsDataURL(blob);
+    });
+  } catch (error) {
+    console.error('Error loading image:', error);
+    return 0;
+  }
 };
 
 export const generateTestPDF = async (testId: string) => {
@@ -147,10 +193,11 @@ export const generateTestPDF = async (testId: string) => {
     pdf.text("• Manage your time wisely", 22, yPos);
     yPos += 10;
 
-    // Questions
-    testQuestions?.forEach((tq: any, index: number) => {
+    // Questions - process sequentially to handle async image loading
+    for (let index = 0; index < (testQuestions?.length || 0); index++) {
+      const tq = testQuestions[index];
       const question = tq.questions;
-      if (!question) return;
+      if (!question) continue;
 
       // Check if we need a new page
       if (yPos > pageHeight - 60) {
@@ -180,8 +227,21 @@ export const generateTestPDF = async (testId: string) => {
       pdf.text(questionLines, 25, yPos);
       yPos += questionLines.length * 5.5 + 5;
 
+      // Add image if present
+      if (question.image_url) {
+        // Check if we need a new page for the image
+        if (yPos > pageHeight - 70) {
+          pdf.addPage();
+          addWatermark(pdf, settings, pageWidth, pageHeight);
+          yPos = addHeader(pdf, settings, pageWidth);
+        }
+        
+        const imageHeight = await addImageToPDF(pdf, question.image_url, 25, yPos, pageWidth - 50);
+        yPos += imageHeight;
+      }
+
       // Options for MCQ
-      if (question.question_type === "mcq" && question.options) {
+      if (question.question_type === "mcq" && question.options && Array.isArray(question.options)) {
         pdf.setFontSize(11);
         question.options.forEach((option: any, optIndex: number) => {
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
@@ -193,7 +253,7 @@ export const generateTestPDF = async (testId: string) => {
 
       // Answer space
       yPos += 15;
-    });
+    }
 
     // Footer on all pages
     const pageCount = pdf.getNumberOfPages();

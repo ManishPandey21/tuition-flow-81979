@@ -35,6 +35,23 @@ const QuestionBank = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const { data: topics } = useQuery({
+    queryKey: ["question-topics"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("questions")
+        .select("topic")
+        .not("topic", "is", null)
+        .order("topic");
+      
+      if (error) throw error;
+      
+      // Get unique topics
+      const uniqueTopics = [...new Set(data.map(q => q.topic))];
+      return uniqueTopics;
+    },
+  });
+
   const { data: questions, isLoading } = useQuery({
     queryKey: ["questions", selectedSubject, selectedTopic, selectedType, selectedBoard, selectedGrade, searchTerm],
     queryFn: async () => {
@@ -139,6 +156,9 @@ const QuestionBank = () => {
             correct_answer: q.correct_answer,
             explanation: q.explanation,
             difficulty_level: q.difficulty_level,
+            board: q.board,
+            grade: q.grade,
+            image_url: q.image_url,
           })));
 
         if (error) throw error;
@@ -208,6 +228,20 @@ const QuestionBank = () => {
               <SelectItem value="Science">Science</SelectItem>
               <SelectItem value="English">English</SelectItem>
               <SelectItem value="Social Studies">Social Studies</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedTopic} onValueChange={setSelectedTopic}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue placeholder="Topic" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Topics</SelectItem>
+              {topics?.map((topic) => (
+                <SelectItem key={topic} value={topic}>
+                  {topic}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 

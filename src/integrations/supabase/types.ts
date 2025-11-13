@@ -1371,6 +1371,7 @@ export type Database = {
           explanation: string | null
           grade: string | null
           id: string
+          image_url: string | null
           marks: number
           options: Json | null
           question_text: string
@@ -1388,6 +1389,7 @@ export type Database = {
           explanation?: string | null
           grade?: string | null
           id?: string
+          image_url?: string | null
           marks?: number
           options?: Json | null
           question_text: string
@@ -1405,6 +1407,7 @@ export type Database = {
           explanation?: string | null
           grade?: string | null
           id?: string
+          image_url?: string | null
           marks?: number
           options?: Json | null
           question_text?: string

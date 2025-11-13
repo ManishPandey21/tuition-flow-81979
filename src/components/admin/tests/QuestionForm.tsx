@@ -24,7 +24,8 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, X } from "lucide-react";
+import { Plus, X, Upload, Image as ImageIcon } from "lucide-react";
+import { Label } from "@/components/ui/label";
 
 const formSchema = z.object({
   question_text: z.string().min(5, "Question must be at least 5 characters"),
@@ -37,6 +38,7 @@ const formSchema = z.object({
   difficulty_level: z.enum(["easy", "medium", "hard"]),
   explanation: z.string().optional(),
   correct_answer: z.string().optional(),
+  image_url: z.string().optional(),
 });
 
 interface QuestionFormProps {
@@ -48,6 +50,9 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
   const [options, setOptions] = useState<{ text: string; is_correct: boolean }[]>(
     question?.options || [{ text: "", is_correct: false }]
   );
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(question?.image_url || null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!question;
@@ -65,15 +70,71 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
       difficulty_level: "medium",
       explanation: "",
       correct_answer: "",
+      image_url: "",
     },
   });
 
   const questionType = form.watch("question_type");
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "Error",
+          description: "Image size should be less than 5MB",
+          variant: "destructive",
+        });
+        return;
+      }
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImageFile(null);
+    setImagePreview(null);
+    form.setValue("image_url", "");
+  };
+
+  const uploadImage = async (file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Math.random()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('question-images')
+      .upload(filePath, file);
+
+    if (uploadError) throw uploadError;
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('question-images')
+      .getPublicUrl(filePath);
+
+    return publicUrl;
+  };
+
   const saveMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
+      let imageUrl = values.image_url;
+
+      // Upload new image if selected
+      if (imageFile) {
+        setIsUploadingImage(true);
+        try {
+          imageUrl = await uploadImage(imageFile);
+        } catch (error) {
+          setIsUploadingImage(false);
+          throw error;
+        }
+        setIsUploadingImage(false);
+      }
+
       const questionData = {
         ...values,
+        image_url: imageUrl || null,
         options: questionType === "mcq" ? (options as any) : null,
       };
 
@@ -166,6 +227,46 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
             </FormItem>
           )}
         />
+
+        <div className="space-y-2">
+          <Label>Question Image (Optional)</Label>
+          <div className="border-2 border-dashed rounded-lg p-4 border-muted">
+            {imagePreview ? (
+              <div className="relative">
+                <img 
+                  src={imagePreview} 
+                  alt="Question preview" 
+                  className="max-h-48 mx-auto rounded-lg"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="absolute top-2 right-2"
+                  onClick={handleRemoveImage}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center gap-2 cursor-pointer">
+                <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  Click to upload or drag and drop
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  PNG, JPG, GIF, SVG (max 5MB)
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageSelect}
+                />
+              </label>
+            )}
+          </div>
+        </div>
 
         <div className="grid grid-cols-2 gap-4">
           <FormField
@@ -398,10 +499,12 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
-          {saveMutation.isPending 
-            ? (isEditing ? "Updating..." : "Creating...") 
-            : (isEditing ? "Update Question" : "Create Question")
+        <Button type="submit" className="w-full" disabled={saveMutation.isPending || isUploadingImage}>
+          {isUploadingImage 
+            ? "Uploading image..." 
+            : saveMutation.isPending 
+              ? (isEditing ? "Updating..." : "Creating...") 
+              : (isEditing ? "Update Question" : "Create Question")
           }
         </Button>
       </form>

@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Trash2, Edit } from "lucide-react";
+import { Trash2, Edit, Image as ImageIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface Question {
@@ -16,6 +16,7 @@ interface Question {
   correct_answer?: string;
   board?: string;
   grade?: string;
+  image_url?: string;
 }
 
 interface QuestionListProps {
@@ -88,6 +89,13 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
             <div className="flex justify-between items-start">
               <div className="flex-1">
                 <p className="font-medium mb-2">{question.question_text}</p>
+                {question.image_url && (
+                  <img 
+                    src={question.image_url} 
+                    alt="Question diagram" 
+                    className="max-h-48 my-2 rounded-lg border border-border"
+                  />
+                )}
                 <div className="flex gap-2 flex-wrap">
                   {question.board && (
                     <Badge variant="secondary">{question.board}</Badge>
@@ -104,6 +112,12 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
                     {question.difficulty_level}
                   </Badge>
                   <Badge variant="outline">{question.marks} marks</Badge>
+                  {question.image_url && (
+                    <Badge variant="outline" className="gap-1">
+                      <ImageIcon className="h-3 w-3" />
+                      Has Image
+                    </Badge>
+                  )}
                 </div>
               </div>
               <div className="flex gap-2">

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CreditCard, Loader2 } from "lucide-react";
+import { CreditCard, Loader2, User, Mail, Phone } from "lucide-react";
 
 interface Student {
   id: string;
@@ -242,6 +242,33 @@ export const OnlinePaymentGateway = () => {
               </SelectContent>
             </Select>
           </div>
+
+          {selectedStudent && (
+            <Card className="bg-muted/50 border-primary/20">
+              <CardContent className="pt-4">
+                <div className="flex items-start gap-3">
+                  <User className="h-5 w-5 text-primary mt-0.5" />
+                  <div className="space-y-1 flex-1">
+                    <p className="font-semibold text-foreground">{selectedStudent.full_name}</p>
+                    <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                      {selectedStudent.email && (
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>{selectedStudent.email}</span>
+                        </div>
+                      )}
+                      {selectedStudent.phone && (
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>{selectedStudent.phone}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {selectedStudent && studentFees.length > 0 && (
             <div className="space-y-2">

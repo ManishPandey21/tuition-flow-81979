@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Link as LinkIcon, Copy, Loader2 } from "lucide-react";
+import { Link as LinkIcon, Copy, Loader2, User, DollarSign } from "lucide-react";
 import { format } from "date-fns";
 
 interface Student {
@@ -249,9 +249,33 @@ export const PaymentLinkGenerator = () => {
                         {fee.fee_structures.name} - ₹{fee.final_amount}
                       </SelectItem>
                     ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                </SelectContent>
+              </Select>
+            </div>
+            )}
+
+            {selectedStudent && selectedFee && (
+              <Card className="bg-muted/50 border-primary/20">
+                <CardContent className="pt-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <User className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Student</p>
+                        <p className="font-semibold">{selectedStudent.full_name}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <DollarSign className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Fee</p>
+                        <p className="font-semibold">{selectedFee.fee_structures?.name || "Unknown"}</p>
+                        <p className="text-sm text-muted-foreground">₹{selectedFee.final_amount.toFixed(2)}</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             )}
 
             <div className="space-y-2">

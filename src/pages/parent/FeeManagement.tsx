@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Download, CreditCard, Calendar, Bell } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +40,10 @@ export default function FeeManagement() {
   const [exportingHistory, setExportingHistory] = useState<"csv" | "pdf" | null>(null);
   const [sendingReminder, setSendingReminder] = useState<string | null>(null);
   const [notificationLogs, setNotificationLogs] = useState<Record<string, any>>({});
+  const [expandedFeeId, setExpandedFeeId] = useState<string | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState<string>("");
+  const [paymentEmail, setPaymentEmail] = useState<string>("");
+  const [paymentContact, setPaymentContact] = useState<string>("");
 
   useEffect(() => {
     checkAuth();
@@ -798,52 +804,150 @@ export default function FeeManagement() {
                         </Badge>
                       </div>
                       {fee.status !== "paid" && (
-                        <div className="flex flex-col gap-2 ml-4">
+                        <div className="flex flex-col gap-2 ml-4 w-full">
                           {notificationLogs[fee.id] && (
                             <p className="text-xs text-muted-foreground">
                               Last reminder: {format(new Date(notificationLogs[fee.id].sent_at), "PPp")}
                             </p>
                           )}
-                          <div className="flex gap-2 flex-wrap">
-                            <Button
-                              size="sm"
-                              onClick={() => handlePayment(fee)}
-                              disabled={processingPayment || !razorpayLoaded}
-                            >
-                              <CreditCard className="h-4 w-4 mr-2" />
-                              {processingPayment ? "Processing..." : "Pay Now"}
-                            </Button>
-                            {recurringPayments.find(rp => rp.student_fee_id === fee.id) ? (
+                          
+                          {expandedFeeId === fee.id ? (
+                            <Card className="bg-muted/30 border-primary/30 w-full">
+                              <CardContent className="pt-4 space-y-4">
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <h4 className="font-semibold text-foreground">Payment for: {fee.fee_structure_items?.fee_name || "Fee"}</h4>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm" 
+                                      onClick={() => setExpandedFeeId(null)}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                  
+                                  <div className="grid gap-2 p-3 bg-background rounded-lg">
+                                    <div className="flex justify-between text-sm">
+                                      <span className="text-muted-foreground">Fee Amount:</span>
+                                      <span className="font-medium">₹{fee.total_amount}</span>
+                                    </div>
+                                    {fee.discount_amount > 0 && (
+                                      <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Discount:</span>
+                                        <span className="font-medium text-green-600">-₹{fee.discount_amount}</span>
+                                      </div>
+                                    )}
+                                    <div className="h-px bg-border my-1" />
+                                    <div className="flex justify-between">
+                                      <span className="font-semibold">Final Amount:</span>
+                                      <span className="font-bold text-primary text-lg">₹{fee.total_amount - (fee.discount_amount || 0)}</span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                  <div className="space-y-2">
+                                    <Label htmlFor={`amount-${fee.id}`}>Amount to Pay (₹)</Label>
+                                    <Input
+                                      id={`amount-${fee.id}`}
+                                      type="number"
+                                      value={paymentAmount}
+                                      onChange={(e) => setPaymentAmount(e.target.value)}
+                                      placeholder="Enter amount"
+                                    />
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    <Label htmlFor={`email-${fee.id}`} className="flex items-center gap-2">
+                                      <Download className="h-3.5 w-3.5" />
+                                      Email
+                                    </Label>
+                                    <Input
+                                      id={`email-${fee.id}`}
+                                      type="email"
+                                      value={paymentEmail}
+                                      onChange={(e) => setPaymentEmail(e.target.value)}
+                                      placeholder="Enter email"
+                                    />
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    <Label htmlFor={`contact-${fee.id}`} className="flex items-center gap-2">
+                                      <Download className="h-3.5 w-3.5" />
+                                      Contact Number
+                                    </Label>
+                                    <Input
+                                      id={`contact-${fee.id}`}
+                                      type="tel"
+                                      value={paymentContact}
+                                      onChange={(e) => setPaymentContact(e.target.value)}
+                                      placeholder="Enter contact number"
+                                    />
+                                  </div>
+
+                                  <Button
+                                    className="w-full"
+                                    size="lg"
+                                    onClick={() => handlePayment(fee)}
+                                    disabled={processingPayment || !razorpayLoaded}
+                                  >
+                                    <CreditCard className="h-4 w-4 mr-2" />
+                                    {processingPayment ? "Processing..." : "Proceed to Secure Payment"}
+                                  </Button>
+                                  
+                                  <p className="text-xs text-center text-muted-foreground flex items-center justify-center gap-1">
+                                    🔒 Secure payment powered by Razorpay
+                                  </p>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ) : (
+                            <div className="flex gap-2 flex-wrap">
                               <Button
-                                variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  const recurring = recurringPayments.find(rp => rp.student_fee_id === fee.id);
-                                  if (recurring) handleCancelRecurring(recurring.id);
+                                  setExpandedFeeId(fee.id);
+                                  setPaymentAmount((fee.total_amount - (fee.discount_amount || 0)).toString());
+                                  setPaymentEmail(selectedChild?.students?.email || "");
+                                  setPaymentContact(selectedChild?.students?.phone || "");
                                 }}
+                                disabled={processingPayment || !razorpayLoaded}
                               >
-                                Cancel Auto-Pay
+                                <CreditCard className="h-4 w-4 mr-2" />
+                                Pay Now
                               </Button>
-                            ) : (
+                              {recurringPayments.find(rp => rp.student_fee_id === fee.id) ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const recurring = recurringPayments.find(rp => rp.student_fee_id === fee.id);
+                                    if (recurring) handleCancelRecurring(recurring.id);
+                                  }}
+                                >
+                                  Cancel Auto-Pay
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleSetupRecurring(fee)}
+                                >
+                                  <Calendar className="h-4 w-4 mr-2" />
+                                  Set Up Auto-Pay
+                                </Button>
+                              )}
                               <Button
-                                variant="outline"
                                 size="sm"
-                                onClick={() => handleSetupRecurring(fee)}
+                                variant="ghost"
+                                onClick={() => handleSendReminder(fee)}
+                                disabled={sendingReminder === fee.id}
                               >
-                                <Calendar className="h-4 w-4 mr-2" />
-                                Set Up Auto-Pay
+                                <Bell className="h-4 w-4 mr-2" />
+                                {sendingReminder === fee.id ? "Sending..." : "Send Reminder"}
                               </Button>
-                            )}
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleSendReminder(fee)}
-                              disabled={sendingReminder === fee.id}
-                            >
-                              <Bell className="h-4 w-4 mr-2" />
-                              {sendingReminder === fee.id ? "Sending..." : "Send Reminder"}
-                            </Button>
-                          </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

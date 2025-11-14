@@ -38,6 +38,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { OnlinePaymentWidget } from "@/components/parent/OnlinePaymentWidget";
 
 const ParentDashboard = () => {
   const navigate = useNavigate();
@@ -482,6 +483,22 @@ const ParentDashboard = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Online Payment Widget */}
+            {selectedChild && (
+              <OnlinePaymentWidget 
+                student={{
+                  id: selectedChild.id,
+                  full_name: selectedChild.full_name,
+                  email: selectedChild.email || "",
+                  phone: "", // Phone is not in the child data, will be auto-filled by widget
+                }}
+                onPaymentComplete={() => {
+                  // Refresh fee data
+                  window.location.reload();
+                }}
+              />
+            )}
 
             {/* Quick Actions */}
             <Card className="shadow-soft">

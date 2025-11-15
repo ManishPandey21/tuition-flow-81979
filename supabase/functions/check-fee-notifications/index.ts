@@ -143,7 +143,7 @@ serve(async (req) => {
               studentId: fee.student_id,
               studentFeeId: fee.id,
               amount: fee.final_amount,
-              description: `Payment for ${fee.fee_structures.name}`,
+              description: `Payment for ${(fee.fee_structures as any)?.name || 'School Fee'}`,
               expiresAt: linkExpiry.toISOString(),
             },
           }
@@ -154,15 +154,15 @@ serve(async (req) => {
         }
       }
 
-      const parent = fee.students.parents[0];
+      const parent = (fee.students as any)?.parents?.[0];
       
       notifications.push({
         student_fee_id: fee.id,
         student_id: fee.student_id,
-        student_name: fee.students.full_name,
-        parent_email: parent.email,
-        parent_phone: parent.phone,
-        fee_name: fee.fee_structures.name,
+        student_name: (fee.students as any)?.full_name || 'Student',
+        parent_email: parent?.email,
+        parent_phone: parent?.phone,
+        fee_name: (fee.fee_structures as any)?.name || 'School Fee',
         final_amount: fee.final_amount,
         assigned_date: fee.assigned_date,
         notification_type: isOverdue ? "overdue" : "due",

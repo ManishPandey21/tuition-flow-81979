@@ -132,6 +132,8 @@ serve(async (req) => {
 
       if (notificationError) {
         console.error('Failed to queue payment confirmation email', notificationError);
+      }
+      
       const resendApiKey = Deno.env.get('RESEND_API_KEY');
       const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'EduManage <no-reply@example.com>';
 
@@ -149,7 +151,7 @@ serve(async (req) => {
           console.error('Failed to load parent profile for receipt email:', parentError);
         } else if (parentProfile?.email) {
           const parentName = parentProfile.full_name ?? 'Parent';
-          const studentName = parentProfile.students?.full_name ?? 'your child';
+          const studentName = (parentProfile.students as any)?.full_name ?? 'your child';
           const paymentDate = new Date().toLocaleDateString('en-IN', {
             day: '2-digit',
             month: 'short',

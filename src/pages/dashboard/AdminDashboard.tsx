@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { toast } from "sonner";
+import * as XLSX from 'xlsx';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -298,6 +300,144 @@ const AdminDashboard = () => {
 
   const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
+  // Export handlers
+  const handleExportPayments = async () => {
+    try {
+      toast.loading("Preparing payment report...");
+      
+      const { data, error } = await supabase
+        .from('fee_payments')
+        .select(`
+          *,
+          students:student_id (full_name, student_id, email, phone, grade),
+          student_fees:student_fee_id (
+            fee_structures:fee_structure_id (name)
+          )
+        `)
+        .order('payment_date', { ascending: false });
+
+      if (error) throw error;
+
+      const exportData = data?.map(payment => ({
+        'Transaction ID': payment.transaction_id || 'N/A',
+        'Student ID': (payment.students as any)?.student_id || 'N/A',
+        'Student Name': (payment.students as any)?.full_name || 'N/A',
+        'Grade': (payment.students as any)?.grade || 'N/A',
+        'Fee Type': (payment.student_fees as any)?.fee_structures?.name || 'N/A',
+        'Amount': payment.amount,
+        'Late Fee': payment.late_fee || 0,
+        'Payment Method': payment.payment_method || 'N/A',
+        'Payment Date': new Date(payment.payment_date).toLocaleDateString(),
+        'Notes': payment.notes || ''
+      })) || [];
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Payment Reports");
+      XLSX.writeFile(wb, `Payment_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+      toast.dismiss();
+      toast.success("Payment report exported successfully!");
+    } catch (error) {
+      toast.dismiss();
+      toast.error("Failed to export payment report");
+      console.error('Export error:', error);
+    }
+  };
+
+  const handleExportAttendance = async () => {
+    try {
+      toast.loading("Preparing attendance data...");
+      
+      const { data, error } = await supabase
+        .from('attendance_records')
+        .select(`
+          *,
+          students:student_id (full_name, student_id, grade),
+          classes:class_id (name, grade)
+        `)
+        .order('attendance_date', { ascending: false });
+
+      if (error) throw error;
+
+      const exportData = data?.map(record => ({
+        'Date': new Date(record.attendance_date).toLocaleDateString(),
+        'Student ID': (record.students as any)?.student_id || 'N/A',
+        'Student Name': (record.students as any)?.full_name || 'N/A',
+        'Grade': (record.students as any)?.grade || 'N/A',
+        'Class': (record.classes as any)?.name || 'N/A',
+        'Status': record.status,
+        'Late Arrival': record.late_arrival_time || '',
+        'Early Departure': record.early_departure_time || '',
+        'Notes': record.notes || ''
+      })) || [];
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Attendance Data");
+      XLSX.writeFile(wb, `Attendance_Data_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+      toast.dismiss();
+      toast.success("Attendance data exported successfully!");
+    } catch (error) {
+      toast.dismiss();
+      toast.error("Failed to export attendance data");
+      console.error('Export error:', error);
+    }
+  };
+
+  const handleExportStudents = async () => {
+    try {
+      toast.loading("Preparing student records...");
+      
+      const { data, error } = await supabase
+        .from('students')
+        .select(`
+          *,
+          student_classes (
+            classes:class_id (name, grade, section)
+          )
+        `)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const exportData = data?.map(student => ({
+        'Student ID': student.student_id || 'N/A',
+        'Full Name': student.full_name,
+        'Email': student.email,
+        'Phone': student.phone || '',
+        'Grade': student.grade || '',
+        'Board': student.board || '',
+        'Date of Birth': student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString() : '',
+        'Address': student.address || '',
+        'Enrollment Status': student.enrollment_status || 'active',
+        'Enrolled Date': new Date(student.created_at).toLocaleDateString(),
+        'Current Class': (student.student_classes as any)?.[0]?.classes?.name || 'Not Assigned'
+      })) || [];
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Student Records");
+      XLSX.writeFile(wb, `Student_Records_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+      toast.dismiss();
+      toast.success("Student records exported successfully!");
+    } catch (error) {
+      toast.dismiss();
+      toast.error("Failed to export student records");
+      console.error('Export error:', error);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -539,15 +679,15 @@ const AdminDashboard = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/admin/fees")}>
+                <Button variant="outline" className="w-full justify-start" onClick={handleExportPayments}>
                   <Download className="w-4 h-4 mr-2" />
                   Export Payment Reports
                 </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/admin/attendance")}>
+                <Button variant="outline" className="w-full justify-start" onClick={handleExportAttendance}>
                   <Download className="w-4 h-4 mr-2" />
                   Export Attendance Data
                 </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/admin/students")}>
+                <Button variant="outline" className="w-full justify-start" onClick={handleExportStudents}>
                   <Download className="w-4 h-4 mr-2" />
                   Export Student Records
                 </Button>

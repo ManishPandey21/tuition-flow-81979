@@ -48,9 +48,26 @@ interface PaymentLink {
   };
 }
 
+interface Class {
+  id: string;
+  name: string;
+  grade: string;
+  section: string;
+}
+
+interface ParentInfo {
+  full_name: string;
+  email: string;
+  phone: string;
+  whatsapp_number?: string;
+}
+
 export const PaymentLinkGenerator = () => {
+  const [classes, setClasses] = useState<Class[]>([]);
+  const [selectedClass, setSelectedClass] = useState<string | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [parentInfo, setParentInfo] = useState<ParentInfo | null>(null);
   const [studentFees, setStudentFees] = useState<StudentFee[]>([]);
   const [selectedFee, setSelectedFee] = useState<StudentFee | null>(null);
   const [amount, setAmount] = useState("");
@@ -60,31 +77,94 @@ export const PaymentLinkGenerator = () => {
   const [links, setLinks] = useState<PaymentLink[]>([]);
 
   useEffect(() => {
-    fetchStudents();
+    fetchClasses();
     fetchPaymentLinks();
   }, []);
 
   useEffect(() => {
+    if (selectedClass === "all") {
+      fetchStudents();
+    } else if (selectedClass) {
+      fetchStudentsByClass(selectedClass);
+    } else {
+      setStudents([]);
+    }
+  }, [selectedClass]);
+
+  useEffect(() => {
     if (selectedStudent) {
       fetchStudentFees(selectedStudent.id);
+      fetchParentInfo(selectedStudent.id);
+    } else {
+      setParentInfo(null);
     }
   }, [selectedStudent]);
 
+  const fetchClasses = async () => {
+    const { data, error } = await supabase
+      .from("classes")
+      .select("id, name, grade, section")
+      .order("grade")
+      .order("name");
+
+    if (error) {
+      toast.error("Failed to load classes");
+      return;
+    }
+
+    if (data) {
+      setClasses(data);
+    }
+  };
+
   const fetchStudents = async () => {
-    // @ts-ignore - Bypassing Supabase type inference issue
-    const result = await supabase
+    const { data, error } = await supabase
       .from("students")
       .select("id, full_name")
-      .eq("status", "active")
       .order("full_name");
 
-    if (result.error) {
+    if (error) {
       toast.error("Failed to load students");
       return;
     }
 
-    if (result.data) {
-      setStudents(result.data);
+    if (data) {
+      setStudents(data);
+    }
+  };
+
+  const fetchStudentsByClass = async (classId: string) => {
+    const { data, error } = await supabase
+      .from("students")
+      .select(`
+        id,
+        full_name,
+        student_classes!inner(class_id)
+      `)
+      .eq("student_classes.class_id", classId)
+      .order("full_name");
+
+    if (error) {
+      toast.error("Failed to load students");
+      return;
+    }
+
+    if (data) {
+      setStudents(data);
+    }
+  };
+
+  const fetchParentInfo = async (studentId: string) => {
+    const { data, error } = await supabase
+      .from("parents")
+      .select("full_name, email, phone, whatsapp_number")
+      .eq("student_id", studentId)
+      .maybeSingle();
+
+    if (!error && data) {
+      setParentInfo(data);
+    } else {
+      setParentInfo(null);
     }
   };
 
@@ -206,26 +286,104 @@ export const PaymentLinkGenerator = () => {
 
           <div className="grid gap-4">
             <div className="space-y-2">
-              <Label htmlFor="student">Select Student *</Label>
+              <Label htmlFor="class-select">Select Class</Label>
               <Select
-                value={selectedStudent?.id}
+                value={selectedClass || ""}
                 onValueChange={(value) => {
-                  const student = students.find((s) => s.id === value);
-                  setSelectedStudent(student || null);
+                  setSelectedClass(value);
+                  setSelectedStudent(null);
+                  setParentInfo(null);
+                  setStudentFees([]);
+                  setSelectedFee(null);
+                  setAmount("");
                 }}
               >
-                <SelectTrigger id="student">
-                  <SelectValue placeholder="Choose a student" />
+                <SelectTrigger id="class-select">
+                  <SelectValue placeholder="Choose a class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {students.map((student) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.full_name}
+                  <SelectItem value="all">All Students</SelectItem>
+                  {classes.map((cls) => (
+                    <SelectItem key={cls.id} value={cls.id}>
+                      {cls.grade} - {cls.name} {cls.section && `(Section ${cls.section})`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+
+            {selectedClass && (
+              <div className="space-y-2">
+                <Label htmlFor="student">Select Student *</Label>
+                <Select
+                  value={selectedStudent?.id}
+                  onValueChange={(value) => {
+                    const student = students.find((s) => s.id === value);
+                    setSelectedStudent(student || null);
+                  }}
+                >
+                  <SelectTrigger id="student">
+                    <SelectValue placeholder="Choose a student" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {students.map((student) => (
+                      <SelectItem key={student.id} value={student.id}>
+                        {student.full_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {selectedStudent && (
+              <Card className="border-blue-200 bg-blue-50">
+                <CardContent className="pt-4">
+                  <div className="flex items-start gap-3">
+                    <User className="h-5 w-5 text-blue-600 mt-1" />
+                    <div className="flex-1 space-y-3">
+                      <div>
+                        <h3 className="font-semibold text-lg">
+                          {selectedStudent.full_name}
+                        </h3>
+                        {selectedClass && selectedClass !== "all" && (
+                          <p className="text-sm text-muted-foreground">
+                            Class: {classes.find(c => c.id === selectedClass)?.grade} - {classes.find(c => c.id === selectedClass)?.name}
+                          </p>
+                        )}
+                      </div>
+
+                      {parentInfo && (
+                        <div className="border-t pt-3 space-y-1">
+                          <p className="text-sm font-medium text-gray-700">
+                            Parent/Guardian Information
+                          </p>
+                          <p className="text-sm">
+                            <span className="font-medium">Name:</span> {parentInfo.full_name}
+                          </p>
+                          <p className="text-sm">
+                            <span className="font-medium">Email:</span> {parentInfo.email || "Not provided"}
+                          </p>
+                          {parentInfo.phone && (
+                            <p className="text-sm">
+                              <span className="font-medium">Phone:</span> {parentInfo.phone}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {!parentInfo && (
+                        <div className="border-t pt-3">
+                          <p className="text-sm text-muted-foreground">
+                            No parent information available
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {selectedStudent && studentFees.length > 0 && (
               <div className="space-y-2">

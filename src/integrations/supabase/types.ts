@@ -1363,6 +1363,7 @@ export type Database = {
       }
       questions: {
         Row: {
+          answer_image_url: string | null
           board: string | null
           correct_answer: string | null
           created_at: string | null
@@ -1381,6 +1382,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          answer_image_url?: string | null
           board?: string | null
           correct_answer?: string | null
           created_at?: string | null
@@ -1399,6 +1401,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          answer_image_url?: string | null
           board?: string | null
           correct_answer?: string | null
           created_at?: string | null

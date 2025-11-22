@@ -39,6 +39,7 @@ const formSchema = z.object({
   explanation: z.string().optional(),
   correct_answer: z.string().optional(),
   image_url: z.string().optional(),
+  answer_image_url: z.string().optional(),
 });
 
 interface QuestionFormProps {
@@ -52,6 +53,8 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
   );
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(question?.image_url || null);
+  const [answerImageFile, setAnswerImageFile] = useState<File | null>(null);
+  const [answerImagePreview, setAnswerImagePreview] = useState<string | null>(question?.answer_image_url || null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -71,6 +74,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
       explanation: "",
       correct_answer: "",
       image_url: "",
+      answer_image_url: "",
     },
   });
 
@@ -98,6 +102,28 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
     form.setValue("image_url", "");
   };
 
+  const handleAnswerImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "Error",
+          description: "Image size should be less than 5MB",
+          variant: "destructive",
+        });
+        return;
+      }
+      setAnswerImageFile(file);
+      setAnswerImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleRemoveAnswerImage = () => {
+    setAnswerImageFile(null);
+    setAnswerImagePreview(null);
+    form.setValue("answer_image_url", "");
+  };
+
   const uploadImage = async (file: File): Promise<string> => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${Math.random()}.${fileExt}`;
@@ -119,12 +145,18 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
   const saveMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
       let imageUrl = values.image_url;
+      let answerImageUrl = values.answer_image_url;
 
-      // Upload new image if selected
-      if (imageFile) {
+      // Upload new images if selected
+      if (imageFile || answerImageFile) {
         setIsUploadingImage(true);
         try {
-          imageUrl = await uploadImage(imageFile);
+          if (imageFile) {
+            imageUrl = await uploadImage(imageFile);
+          }
+          if (answerImageFile) {
+            answerImageUrl = await uploadImage(answerImageFile);
+          }
         } catch (error) {
           setIsUploadingImage(false);
           throw error;
@@ -135,6 +167,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
       const questionData = {
         ...values,
         image_url: imageUrl || null,
+        answer_image_url: answerImageUrl || null,
         options: questionType === "mcq" ? (options as any) : null,
       };
 
@@ -262,6 +295,46 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                   accept="image/*"
                   className="hidden"
                   onChange={handleImageSelect}
+                />
+              </label>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Answer Image (Optional)</Label>
+          <div className="border-2 border-dashed rounded-lg p-4 border-muted">
+            {answerImagePreview ? (
+              <div className="relative">
+                <img 
+                  src={answerImagePreview} 
+                  alt="Answer preview" 
+                  className="max-h-48 mx-auto rounded-lg"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="absolute top-2 right-2"
+                  onClick={handleRemoveAnswerImage}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center gap-2 cursor-pointer">
+                <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  Click to upload or drag and drop
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  PNG, JPG, GIF, SVG (max 5MB)
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAnswerImageSelect}
                 />
               </label>
             )}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,31 +23,74 @@ const AITestGeneration = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [generatedQuestions, setGeneratedQuestions] = useState<GeneratedQuestion[]>([]);
+  const [topics, setTopics] = useState<string[]>([]);
 
   const [formData, setFormData] = useState({
     subject: "",
-    topic: "",
+    topic: "all",
     grade: "",
     board: "",
     difficulty: "medium",
     numQuestions: "5",
+    totalMarks: "",
     questionTypes: ["mcq"] as string[],
   });
 
+  // Fetch topics based on grade and subject
+  useEffect(() => {
+    const fetchTopics = async () => {
+      try {
+        let query = supabase
+          .from("questions")
+          .select("topic")
+          .not("topic", "is", null);
+
+        if (formData.grade) {
+          query = query.eq("grade", formData.grade);
+        }
+        if (formData.subject) {
+          query = query.eq("subject", formData.subject);
+        }
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+
+        // Extract unique topics
+        const uniqueTopics = [...new Set(data?.map((q) => q.topic).filter(Boolean) as string[])];
+        setTopics(uniqueTopics.sort());
+      } catch (error) {
+        console.error("Error fetching topics:", error);
+      }
+    };
+
+    if (formData.subject) {
+      fetchTopics();
+    }
+  }, [formData.grade, formData.subject]);
+
   const handleQuestionTypeToggle = (type: string) => {
-    setFormData(prev => ({
-      ...prev,
-      questionTypes: prev.questionTypes.includes(type)
-        ? prev.questionTypes.filter(t => t !== type)
-        : [...prev.questionTypes, type]
-    }));
+    if (type === "all") {
+      const allTypes = ["mcq", "short_answer", "long_answer"];
+      setFormData(prev => ({
+        ...prev,
+        questionTypes: prev.questionTypes.length === 3 ? [] : allTypes
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        questionTypes: prev.questionTypes.includes(type)
+          ? prev.questionTypes.filter(t => t !== type)
+          : [...prev.questionTypes, type]
+      }));
+    }
   };
 
   const handleGenerate = async () => {
-    if (!formData.subject || !formData.topic || formData.questionTypes.length === 0) {
+    if (!formData.subject || formData.questionTypes.length === 0) {
       toast({
         title: "Missing Information",
-        description: "Please fill in subject, topic, and select at least one question type",
+        description: "Please fill in subject and select at least one question type",
         variant: "destructive",
       });
       return;
@@ -58,11 +101,12 @@ const AITestGeneration = () => {
       const { data, error } = await supabase.functions.invoke("generate-test-questions", {
         body: {
           subject: formData.subject,
-          topic: formData.topic,
+          topic: formData.topic === "all" ? "all topics" : formData.topic,
           grade: formData.grade,
           board: formData.board,
           difficulty: formData.difficulty,
           numQuestions: parseInt(formData.numQuestions),
+          totalMarks: formData.totalMarks ? parseInt(formData.totalMarks) : undefined,
           questionTypes: formData.questionTypes,
         },
       });
@@ -104,7 +148,9 @@ const AITestGeneration = () => {
         question_text: q.question_text,
         question_type: mapQuestionType(q.question_type),
         subject: formData.subject,
-        topic: formData.topic,
+        topic: formData.topic === "all" ? null : formData.topic,
+        grade: formData.grade || null,
+        board: formData.board || null,
         difficulty_level: q.difficulty_level,
         marks: q.marks,
         correct_answer: q.correct_answer || null,
@@ -159,16 +205,6 @@ const AITestGeneration = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="topic">Topic *</Label>
-              <Input
-                id="topic"
-                placeholder="e.g., Quadratic Equations"
-                value={formData.topic}
-                onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-              />
-            </div>
-
-            <div className="space-y-2">
               <Label htmlFor="grade">Grade/Class</Label>
               <Input
                 id="grade"
@@ -179,13 +215,40 @@ const AITestGeneration = () => {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="topic">Topic</Label>
+              <Select 
+                value={formData.topic} 
+                onValueChange={(value) => setFormData({ ...formData, topic: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select topic" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Topics</SelectItem>
+                  {topics.map((topic) => (
+                    <SelectItem key={topic} value={topic}>
+                      {topic}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="board">Board</Label>
-              <Input
-                id="board"
-                placeholder="e.g., CBSE, ICSE"
-                value={formData.board}
-                onChange={(e) => setFormData({ ...formData, board: e.target.value })}
-              />
+              <Select value={formData.board} onValueChange={(value) => setFormData({ ...formData, board: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select board" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Not Specified</SelectItem>
+                  <SelectItem value="CBSE">CBSE</SelectItem>
+                  <SelectItem value="ICSE">ICSE</SelectItem>
+                  <SelectItem value="State Board">State Board</SelectItem>
+                  <SelectItem value="IB">IB</SelectItem>
+                  <SelectItem value="IGCSE">IGCSE</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
@@ -213,11 +276,33 @@ const AITestGeneration = () => {
                 onChange={(e) => setFormData({ ...formData, numQuestions: e.target.value })}
               />
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="totalMarks">Total Marks</Label>
+              <Input
+                id="totalMarks"
+                type="number"
+                min="1"
+                placeholder="e.g., 100"
+                value={formData.totalMarks}
+                onChange={(e) => setFormData({ ...formData, totalMarks: e.target.value })}
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
             <Label>Question Types *</Label>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="all-types"
+                  checked={formData.questionTypes.length === 3}
+                  onCheckedChange={() => handleQuestionTypeToggle("all")}
+                />
+                <label htmlFor="all-types" className="text-sm cursor-pointer font-semibold">
+                  All Types
+                </label>
+              </div>
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="mcq"

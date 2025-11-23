@@ -41,6 +41,7 @@ import ParentPerformanceAnalytics from "./pages/parent/PerformanceAnalytics";
 import ParentHomeworkTracking from "./pages/parent/HomeworkTracking";
 import ParentSchoolCalendar from "./pages/parent/SchoolCalendar";
 import ParentReportCards from "./pages/parent/ReportCards";
+import StudentSignupPage from "./pages/student/StudentSignup";
 import ParentProfile from "./pages/profile/ParentProfile";
 
 const App = () => {
@@ -55,6 +56,7 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/student/signup" element={<StudentSignupPage />} />
           <Route path="/dashboard/student" element={<StudentDashboard />} />
           <Route path="/dashboard/teacher" element={<TeacherDashboard />} />
           <Route path="/dashboard/parent" element={<ParentDashboard />} />

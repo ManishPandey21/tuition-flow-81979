@@ -8,11 +8,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentRegistrationForm } from "@/components/admin/StudentRegistrationForm";
 import { TeacherRegistrationForm } from "@/components/admin/TeacherRegistrationForm";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
+import { PendingApprovalsPage } from "@/components/admin/pending/PendingApprovalsPage";
+import { useQuery } from "@tanstack/react-query";
 
 const UserManagement = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { data: pendingCount } = useQuery({
+    queryKey: ["pending-registration-count"],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("student_registrations")
+        .select("id", { count: "exact", head: true })
+        .eq("approval_status", "pending");
+      return count || 0;
+    },
+  });
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -59,15 +71,19 @@ const UserManagement = () => {
         </div>
 
         <Tabs defaultValue="students" className="w-full">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsList className="grid w-full max-w-xl grid-cols-3">
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="teachers">Teachers</TabsTrigger>
+            <TabsTrigger value="pending">Pending Approvals ({pendingCount ?? 0})</TabsTrigger>
           </TabsList>
           <TabsContent value="students" className="mt-6">
             <StudentRegistrationForm />
           </TabsContent>
           <TabsContent value="teachers" className="mt-6">
             <TeacherRegistrationForm />
+          </TabsContent>
+          <TabsContent value="pending" className="mt-6">
+            <PendingApprovalsPage adminId={user?.id} />
           </TabsContent>
         </Tabs>
       </div>

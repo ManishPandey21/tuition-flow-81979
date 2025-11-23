@@ -54,7 +54,7 @@ const Auth = () => {
     try {
       const validated = authSchema.parse({ email, password });
       
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: validated.email,
         password: validated.password,
       });
@@ -74,6 +74,29 @@ const Auth = () => {
           });
         }
       } else {
+        const approvalStatus = signInData.session?.user.user_metadata?.approval_status as string | undefined;
+        const rejectionReason = signInData.session?.user.user_metadata?.rejection_reason as string | undefined;
+
+        if (approvalStatus === "pending") {
+          await supabase.auth.signOut();
+          toast({
+            title: "Approval Required",
+            description: "Your account is pending admin approval.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (approvalStatus === "rejected") {
+          await supabase.auth.signOut();
+          toast({
+            title: "Registration Rejected",
+            description: `Your account registration was rejected. Reason: ${rejectionReason || "No reason provided"}`,
+            variant: "destructive",
+          });
+          return;
+        }
+
         toast({
           title: "Success",
           description: "Signed in successfully!",

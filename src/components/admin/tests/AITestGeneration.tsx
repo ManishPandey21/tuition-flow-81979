@@ -235,12 +235,12 @@ const AITestGeneration = () => {
 
             <div className="space-y-2">
               <Label htmlFor="board">Board</Label>
-              <Select value={formData.board} onValueChange={(value) => setFormData({ ...formData, board: value })}>
+              <Select value={formData.board || "not_specified"} onValueChange={(value) => setFormData({ ...formData, board: value === "not_specified" ? "" : value })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select board" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Not Specified</SelectItem>
+                  <SelectItem value="not_specified">Not Specified</SelectItem>
                   <SelectItem value="CBSE">CBSE</SelectItem>
                   <SelectItem value="ICSE">ICSE</SelectItem>
                   <SelectItem value="State Board">State Board</SelectItem>

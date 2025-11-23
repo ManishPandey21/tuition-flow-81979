@@ -23,6 +23,7 @@ import {
   MessageSquare,
   Bell,
   WifiOff,
+  BookMarked,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -138,6 +139,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: ClipboardCheck, label: "Attendance", path: `/admin/attendance` },
           { icon: Award, label: "Tests", path: `/admin/tests` },
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
+          { icon: BookMarked, label: "Curriculum", path: `/admin/curriculum` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },
           { icon: Bell, label: "Announcements", path: `/announcements` },
           { icon: Settings, label: "Settings", path: `/admin/settings` },

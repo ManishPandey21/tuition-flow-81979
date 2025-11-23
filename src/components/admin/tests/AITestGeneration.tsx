@@ -181,18 +181,17 @@ const AITestGeneration = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            AI Test Generator
-          </CardTitle>
-          <CardDescription>
-            Generate test questions automatically using AI based on your requirements
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          AI Test Generator
+        </CardTitle>
+        <CardDescription>
+          Generate test questions automatically using AI based on your requirements
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="subject">Subject *</Label>
@@ -349,10 +348,8 @@ const AITestGeneration = () => {
               </>
             )}
           </Button>
-        </CardContent>
-      </Card>
 
-      {generatedQuestions.length > 0 && (
+        {generatedQuestions.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Generated Questions ({generatedQuestions.length})</CardTitle>
@@ -412,8 +409,9 @@ const AITestGeneration = () => {
             </Button>
           </CardContent>
         </Card>
-      )}
-    </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 

@@ -575,6 +575,98 @@ export type Database = {
         }
         Relationships: []
       }
+      curriculum_subjects: {
+        Row: {
+          board: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          display_order: number | null
+          grade: string
+          id: string
+          is_active: boolean | null
+          subject_code: string | null
+          subject_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          board: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          display_order?: number | null
+          grade: string
+          id?: string
+          is_active?: boolean | null
+          subject_code?: string | null
+          subject_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          board?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          display_order?: number | null
+          grade?: string
+          id?: string
+          is_active?: boolean | null
+          subject_code?: string | null
+          subject_name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      curriculum_topics: {
+        Row: {
+          chapter_number: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          learning_outcomes: string[] | null
+          subject_id: string
+          topic_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          chapter_number?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          learning_outcomes?: string[] | null
+          subject_id: string
+          topic_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          chapter_number?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          learning_outcomes?: string[] | null
+          subject_id?: string
+          topic_name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_topics_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       emergency_contacts: {
         Row: {
           created_at: string | null

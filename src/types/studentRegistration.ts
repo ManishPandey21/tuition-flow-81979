@@ -1,0 +1,44 @@
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "active";
+
+export interface StudentRegistration {
+  id: string;
+  firstName: string;
+  middleName?: string | null;
+  lastName: string;
+  dateOfBirth: string;
+  gender?: string | null;
+  profilePhotoUrl?: string | null;
+  email: string;
+  phoneNumber: string;
+  alternatePhoneNumber?: string | null;
+  addressLine1: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  schoolName: string;
+  grade: string;
+  board: string;
+  academicYear: string;
+  rollNumber?: string | null;
+  previousSchool?: string | null;
+  parentName: string;
+  parentRelationship: string;
+  parentEmail: string;
+  parentPhone: string;
+  occupation?: string | null;
+  username: string;
+  securityQuestion: string;
+  securityAnswer: string;
+  emergencyContactName: string;
+  emergencyContactNumber: string;
+  bloodGroup?: string | null;
+  medicalConditions?: string | null;
+  specialRequirements?: string | null;
+  approval_status: ApprovalStatus;
+  registration_date?: string;
+  approved_by?: string | null;
+  approval_date?: string | null;
+  rejection_reason?: string | null;
+  registration_source?: "self_signup" | "admin_created";
+}

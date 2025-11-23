@@ -51,9 +51,14 @@ const Landing = () => {
               <p className="text-xs text-muted-foreground">Tuition Management System</p>
             </div>
           </div>
-          <Button onClick={() => navigate("/auth")} variant="outline">
-            Sign In
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => navigate("/student/signup")}>
+              Student Sign Up
+            </Button>
+            <Button onClick={() => navigate("/auth")} variant="secondary">
+              Sign In
+            </Button>
+          </div>
         </div>
       </header>
 

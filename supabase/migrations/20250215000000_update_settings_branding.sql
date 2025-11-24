@@ -1,0 +1,6 @@
+ALTER TABLE settings
+ADD COLUMN IF NOT EXISTS institute_name_color TEXT DEFAULT '#000000',
+ADD COLUMN IF NOT EXISTS contact_info_color TEXT DEFAULT '#000000',
+ADD COLUMN IF NOT EXISTS institute_name_font_size INTEGER DEFAULT 22,
+ADD COLUMN IF NOT EXISTS contact_info_font_size INTEGER DEFAULT 12,
+ADD COLUMN IF NOT EXISTS use_logo_in_watermark BOOLEAN DEFAULT false;

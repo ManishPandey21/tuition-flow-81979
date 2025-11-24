@@ -29,25 +29,30 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
     });
   };
 
-  const sendEmail = async (template: string, payload: Record<string, any>) => {
-    await supabase.functions.invoke(template, { body: payload });
-  };
 
   const approve = async () => {
     setIsProcessing(true);
     try {
-      const { error } = await supabase
-        .from("student_registrations")
-        .update({ approval_status: "approved", approved_by: adminId, approval_date: new Date().toISOString() })
-        .eq("id", student.id);
+      // Call the edge function to create user accounts and complete approval
+      const { data, error } = await supabase.functions.invoke("approve-student-registration", {
+        body: { registrationId: student.id },
+      });
+
       if (error) throw error;
 
-      await logAudit("approve_student_registration", `Approved ${student.email}`);
-      await sendEmail("notify-student-approval", { email: student.email, username: student.username });
-      toast({ title: "Student approved successfully" });
+      await logAudit("approve_student_registration", `Approved ${student.email} - Created accounts`);
+      toast({ 
+        title: "Student approved successfully",
+        description: "User accounts created and credentials sent via email"
+      });
       onActionComplete();
     } catch (err: any) {
-      toast({ title: "Approval failed", description: err?.message, variant: "destructive" });
+      console.error("Approval error:", err);
+      toast({ 
+        title: "Approval failed", 
+        description: err?.message || "Failed to create accounts",
+        variant: "destructive" 
+      });
     } finally {
       setIsProcessing(false);
       setConfirmOpen(false);
@@ -62,11 +67,23 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
         .update({ approval_status: "rejected", rejection_reason: reason || null })
         .eq("id", student.id);
       if (error) throw error;
-      await logAudit("reject_student_registration", `Rejected ${student.email} ${reason}`);
-      await sendEmail("notify-student-rejection", { email: student.email, reason });
+      
+      await logAudit("reject_student_registration", `Rejected ${student.email}: ${reason}`);
+      
+      // Send rejection email
+      await supabase.functions.invoke("notify-student-rejection", {
+        body: {
+          email: student.email,
+          firstName: student.firstName,
+          lastName: student.lastName,
+          reason: reason || "Registration requirements not met",
+        },
+      });
+      
       toast({ title: "Student registration rejected" });
       onActionComplete();
     } catch (err: any) {
+      console.error("Rejection error:", err);
       toast({ title: "Rejection failed", description: err?.message, variant: "destructive" });
     } finally {
       setIsProcessing(false);

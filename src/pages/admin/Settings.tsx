@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { Building2, Upload, Lock, Loader2 } from "lucide-react";
@@ -17,6 +18,11 @@ interface InstituteForm {
   contactPerson: string;
   phoneNumber: string;
   watermarkText: string;
+  instituteNameColor: string;
+  contactInfoColor: string;
+  instituteNameSize: number;
+  contactInfoSize: number;
+  useLogoInWatermark: boolean;
 }
 
 interface PasswordForm {
@@ -35,7 +41,19 @@ const Settings = () => {
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string>("");
   const [logoPreview, setLogoPreview] = useState<string>("");
 
-  const instituteForm = useForm<InstituteForm>();
+  const instituteForm = useForm<InstituteForm>({
+    defaultValues: {
+      instituteName: "",
+      contactPerson: "",
+      phoneNumber: "",
+      watermarkText: "CONFIDENTIAL",
+      instituteNameColor: "#000000",
+      contactInfoColor: "#000000",
+      instituteNameSize: 22,
+      contactInfoSize: 12,
+      useLogoInWatermark: false,
+    },
+  });
   const passwordForm = useForm<PasswordForm>();
 
   useEffect(() => {
@@ -71,7 +89,9 @@ const Settings = () => {
     try {
       const { data, error } = await supabase
         .from("settings")
-        .select("institute_name, logo_url, contact_person, phone_number, watermark_text")
+        .select(
+          "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark"
+        )
         .single();
       
       if (error) throw error;
@@ -81,7 +101,12 @@ const Settings = () => {
           instituteName: data.institute_name,
           contactPerson: data.contact_person || "",
           phoneNumber: data.phone_number || "",
-          watermarkText: data.watermark_text || "CONFIDENTIAL"
+          watermarkText: data.watermark_text || "CONFIDENTIAL",
+          instituteNameColor: data.institute_name_color || "#000000",
+          contactInfoColor: data.contact_info_color || "#000000",
+          instituteNameSize: data.institute_name_font_size || 22,
+          contactInfoSize: data.contact_info_font_size || 12,
+          useLogoInWatermark: data.use_logo_in_watermark ?? false
         });
         setCurrentLogoUrl(data.logo_url || "");
       }
@@ -152,6 +177,11 @@ const Settings = () => {
           contact_person: data.contactPerson,
           phone_number: data.phoneNumber,
           watermark_text: data.watermarkText,
+          institute_name_color: data.instituteNameColor,
+          contact_info_color: data.contactInfoColor,
+          institute_name_font_size: data.instituteNameSize,
+          contact_info_font_size: data.contactInfoSize,
+          use_logo_in_watermark: data.useLogoInWatermark,
         })
         .eq("id", (await supabase.from("settings").select("id").single()).data?.id);
 
@@ -291,6 +321,68 @@ const Settings = () => {
                     {...instituteForm.register("watermarkText")}
                     placeholder="e.g., CONFIDENTIAL"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="instituteNameColor">Institute Name Color</Label>
+                  <Input
+                    id="instituteNameColor"
+                    type="color"
+                    className="w-24 p-1"
+                    {...instituteForm.register("instituteNameColor")}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="contactInfoColor">Contact Info Color</Label>
+                  <Input
+                    id="contactInfoColor"
+                    type="color"
+                    className="w-24 p-1"
+                    {...instituteForm.register("contactInfoColor")}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="instituteNameSize">Institute Name Size (pt)</Label>
+                  <Input
+                    id="instituteNameSize"
+                    type="number"
+                    min={12}
+                    max={40}
+                    {...instituteForm.register("instituteNameSize", { valueAsNumber: true })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="contactInfoSize">Contact Info Size (pt)</Label>
+                  <Input
+                    id="contactInfoSize"
+                    type="number"
+                    min={8}
+                    max={30}
+                    {...instituteForm.register("contactInfoSize", { valueAsNumber: true })}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <Checkbox
+                  id="useLogoInWatermark"
+                  checked={instituteForm.watch("useLogoInWatermark")}
+                  onCheckedChange={(checked) =>
+                    instituteForm.setValue("useLogoInWatermark", Boolean(checked))
+                  }
+                />
+                <div className="space-y-1 leading-none">
+                  <Label htmlFor="useLogoInWatermark">Use logo inside watermark</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Overlay the institute logo with watermark text for generated PDFs
+                  </p>
                 </div>
               </div>
 

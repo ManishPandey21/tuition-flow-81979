@@ -1887,30 +1887,45 @@ export type Database = {
           created_at: string
           id: string
           institute_name: string
+          institute_name_color: string | null
+          institute_name_font_size: number | null
           logo_url: string | null
           phone_number: string | null
+          use_logo_in_watermark: boolean | null
           updated_at: string
           watermark_text: string | null
+          contact_info_color: string | null
+          contact_info_font_size: number | null
         }
         Insert: {
           contact_person?: string | null
           created_at?: string
           id?: string
           institute_name?: string
+          institute_name_color?: string | null
+          institute_name_font_size?: number | null
           logo_url?: string | null
           phone_number?: string | null
+          use_logo_in_watermark?: boolean | null
           updated_at?: string
           watermark_text?: string | null
+          contact_info_color?: string | null
+          contact_info_font_size?: number | null
         }
         Update: {
           contact_person?: string | null
           created_at?: string
           id?: string
           institute_name?: string
+          institute_name_color?: string | null
+          institute_name_font_size?: number | null
           logo_url?: string | null
           phone_number?: string | null
+          use_logo_in_watermark?: boolean | null
           updated_at?: string
           watermark_text?: string | null
+          contact_info_color?: string | null
+          contact_info_font_size?: number | null
         }
         Relationships: []
       }

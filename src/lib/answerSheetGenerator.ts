@@ -7,39 +7,150 @@ interface InstituteSettings {
   contact_person?: string;
   phone_number?: string;
   watermark_text?: string;
+  institute_name_color?: string;
+  contact_info_color?: string;
+  institute_name_font_size?: number;
+  contact_info_font_size?: number;
+  use_logo_in_watermark?: boolean;
 }
 
+const hexToRgb = (hex?: string, fallback: [number, number, number] = [0, 0, 0]) => {
+  if (!hex) return fallback;
+  const normalized = hex.replace('#', '');
+  if (normalized.length === 3) {
+    const r = parseInt(normalized[0] + normalized[0], 16);
+    const g = parseInt(normalized[1] + normalized[1], 16);
+    const b = parseInt(normalized[2] + normalized[2], 16);
+    return [r, g, b] as [number, number, number];
+  }
+
+  if (normalized.length === 6) {
+    const r = parseInt(normalized.substring(0, 2), 16);
+    const g = parseInt(normalized.substring(2, 4), 16);
+    const b = parseInt(normalized.substring(4, 6), 16);
+    if ([r, g, b].every((v) => !Number.isNaN(v))) {
+      return [r, g, b] as [number, number, number];
+    }
+  }
+
+  return fallback;
+};
+
+const addCenteredImageToPDF = async (
+  pdf: jsPDF,
+  imageUrl: string,
+  centerX: number,
+  yPos: number,
+  maxWidth: number,
+  maxHeight = 60,
+  opacity = 1,
+  centerVertically = false
+): Promise<number> => {
+  try {
+    const response = await fetch(imageUrl);
+    const blob = await response.blob();
+
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const img = new Image();
+        img.onload = () => {
+          let imgWidth = img.width;
+          let imgHeight = img.height;
+          const aspectRatio = imgWidth / imgHeight;
+
+          if (imgWidth > maxWidth) {
+            imgWidth = maxWidth;
+            imgHeight = imgWidth / aspectRatio;
+          }
+
+          const pdfWidth = imgWidth * 0.26;
+          const pdfHeight = imgHeight * 0.26;
+
+          const limitedHeight = pdfHeight > maxHeight ? maxHeight : pdfHeight;
+          const finalWidth = pdfHeight > maxHeight ? limitedHeight * aspectRatio : pdfWidth;
+          const finalHeight = limitedHeight;
+
+          const xPos = centerX - finalWidth / 2;
+          const yCoordinate = centerVertically ? yPos - finalHeight / 2 : yPos;
+
+          const pdfAny = pdf as any;
+          const hasGState = typeof pdfAny.setGState === 'function' && typeof pdfAny.GState === 'function';
+          if (hasGState) {
+            const previousState = pdfAny.GState({ opacity: 1 });
+            const watermarkState = pdfAny.GState({ opacity });
+            pdfAny.setGState(watermarkState);
+            pdf.addImage(reader.result as string, 'JPEG', xPos, yCoordinate, finalWidth, finalHeight);
+            pdfAny.setGState(previousState);
+          } else {
+            pdf.addImage(reader.result as string, 'JPEG', xPos, yCoordinate, finalWidth, finalHeight);
+          }
+
+          resolve(finalHeight + 5);
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+        img.src = reader.result as string;
+      };
+      reader.onerror = () => reject(new Error('Failed to read image'));
+      reader.readAsDataURL(blob);
+    });
+  } catch (error) {
+    console.error('Error loading image:', error);
+    return 0;
+  }
+};
+
 // Helper function to add watermark
-const addWatermark = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number, pageHeight: number) => {
+const addWatermark = async (
+  pdf: jsPDF,
+  settings: InstituteSettings,
+  pageWidth: number,
+  pageHeight: number
+) => {
+  const centerX = pageWidth / 2;
+  const centerY = pageHeight / 2;
+
+  if (settings.use_logo_in_watermark && settings.logo_url) {
+    await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 140, 80, 0.15, true);
+  }
+
   if (settings.watermark_text) {
     pdf.setFontSize(80);
     pdf.setTextColor(220, 220, 220);
-    pdf.setFont(undefined, "bold");
+    pdf.setFont("helvetica", "bold");
     pdf.text(
       settings.watermark_text,
-      pageWidth / 2,
-      pageHeight / 2,
-      { align: "center", angle: 45 }
+      centerX,
+      centerY,
+      { align: "center", angle: 45, baseline: "middle" }
     );
     pdf.setTextColor(0, 0, 0);
   }
 };
 
 // Helper function to add header
-const addHeader = (pdf: jsPDF, settings: InstituteSettings, pageWidth: number) => {
+const addHeader = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: number) => {
   let yPos = 20;
-  
+
+  if (settings.logo_url) {
+    const logoHeight = await addCenteredImageToPDF(pdf, settings.logo_url, pageWidth / 2, yPos, 60, 40);
+    yPos += logoHeight;
+  }
+
   // Main institute name
-  pdf.setFontSize(22);
-  pdf.setFont(undefined, "bold");
+  const [nameR, nameG, nameB] = hexToRgb(settings.institute_name_color, [0, 0, 0]);
+  pdf.setTextColor(nameR, nameG, nameB);
+  pdf.setFontSize(settings.institute_name_font_size || 22);
+  pdf.setFont("helvetica", "bold");
   pdf.text(settings.institute_name || "Institute", pageWidth / 2, yPos, {
     align: "center",
   });
   yPos += 8;
-  
+
   // Subtitle if institute name is long enough
+  pdf.setTextColor(0, 0, 0);
   pdf.setFontSize(14);
-  pdf.setFont(undefined, "normal");
+  pdf.setFont("helvetica", "normal");
   const subtitle = settings.institute_name ? settings.institute_name : "";
   if (subtitle.length > 15) {
     pdf.text(subtitle, pageWidth / 2, yPos, { align: "center" });
@@ -120,7 +231,9 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     // Fetch institute settings
     const { data: settings, error: settingsError } = await supabase
       .from("settings")
-      .select("institute_name, logo_url, contact_person, phone_number, watermark_text")
+      .select(
+        "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark"
+      )
       .single();
 
     if (settingsError) throw settingsError;
@@ -131,10 +244,10 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     const pageHeight = pdf.internal.pageSize.getHeight();
     
     // Add watermark to first page
-    addWatermark(pdf, settings, pageWidth, pageHeight);
-    
+    await addWatermark(pdf, settings, pageWidth, pageHeight);
+
     // Add header to first page
-    let yPos = addHeader(pdf, settings, pageWidth);
+    let yPos = await addHeader(pdf, settings, pageWidth);
 
     // Test title with ANSWER SHEET label
     pdf.setFontSize(16);
@@ -145,7 +258,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
     // Test details
     pdf.setFontSize(10);
-    pdf.setFont(undefined, "normal");
+    pdf.setFont("helvetica", "normal");
     const details = [];
     if (test.subject) details.push(`Subject: ${test.subject}`);
     if (test.board) details.push(`Board: ${test.board}`);
@@ -168,17 +281,17 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       // Check if we need a new page
       if (yPos > pageHeight - 80) {
         pdf.addPage();
-        
+
         // Add watermark to new page
-        addWatermark(pdf, settings, pageWidth, pageHeight);
-        
+        await addWatermark(pdf, settings, pageWidth, pageHeight);
+
         // Add header to new page
-        yPos = addHeader(pdf, settings, pageWidth);
+        yPos = await addHeader(pdf, settings, pageWidth);
       }
 
       // Question number and marks
       pdf.setFontSize(12);
-      pdf.setFont(undefined, "bold");
+      pdf.setFont("helvetica", "bold");
       pdf.text(
         `Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`,
         20,
@@ -187,7 +300,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       yPos += 7;
 
       // Question text
-      pdf.setFont(undefined, "normal");
+      pdf.setFont("helvetica", "normal");
       pdf.setFontSize(11);
       const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
       pdf.text(questionLines, 25, yPos);
@@ -198,8 +311,8 @@ export const generateAnswerSheetPDF = async (testId: string) => {
         // Check if we need a new page for the image
         if (yPos > pageHeight - 70) {
           pdf.addPage();
-          addWatermark(pdf, settings, pageWidth, pageHeight);
-          yPos = addHeader(pdf, settings, pageWidth);
+          await addWatermark(pdf, settings, pageWidth, pageHeight);
+          yPos = await addHeader(pdf, settings, pageWidth);
         }
         
         const imageHeight = await addImageToPDF(pdf, question.image_url, 25, yPos, pageWidth - 50);
@@ -214,10 +327,10 @@ export const generateAnswerSheetPDF = async (testId: string) => {
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
           
           if (isCorrect) {
-            pdf.setFont(undefined, "bold");
-            pdf.setTextColor(34, 197, 94); // Green color for correct answer
+            pdf.setFont("helvetica", "bold");
+          pdf.setTextColor(34, 197, 94); // Green color for correct answer
           } else {
-            pdf.setFont(undefined, "normal");
+            pdf.setFont("helvetica", "normal");
             pdf.setTextColor(0, 0, 0);
           }
           
@@ -231,16 +344,16 @@ export const generateAnswerSheetPDF = async (testId: string) => {
           yPos += optionLines.length * 5.5 + 3;
         });
         pdf.setTextColor(0, 0, 0);
-        pdf.setFont(undefined, "normal");
+        pdf.setFont("helvetica", "normal");
       }
 
       // Correct answer for non-MCQ questions
       if (question.question_type !== "mcq" && question.correct_answer) {
-        pdf.setFont(undefined, "bold");
+        pdf.setFont("helvetica", "bold");
         pdf.setTextColor(34, 197, 94);
         pdf.text("Answer:", 30, yPos);
         yPos += 6;
-        pdf.setFont(undefined, "normal");
+        pdf.setFont("helvetica", "normal");
         const answerLines = pdf.splitTextToSize(question.correct_answer, pageWidth - 50);
         pdf.text(answerLines, 30, yPos);
         yPos += answerLines.length * 5 + 3;
@@ -249,7 +362,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
       // Explanation if available
       if (question.explanation) {
-        pdf.setFont(undefined, "italic");
+        pdf.setFont("helvetica", "italic");
         pdf.setTextColor(100, 100, 100);
         pdf.text("Explanation:", 30, yPos);
         yPos += 6;
@@ -273,11 +386,14 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       if (settings.phone_number) footerText.push(`Phone: ${settings.phone_number}`);
 
       if (footerText.length > 0) {
-        pdf.setFontSize(12);
-        pdf.setFont(undefined, "normal");
+        const [contactR, contactG, contactB] = hexToRgb(settings.contact_info_color, [0, 0, 0]);
+        pdf.setFontSize(settings.contact_info_font_size || 12);
+        pdf.setTextColor(contactR, contactG, contactB);
+        pdf.setFont("helvetica", "normal");
         pdf.text(footerText.join(" | "), pageWidth / 2, pageHeight - 10, {
           align: "center",
         });
+        pdf.setTextColor(0, 0, 0);
       }
 
       // Page number

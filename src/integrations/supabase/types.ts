@@ -463,6 +463,36 @@ export type Database = {
           },
         ]
       }
+      audit_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          details: string | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          performed_by: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          details?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          performed_by?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          details?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          performed_by?: string | null
+        }
+        Relationships: []
+      }
       classes: {
         Row: {
           academic_year: string | null
@@ -2069,6 +2099,63 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      student_registrations: {
+        Row: {
+          address: string | null
+          approval_date: string | null
+          approval_status: string | null
+          approved_by: string | null
+          board: string | null
+          created_at: string | null
+          date_of_birth: string | null
+          email: string
+          firstname: string
+          grade: string | null
+          id: string
+          lastname: string | null
+          phone: string | null
+          rejection_reason: string | null
+          updated_at: string | null
+          username: string | null
+        }
+        Insert: {
+          address?: string | null
+          approval_date?: string | null
+          approval_status?: string | null
+          approved_by?: string | null
+          board?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
+          email: string
+          firstname: string
+          grade?: string | null
+          id?: string
+          lastname?: string | null
+          phone?: string | null
+          rejection_reason?: string | null
+          updated_at?: string | null
+          username?: string | null
+        }
+        Update: {
+          address?: string | null
+          approval_date?: string | null
+          approval_status?: string | null
+          approved_by?: string | null
+          board?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
+          email?: string
+          firstname?: string
+          grade?: string | null
+          id?: string
+          lastname?: string | null
+          phone?: string | null
+          rejection_reason?: string | null
+          updated_at?: string | null
+          username?: string | null
+        }
+        Relationships: []
       }
       student_subjects: {
         Row: {

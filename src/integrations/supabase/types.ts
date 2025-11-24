@@ -2102,56 +2102,143 @@ export type Database = {
       }
       student_registrations: {
         Row: {
+          academic_year: string | null
           address: string | null
+          address_line1: string | null
+          alternate_phone_number: string | null
           approval_date: string | null
           approval_status: string | null
           approved_by: string | null
+          blood_group: string | null
           board: string | null
+          city: string | null
+          country: string | null
           created_at: string | null
           date_of_birth: string | null
           email: string
-          firstname: string
+          emergency_contact_name: string | null
+          emergency_contact_number: string | null
+          first_name: string
+          gender: string | null
           grade: string | null
           id: string
-          lastname: string | null
+          last_name: string | null
+          medical_conditions: string | null
+          middle_name: string | null
+          occupation: string | null
+          parent_email: string | null
+          parent_name: string | null
+          parent_phone: string | null
+          parent_relationship: string | null
+          password: string | null
           phone: string | null
+          phone_number: string | null
+          postal_code: string | null
+          previous_school: string | null
+          profile_photo_url: string | null
+          registration_date: string | null
+          registration_source: string | null
           rejection_reason: string | null
+          roll_number: string | null
+          school_name: string | null
+          security_answer: string | null
+          security_question: string | null
+          special_requirements: string | null
+          state: string | null
           updated_at: string | null
           username: string | null
         }
         Insert: {
+          academic_year?: string | null
           address?: string | null
+          address_line1?: string | null
+          alternate_phone_number?: string | null
           approval_date?: string | null
           approval_status?: string | null
           approved_by?: string | null
+          blood_group?: string | null
           board?: string | null
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           date_of_birth?: string | null
           email: string
-          firstname: string
+          emergency_contact_name?: string | null
+          emergency_contact_number?: string | null
+          first_name: string
+          gender?: string | null
           grade?: string | null
           id?: string
-          lastname?: string | null
+          last_name?: string | null
+          medical_conditions?: string | null
+          middle_name?: string | null
+          occupation?: string | null
+          parent_email?: string | null
+          parent_name?: string | null
+          parent_phone?: string | null
+          parent_relationship?: string | null
+          password?: string | null
           phone?: string | null
+          phone_number?: string | null
+          postal_code?: string | null
+          previous_school?: string | null
+          profile_photo_url?: string | null
+          registration_date?: string | null
+          registration_source?: string | null
           rejection_reason?: string | null
+          roll_number?: string | null
+          school_name?: string | null
+          security_answer?: string | null
+          security_question?: string | null
+          special_requirements?: string | null
+          state?: string | null
           updated_at?: string | null
           username?: string | null
         }
         Update: {
+          academic_year?: string | null
           address?: string | null
+          address_line1?: string | null
+          alternate_phone_number?: string | null
           approval_date?: string | null
           approval_status?: string | null
           approved_by?: string | null
+          blood_group?: string | null
           board?: string | null
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           date_of_birth?: string | null
           email?: string
-          firstname?: string
+          emergency_contact_name?: string | null
+          emergency_contact_number?: string | null
+          first_name?: string
+          gender?: string | null
           grade?: string | null
           id?: string
-          lastname?: string | null
+          last_name?: string | null
+          medical_conditions?: string | null
+          middle_name?: string | null
+          occupation?: string | null
+          parent_email?: string | null
+          parent_name?: string | null
+          parent_phone?: string | null
+          parent_relationship?: string | null
+          password?: string | null
           phone?: string | null
+          phone_number?: string | null
+          postal_code?: string | null
+          previous_school?: string | null
+          profile_photo_url?: string | null
+          registration_date?: string | null
+          registration_source?: string | null
           rejection_reason?: string | null
+          roll_number?: string | null
+          school_name?: string | null
+          security_answer?: string | null
+          security_question?: string | null
+          special_requirements?: string | null
+          state?: string | null
           updated_at?: string | null
           username?: string | null
         }

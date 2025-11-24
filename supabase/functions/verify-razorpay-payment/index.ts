@@ -173,7 +173,7 @@ serve(async (req) => {
 
           const text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate}.\nTransaction ID: ${razorpayPaymentId}.\nYou can download a detailed receipt anytime from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
 
-          const emailResponse = await fetch('https://api.resend.com/emails', {
+          const emailResponse = await fetch('https://smtp.maileroo.com/api/v2/emails', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

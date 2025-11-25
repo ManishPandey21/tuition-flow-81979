@@ -1883,33 +1883,48 @@ export type Database = {
       }
       settings: {
         Row: {
+          contact_info_color: string | null
+          contact_info_font_size: number | null
           contact_person: string | null
           created_at: string
           id: string
           institute_name: string
+          institute_name_color: string | null
+          institute_name_font_size: number | null
           logo_url: string | null
           phone_number: string | null
           updated_at: string
+          use_logo_in_watermark: boolean | null
           watermark_text: string | null
         }
         Insert: {
+          contact_info_color?: string | null
+          contact_info_font_size?: number | null
           contact_person?: string | null
           created_at?: string
           id?: string
           institute_name?: string
+          institute_name_color?: string | null
+          institute_name_font_size?: number | null
           logo_url?: string | null
           phone_number?: string | null
           updated_at?: string
+          use_logo_in_watermark?: boolean | null
           watermark_text?: string | null
         }
         Update: {
+          contact_info_color?: string | null
+          contact_info_font_size?: number | null
           contact_person?: string | null
           created_at?: string
           id?: string
           institute_name?: string
+          institute_name_color?: string | null
+          institute_name_font_size?: number | null
           logo_url?: string | null
           phone_number?: string | null
           updated_at?: string
+          use_logo_in_watermark?: boolean | null
           watermark_text?: string | null
         }
         Relationships: []

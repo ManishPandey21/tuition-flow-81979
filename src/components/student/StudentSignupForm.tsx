@@ -64,10 +64,6 @@ const studentSignupSchema = z
     medicalConditions: z.string().optional(),
     specialRequirements: z.string().optional(),
     terms: z.boolean().refine((val) => val === true, "You must accept terms"),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
   });
 
 export type StudentSignupFormData = z.infer<typeof studentSignupSchema>;
@@ -104,11 +100,6 @@ export const StudentSignupForm = () => {
       parentEmail: "",
       parentPhone: "",
       occupation: "",
-      username: "",
-      password: "",
-      confirmPassword: "",
-      securityQuestion: "",
-      securityAnswer: "",
       emergencyContactName: "",
       emergencyContactNumber: "",
       bloodGroup: "",
@@ -124,7 +115,7 @@ export const StudentSignupForm = () => {
       { title: "Contact", description: "Addresses and numbers" },
       { title: "Academic", description: "School details" },
       { title: "Parent", description: "Guardian contacts" },
-      { title: "Security", description: "Login & consent" },
+      { title: "Consent", description: "Terms & emergency contact" },
     ],
     []
   );
@@ -219,10 +210,6 @@ export const StudentSignupForm = () => {
         parent_email: values.parentEmail,
         parent_phone: values.parentPhone,
         occupation: values.occupation || null,
-        username: values.username,
-        password: values.password,
-        security_question: values.securityQuestion,
-        security_answer: values.securityAnswer,
         emergency_contact_name: values.emergencyContactName,
         emergency_contact_number: values.emergencyContactNumber,
         blood_group: values.bloodGroup || null,
@@ -500,22 +487,22 @@ export const StudentSignupForm = () => {
             )} />
             <FormField control={form.control} name="bloodGroup" render={({ field }) => (
               <FormItem>
-                <FormLabel>Blood Group</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormLabel>Blood Group (optional)</FormLabel>
+                <FormControl><Input {...field} placeholder="A+, B+, etc." /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="medicalConditions" render={({ field }) => (
               <FormItem className="md:col-span-2">
-                <FormLabel>Medical Conditions/Allergies</FormLabel>
-                <FormControl><Textarea {...field} /></FormControl>
+                <FormLabel>Medical Conditions/Allergies (optional)</FormLabel>
+                <FormControl><Textarea {...field} placeholder="List any medical conditions or allergies" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="specialRequirements" render={({ field }) => (
               <FormItem className="md:col-span-2">
-                <FormLabel>Special Requirements</FormLabel>
-                <FormControl><Textarea {...field} /></FormControl>
+                <FormLabel>Special Requirements (optional)</FormLabel>
+                <FormControl><Textarea {...field} placeholder="Any special needs or accommodations" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -524,44 +511,9 @@ export const StudentSignupForm = () => {
       case 4:
       default:
         return (
-          <div className="grid md:grid-cols-2 gap-4">
-            <FormField control={form.control} name="username" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Desired Username</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="password" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Password</FormLabel>
-                <FormControl><Input type="password" {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="confirmPassword" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Confirm Password</FormLabel>
-                <FormControl><Input type="password" {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="securityQuestion" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Security Question</FormLabel>
-                <FormControl><Input {...field} placeholder="Your first school?" /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="securityAnswer" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Security Answer</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
+          <div className="space-y-4">
             <FormField control={form.control} name="terms" render={({ field }) => (
-              <FormItem className="md:col-span-2">
+              <FormItem>
                 <div className="flex items-start space-x-3 rounded-md border p-4">
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                   <div className="space-y-1">
@@ -572,6 +524,12 @@ export const StudentSignupForm = () => {
                 <FormMessage />
               </FormItem>
             )} />
+            <div className="rounded-md bg-muted/50 p-4 space-y-2">
+              <p className="text-sm font-medium">Account Creation Note:</p>
+              <p className="text-sm text-muted-foreground">
+                After admin approval, login credentials will be automatically generated and sent to your registered email address.
+              </p>
+            </div>
           </div>
         );
     }

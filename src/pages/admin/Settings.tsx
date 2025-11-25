@@ -36,7 +36,8 @@ const Settings = () => {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSavingInstitute, setIsSavingInstitute] = useState(false);
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string>("");
   const [logoPreview, setLogoPreview] = useState<string>("");
@@ -165,7 +166,7 @@ const Settings = () => {
   };
 
   const onSubmitInstitute = async (data: InstituteForm) => {
-    setIsSaving(true);
+    setIsSavingInstitute(true);
     try {
       const logoUrl = await uploadLogo();
 
@@ -202,7 +203,7 @@ const Settings = () => {
         variant: "destructive",
       });
     } finally {
-      setIsSaving(false);
+      setIsSavingInstitute(false);
     }
   };
 
@@ -225,7 +226,7 @@ const Settings = () => {
       return;
     }
 
-    setIsSaving(true);
+    setIsSavingPassword(true);
     try {
       const { error } = await supabase.auth.updateUser({
         password: data.newPassword,
@@ -250,7 +251,7 @@ const Settings = () => {
         variant: "destructive",
       });
     } finally {
-      setIsSaving(false);
+      setIsSavingPassword(false);
     }
   };
 
@@ -412,8 +413,8 @@ const Settings = () => {
                 </div>
               </div>
 
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? (
+              <Button type="submit" disabled={isSavingInstitute}>
+                {isSavingInstitute ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Saving...
@@ -479,8 +480,8 @@ const Settings = () => {
                 )}
               </div>
 
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? (
+              <Button type="submit" disabled={isSavingPassword}>
+                {isSavingPassword ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Updating...

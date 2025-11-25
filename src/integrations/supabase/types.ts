@@ -2145,7 +2145,6 @@ export type Database = {
           parent_name: string | null
           parent_phone: string | null
           parent_relationship: string | null
-          password: string | null
           phone: string | null
           phone_number: string | null
           postal_code: string | null
@@ -2156,12 +2155,9 @@ export type Database = {
           rejection_reason: string | null
           roll_number: string | null
           school_name: string | null
-          security_answer: string | null
-          security_question: string | null
           special_requirements: string | null
           state: string | null
           updated_at: string | null
-          username: string | null
         }
         Insert: {
           academic_year?: string | null
@@ -2192,7 +2188,6 @@ export type Database = {
           parent_name?: string | null
           parent_phone?: string | null
           parent_relationship?: string | null
-          password?: string | null
           phone?: string | null
           phone_number?: string | null
           postal_code?: string | null
@@ -2203,12 +2198,9 @@ export type Database = {
           rejection_reason?: string | null
           roll_number?: string | null
           school_name?: string | null
-          security_answer?: string | null
-          security_question?: string | null
           special_requirements?: string | null
           state?: string | null
           updated_at?: string | null
-          username?: string | null
         }
         Update: {
           academic_year?: string | null
@@ -2239,7 +2231,6 @@ export type Database = {
           parent_name?: string | null
           parent_phone?: string | null
           parent_relationship?: string | null
-          password?: string | null
           phone?: string | null
           phone_number?: string | null
           postal_code?: string | null
@@ -2250,12 +2241,9 @@ export type Database = {
           rejection_reason?: string | null
           roll_number?: string | null
           school_name?: string | null
-          security_answer?: string | null
-          security_question?: string | null
           special_requirements?: string | null
           state?: string | null
           updated_at?: string | null
-          username?: string | null
         }
         Relationships: []
       }

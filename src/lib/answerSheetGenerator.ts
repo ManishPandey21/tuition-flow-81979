@@ -136,7 +136,12 @@ const addWatermark = async (
     pdf.setFontSize(100);
     pdf.setTextColor(220, 220, 220);
     pdf.setFont(PRIMARY_FONT, "bold");
-    pdf.text(settings.watermark_text, centerX, textY, { align: "center", baseline: "middle" });
+    pdf.text(
+      settings.watermark_text,
+      centerX,
+      centerY,
+      { align: "center", baseline: "middle" }
+    );
     pdf.setTextColor(0, 0, 0);
   }
 };

@@ -65,11 +65,6 @@ export const StudentDetailModal = ({ student, open, onOpenChange }: StudentDetai
             <Field label="Medical Conditions" value={student.medicalConditions} />
             <Field label="Special Requirements" value={student.specialRequirements} />
           </Section>
-          <Section title="Authentication">
-            <Field label="Username" value={student.username} />
-            <Field label="Security Question" value={student.securityQuestion} />
-            <Field label="Security Answer" value={student.securityAnswer} />
-          </Section>
         </div>
       </DialogContent>
     </Dialog>

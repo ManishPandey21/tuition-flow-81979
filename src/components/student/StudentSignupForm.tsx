@@ -18,7 +18,6 @@ import { format } from "date-fns";
 import { ApprovalStatus } from "@/types/studentRegistration";
 
 const phoneRegex = /^\+91-\d{10}$/;
-const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-={}\[\]:";'<>?,./]).{8,}$/;
 
 const studentSignupSchema = z
   .object({
@@ -53,11 +52,6 @@ const studentSignupSchema = z
     parentEmail: z.string().email("Invalid parent email"),
     parentPhone: z.string().regex(phoneRegex, "Use format +91-XXXXXXXXXX"),
     occupation: z.string().optional(),
-    username: z.string().min(4, "Username must be at least 4 characters"),
-    password: z.string().regex(passwordRegex, "Password must have 8 chars, uppercase, number, special"),
-    confirmPassword: z.string(),
-    securityQuestion: z.string().min(5, "Security question is required"),
-    securityAnswer: z.string().min(2, "Security answer is required"),
     emergencyContactName: z.string().min(2, "Emergency contact is required"),
     emergencyContactNumber: z.string().regex(phoneRegex, "Use format +91-XXXXXXXXXX"),
     bloodGroup: z.string().optional(),
@@ -114,8 +108,8 @@ export const StudentSignupForm = () => {
       { title: "Personal", description: "Basic student info" },
       { title: "Contact", description: "Addresses and numbers" },
       { title: "Academic", description: "School details" },
-      { title: "Parent", description: "Guardian contacts" },
-      { title: "Consent", description: "Terms & emergency contact" },
+      { title: "Parent/Guardian", description: "Parent information" },
+      { title: "Review", description: "Confirm details" },
     ],
     []
   );
@@ -153,24 +147,28 @@ export const StudentSignupForm = () => {
     try {
       const { data: duplicate } = await supabase
         .from("student_registrations")
-        .select("id,email,username")
-        .or(`email.eq.${values.email},username.eq.${values.username}`)
+        .select("id,email")
+        .or(`email.eq.${values.email},parent_email.eq.${values.parentEmail}`)
         .maybeSingle();
 
       if (duplicate) {
         toast({
           title: "Already registered",
-          description: "A student with this email or username already exists.",
+          description: "A registration with this email already exists.",
           variant: "destructive",
         });
         setIsSubmitting(false);
         return;
       }
 
+      // Generate verification tokens
+      const studentToken = crypto.randomUUID();
+      const parentToken = crypto.randomUUID();
+
       let uploadedPhotoUrl: string | null = null;
       if (values.profilePhoto) {
         const ext = values.profilePhoto.name.split(".").pop();
-        const fileName = `${values.username || values.email}-${Date.now()}.${ext}`;
+        const fileName = `${values.email}-${Date.now()}.${ext}`;
         const path = `student-self/${fileName}`;
         const { error: uploadError } = await supabase.storage
           .from("profile-photos")
@@ -218,21 +216,36 @@ export const StudentSignupForm = () => {
         approval_status: "pending" as ApprovalStatus,
         registration_source: "self_signup",
         registration_date: format(new Date(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
+        student_verification_token: studentToken,
+        parent_verification_token: parentToken,
+        verification_sent_at: format(new Date(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
+        student_email_verified: false,
+        parent_email_verified: false,
       };
 
-      const { error } = await supabase.from("student_registrations").insert(payload);
+      const { data: registrationData, error } = await supabase.from("student_registrations").insert(payload).select().single();
       if (error) throw error;
 
-      await supabase.functions.invoke("notify-student-registration", {
-        body: { email: values.email, fullName: `${values.firstName} ${values.lastName}` },
+      // Send verification emails
+      await supabase.functions.invoke("send-email-verification", {
+        body: {
+          registrationId: registrationData.id,
+          studentEmail: values.email,
+          studentName: `${values.firstName} ${values.lastName}`,
+          studentToken,
+          parentEmail: values.parentEmail,
+          parentName: values.parentName,
+          parentToken,
+        },
       });
+
       await supabase.functions.invoke("notify-admin-new-student", {
         body: { email: values.email, fullName: `${values.firstName} ${values.lastName}` },
       });
 
       toast({
         title: "Registration submitted",
-        description: "Registration submitted. Awaiting admin approval.",
+        description: "Please check your email and parent's email to verify addresses. Admin will review after verification.",
       });
       form.reset();
       setPhotoPreview(null);

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { StudentRegistration } from "@/types/studentRegistration";
+import { EditableApprovalDialog } from "./EditableApprovalDialog";
 
 interface ApprovalActionsProps {
   student: StudentRegistration;
@@ -14,7 +14,7 @@ interface ApprovalActionsProps {
 }
 
 export const ApprovalActions = ({ student, onActionComplete, adminId }: ApprovalActionsProps) => {
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [editApproveOpen, setEditApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
@@ -30,9 +30,37 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
   };
 
 
-  const approve = async () => {
+  const approve = async (updatedData: any) => {
     setIsProcessing(true);
     try {
+      // Update registration with edited data
+      const { error: updateError } = await supabase
+        .from("student_registrations")
+        .update({
+          first_name: updatedData.firstName,
+          middle_name: updatedData.middleName || null,
+          last_name: updatedData.lastName,
+          date_of_birth: updatedData.dateOfBirth,
+          gender: updatedData.gender || null,
+          email: updatedData.email,
+          phone_number: updatedData.phoneNumber,
+          address_line1: updatedData.addressLine1,
+          city: updatedData.city,
+          state: updatedData.state,
+          postal_code: updatedData.postalCode,
+          grade: updatedData.grade,
+          board: updatedData.board,
+          academic_year: updatedData.academicYear,
+          parent_name: updatedData.parentName,
+          parent_email: updatedData.parentEmail,
+          parent_phone: updatedData.parentPhone,
+          emergency_contact_name: updatedData.emergencyContactName,
+          emergency_contact_number: updatedData.emergencyContactNumber,
+        })
+        .eq("id", student.id);
+
+      if (updateError) throw updateError;
+
       // Call the edge function to create user accounts and complete approval
       const { data, error } = await supabase.functions.invoke("approve-student-registration", {
         body: { registrationId: student.id },
@@ -40,11 +68,12 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
 
       if (error) throw error;
 
-      await logAudit("approve_student_registration", `Approved ${student.email} - Created accounts`);
+      await logAudit("approve_student_registration", `Approved ${updatedData.email} - Created accounts`);
       toast({ 
         title: "Student approved successfully",
         description: "User accounts created and credentials sent via email"
       });
+      setEditApproveOpen(false);
       onActionComplete();
     } catch (err: any) {
       console.error("Approval error:", err);
@@ -55,7 +84,6 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
       });
     } finally {
       setIsProcessing(false);
-      setConfirmOpen(false);
     }
   };
 
@@ -95,20 +123,15 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
   return (
     <div className="flex gap-2">
       <Button variant="outline" size="sm" onClick={() => setRejectOpen(true)} disabled={isProcessing}>Reject</Button>
-      <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={isProcessing}>Approve</Button>
+      <Button size="sm" onClick={() => setEditApproveOpen(true)} disabled={isProcessing}>Review & Approve</Button>
 
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Approve {student.firstName}&apos;s registration?</AlertDialogTitle>
-            <AlertDialogDescription>This will allow the student to sign in.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isProcessing}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={approve} disabled={isProcessing}>Confirm</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <EditableApprovalDialog
+        student={student}
+        open={editApproveOpen}
+        onOpenChange={setEditApproveOpen}
+        onApprove={approve}
+        isProcessing={isProcessing}
+      />
 
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent>

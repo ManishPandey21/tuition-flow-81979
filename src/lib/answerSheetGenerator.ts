@@ -113,19 +113,34 @@ const addWatermark = async (
   const centerX = pageWidth / 2;
   const centerY = pageHeight / 2;
 
+  let watermarkLogoHeight = 0;
+
   if (settings.use_logo_in_watermark && settings.logo_url) {
-    await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 140, 80, 0.15, true);
+    watermarkLogoHeight = await addCenteredImageToPDF(
+      pdf,
+      settings.logo_url,
+      centerX,
+      centerY,
+      180,
+      110,
+      0.18,
+      true
+    );
   }
 
   if (settings.watermark_text) {
-    pdf.setFontSize(80);
+    const textY = watermarkLogoHeight
+      ? centerY + watermarkLogoHeight / 2 + 4
+      : centerY;
+
+    pdf.setFontSize(100);
     pdf.setTextColor(220, 220, 220);
     pdf.setFont(PRIMARY_FONT, "bold");
     pdf.text(
       settings.watermark_text,
       centerX,
       centerY,
-      { align: "center", angle: 45, baseline: "middle" }
+      { align: "center", baseline: "middle" }
     );
     pdf.setTextColor(0, 0, 0);
   }

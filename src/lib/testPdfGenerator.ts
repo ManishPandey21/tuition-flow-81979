@@ -335,7 +335,7 @@ export const generateTestPDF = async (testId: string) => {
 
       // Question text
       pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(11);
+      pdf.setFontSize(12);
       const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
       pdf.text(questionLines, 25, yPos);
       yPos += questionLines.length * 5.5 + 5;
@@ -355,7 +355,7 @@ export const generateTestPDF = async (testId: string) => {
 
       // Options for MCQ
       if (question.question_type === "mcq" && question.options && Array.isArray(question.options)) {
-        pdf.setFontSize(11);
+        pdf.setFontSize(12);
         question.options.forEach((option: any, optIndex: number) => {
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
           const optionLines = pdf.splitTextToSize(optionText, pageWidth - 50);

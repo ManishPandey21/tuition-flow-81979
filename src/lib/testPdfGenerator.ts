@@ -35,6 +35,9 @@ interface InstituteSettings {
   use_logo_in_watermark?: boolean;
 }
 
+const PRIMARY_FONT = "times";
+const BASE_FONT_SIZE = 12;
+
 const hexToRgb = (hex?: string, fallback: [number, number, number] = [0, 0, 0]) => {
   if (!hex) return fallback;
   const normalized = hex.replace('#', '');
@@ -138,7 +141,7 @@ const addWatermark = async (
   if (settings.watermark_text) {
     pdf.setFontSize(80);
     pdf.setTextColor(220, 220, 220);
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(PRIMARY_FONT, "bold");
     pdf.text(
       settings.watermark_text,
       centerX,
@@ -162,7 +165,7 @@ const addHeader = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: num
   const [nameR, nameG, nameB] = hexToRgb(settings.institute_name_color, [0, 0, 0]);
   pdf.setTextColor(nameR, nameG, nameB);
   pdf.setFontSize(settings.institute_name_font_size || 22);
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont(PRIMARY_FONT, "bold");
   pdf.text(settings.institute_name || "Institute", pageWidth / 2, yPos, {
     align: "center",
   });
@@ -171,7 +174,7 @@ const addHeader = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: num
   // Subtitle if institute name is long enough
   pdf.setTextColor(0, 0, 0);
   pdf.setFontSize(14);
-  pdf.setFont("helvetica", "normal");
+  pdf.setFont(PRIMARY_FONT, "normal");
   const subtitle = settings.institute_name ? settings.institute_name : "";
   if (subtitle.length > 15) {
     pdf.text(subtitle, pageWidth / 2, yPos, { align: "center" });
@@ -226,6 +229,35 @@ const addImageToPDF = async (pdf: jsPDF, imageUrl: string, xPos: number, yPos: n
   }
 };
 
+const formatDuration = (durationMinutes?: number) => {
+  if (!durationMinutes || durationMinutes <= 0) return "-";
+
+  const hours = Math.floor(durationMinutes / 60);
+  const minutes = durationMinutes % 60;
+  const parts = [] as string[];
+
+  if (hours > 0) {
+    parts.push(`${hours} hr${hours > 1 ? "s" : ""}`);
+  }
+
+  if (minutes > 0) {
+    parts.push(`${minutes} min${minutes > 1 ? "s" : ""}`);
+  }
+
+  return parts.join(" ").trim();
+};
+
+const getInstructionList = (): string[] => [
+  "Answers to this Paper must be written on the paper provided separately.",
+  "You will not be allowed to write during the first 15 minutes, which should be spent in reading the question paper.",
+  "Attempt all questions. Write the answers in the answer sheet provided for this Paper, beginning each answer on a fresh page.",
+  "Attempt all questions from Section A and any four questions from Section B.",
+  "All working, including rough work, must be clearly shown and must be done on the same sheet as the rest of the answer.",
+  "Omission of essential work will result in the loss of marks.",
+  "The intended marks for questions or parts of questions are given in brackets [].",
+  "Mathematical tables and graph papers are to be provided by the school.",
+];
+
 export const generateTestPDF = async (testId: string) => {
   try {
     // Fetch test data
@@ -263,7 +295,7 @@ export const generateTestPDF = async (testId: string) => {
     const pdf = new jsPDF();
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    
+
     // Add watermark to first page
     await addWatermark(pdf, settings, pageWidth, pageHeight);
 
@@ -271,40 +303,48 @@ export const generateTestPDF = async (testId: string) => {
     let yPos = await addHeader(pdf, settings, pageWidth);
 
     // Test title
-    pdf.setFontSize(16);
+    pdf.setFont(PRIMARY_FONT, "bold");
+    pdf.setFontSize(18);
     pdf.text(test.title, pageWidth / 2, yPos, { align: "center" });
+    yPos += 10;
+
+    // Paper details
+    const details: string[] = [];
+    if (test.subject) details.push(test.subject);
+    if (test.board) details.push(test.board);
+    if (test.grade) details.push(`Class ${test.grade}`);
+    if (test.topic) details.push(test.topic);
+
+    if (details.length > 0) {
+      pdf.setFont(PRIMARY_FONT, "normal");
+      pdf.setFontSize(BASE_FONT_SIZE);
+      pdf.text(details.join(" | "), pageWidth / 2, yPos, { align: "center" });
+      yPos += 8;
+    }
+
+    // Time and marks row
+    pdf.setFont(PRIMARY_FONT, "bold");
+    pdf.setFontSize(BASE_FONT_SIZE);
+    const durationText = `Time: ${formatDuration(test.duration_minutes)}`;
+    const marksText = `Max Marks: ${test.total_marks || 0}`;
+    pdf.text(durationText, 20, yPos);
+    pdf.text(marksText, pageWidth - 20, yPos, { align: "right" });
     yPos += 8;
 
-    // Test details
-    pdf.setFontSize(10);
-    pdf.setFont("helvetica", "normal");
-    const details = [];
-    if (test.subject) details.push(`Subject: ${test.subject}`);
-    if (test.board) details.push(`Board: ${test.board}`);
-    if (test.grade) details.push(`Class: ${test.grade}`);
-    if (test.duration_minutes) details.push(`Duration: ${test.duration_minutes} min`);
-    if (test.total_marks) details.push(`Total Marks: ${test.total_marks}`);
+    // Instructions to candidates
+    pdf.setFontSize(BASE_FONT_SIZE);
+    pdf.text("Instructions to Candidates:", 20, yPos);
+    yPos += 7;
 
-    pdf.text(details.join(" | "), pageWidth / 2, yPos, { align: "center" });
-    yPos += 15;
+    pdf.setFont(PRIMARY_FONT, "normal");
+    getInstructionList().forEach((instruction, index) => {
+      const instructionText = `${index + 1}. ${instruction}`;
+      const lines = pdf.splitTextToSize(instructionText, pageWidth - 40);
+      pdf.text(lines, 24, yPos);
+      yPos += lines.length * 6;
+    });
 
-    // Line separator
-    pdf.line(20, yPos, pageWidth - 20, yPos);
-    yPos += 10;
-
-    // Instructions
-    pdf.setFontSize(11);
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Instructions:", 20, yPos);
     yPos += 6;
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(9);
-    pdf.text("• Read each question carefully before answering", 22, yPos);
-    yPos += 5;
-    pdf.text("• Write your answers clearly and legibly", 22, yPos);
-    yPos += 5;
-    pdf.text("• Manage your time wisely", 22, yPos);
-    yPos += 10;
 
     // Questions - process sequentially to handle async image loading
     for (let index = 0; index < (testQuestions?.length || 0); index++) {
@@ -324,8 +364,8 @@ export const generateTestPDF = async (testId: string) => {
       }
 
       // Question number and marks
-      pdf.setFontSize(12);
-      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(BASE_FONT_SIZE);
+      pdf.setFont(PRIMARY_FONT, "bold");
       pdf.text(
         `Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`,
         20,
@@ -334,8 +374,8 @@ export const generateTestPDF = async (testId: string) => {
       yPos += 7;
 
       // Question text
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(12);
+      pdf.setFont(PRIMARY_FONT, "normal");
+      pdf.setFontSize(BASE_FONT_SIZE);
       const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
       pdf.text(questionLines, 25, yPos);
       yPos += questionLines.length * 5.5 + 5;
@@ -355,7 +395,7 @@ export const generateTestPDF = async (testId: string) => {
 
       // Options for MCQ
       if (question.question_type === "mcq" && question.options && Array.isArray(question.options)) {
-        pdf.setFontSize(12);
+        pdf.setFontSize(BASE_FONT_SIZE);
         question.options.forEach((option: any, optIndex: number) => {
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
           const optionLines = pdf.splitTextToSize(optionText, pageWidth - 50);
@@ -382,7 +422,7 @@ export const generateTestPDF = async (testId: string) => {
         const [contactR, contactG, contactB] = hexToRgb(settings.contact_info_color, [0, 0, 0]);
         pdf.setFontSize(settings.contact_info_font_size || 12);
         pdf.setTextColor(contactR, contactG, contactB);
-        pdf.setFont("helvetica", "normal");
+        pdf.setFont(PRIMARY_FONT, "normal");
         pdf.text(footerText.join(" | "), pageWidth / 2, pageHeight - 10, {
           align: "center",
         });

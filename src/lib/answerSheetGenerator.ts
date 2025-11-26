@@ -1,6 +1,9 @@
 import jsPDF from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
 
+const PRIMARY_FONT = "times";
+const BASE_FONT_SIZE = 12;
+
 interface InstituteSettings {
   institute_name: string;
   logo_url?: string;
@@ -110,20 +113,30 @@ const addWatermark = async (
   const centerX = pageWidth / 2;
   const centerY = pageHeight / 2;
 
+  let watermarkLogoHeight = 0;
+
   if (settings.use_logo_in_watermark && settings.logo_url) {
-    await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 140, 80, 0.15, true);
+    watermarkLogoHeight = await addCenteredImageToPDF(
+      pdf,
+      settings.logo_url,
+      centerX,
+      centerY,
+      180,
+      110,
+      0.18,
+      true
+    );
   }
 
   if (settings.watermark_text) {
-    pdf.setFontSize(80);
+    const textY = watermarkLogoHeight
+      ? centerY + watermarkLogoHeight / 2 + 4
+      : centerY;
+
+    pdf.setFontSize(100);
     pdf.setTextColor(220, 220, 220);
-    pdf.setFont("helvetica", "bold");
-    pdf.text(
-      settings.watermark_text,
-      centerX,
-      centerY,
-      { align: "center", angle: 45, baseline: "middle" }
-    );
+    pdf.setFont(PRIMARY_FONT, "bold");
+    pdf.text(settings.watermark_text, centerX, textY, { align: "center", baseline: "middle" });
     pdf.setTextColor(0, 0, 0);
   }
 };
@@ -141,7 +154,7 @@ const addHeader = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: num
   const [nameR, nameG, nameB] = hexToRgb(settings.institute_name_color, [0, 0, 0]);
   pdf.setTextColor(nameR, nameG, nameB);
   pdf.setFontSize(settings.institute_name_font_size || 22);
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont(PRIMARY_FONT, "bold");
   pdf.text(settings.institute_name || "Institute", pageWidth / 2, yPos, {
     align: "center",
   });
@@ -150,7 +163,7 @@ const addHeader = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: num
   // Subtitle if institute name is long enough
   pdf.setTextColor(0, 0, 0);
   pdf.setFontSize(14);
-  pdf.setFont("helvetica", "normal");
+  pdf.setFont(PRIMARY_FONT, "normal");
   const subtitle = settings.institute_name ? settings.institute_name : "";
   if (subtitle.length > 15) {
     pdf.text(subtitle, pageWidth / 2, yPos, { align: "center" });
@@ -205,6 +218,35 @@ const addImageToPDF = async (pdf: jsPDF, imageUrl: string, xPos: number, yPos: n
   }
 };
 
+const formatDuration = (durationMinutes?: number) => {
+  if (!durationMinutes || durationMinutes <= 0) return "-";
+
+  const hours = Math.floor(durationMinutes / 60);
+  const minutes = durationMinutes % 60;
+  const parts = [] as string[];
+
+  if (hours > 0) {
+    parts.push(`${hours} hr${hours > 1 ? "s" : ""}`);
+  }
+
+  if (minutes > 0) {
+    parts.push(`${minutes} min${minutes > 1 ? "s" : ""}`);
+  }
+
+  return parts.join(" ").trim();
+};
+
+const getInstructionList = (): string[] => [
+  "Answers to this Paper must be written on the paper provided separately.",
+  "You will not be allowed to write during the first 15 minutes, which should be spent in reading the question paper.",
+  "Attempt all questions. Write the answers in the answer sheet provided for this Paper, beginning each answer on a fresh page.",
+  "Attempt all questions from Section A and any four questions from Section B.",
+  "All working, including rough work, must be clearly shown and must be done on the same sheet as the rest of the answer.",
+  "Omission of essential work will result in the loss of marks.",
+  "The intended marks for questions or parts of questions are given in brackets [].",
+  "Mathematical tables and graph papers are to be provided by the school.",
+];
+
 export const generateAnswerSheetPDF = async (testId: string) => {
   try {
     // Fetch test data
@@ -242,7 +284,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     const pdf = new jsPDF();
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    
+
     // Add watermark to first page
     await addWatermark(pdf, settings, pageWidth, pageHeight);
 
@@ -250,27 +292,48 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     let yPos = await addHeader(pdf, settings, pageWidth);
 
     // Test title with ANSWER SHEET label
-    pdf.setFontSize(16);
-    pdf.setTextColor(220, 38, 38); // Red color for emphasis
+    pdf.setFont(PRIMARY_FONT, "bold");
+    pdf.setFontSize(18);
     pdf.text(`${test.title} - ANSWER SHEET`, pageWidth / 2, yPos, { align: "center" });
-    pdf.setTextColor(0, 0, 0);
+    yPos += 10;
+
+    // Paper details
+    const details: string[] = [];
+    if (test.subject) details.push(test.subject);
+    if (test.board) details.push(test.board);
+    if (test.grade) details.push(`Class ${test.grade}`);
+    if (test.topic) details.push(test.topic);
+
+    if (details.length > 0) {
+      pdf.setFont(PRIMARY_FONT, "normal");
+      pdf.setFontSize(BASE_FONT_SIZE);
+      pdf.text(details.join(" | "), pageWidth / 2, yPos, { align: "center" });
+      yPos += 8;
+    }
+
+    // Time and marks row
+    pdf.setFont(PRIMARY_FONT, "bold");
+    pdf.setFontSize(BASE_FONT_SIZE);
+    const durationText = `Time: ${formatDuration(test.duration_minutes)}`;
+    const marksText = `Max Marks: ${test.total_marks || 0}`;
+    pdf.text(durationText, 20, yPos);
+    pdf.text(marksText, pageWidth - 20, yPos, { align: "right" });
     yPos += 8;
 
-    // Test details
-    pdf.setFontSize(10);
-    pdf.setFont("helvetica", "normal");
-    const details = [];
-    if (test.subject) details.push(`Subject: ${test.subject}`);
-    if (test.board) details.push(`Board: ${test.board}`);
-    if (test.grade) details.push(`Class: ${test.grade}`);
-    if (test.total_marks) details.push(`Total Marks: ${test.total_marks}`);
+    // Instructions to candidates
+    pdf.setFontSize(BASE_FONT_SIZE);
+    pdf.text("Instructions to Candidates:", 20, yPos);
+    yPos += 7;
 
-    pdf.text(details.join(" | "), pageWidth / 2, yPos, { align: "center" });
-    yPos += 15;
+    pdf.setFont(PRIMARY_FONT, "normal");
+    getInstructionList().forEach((instruction, index) => {
+      const instructionText = `${index + 1}. ${instruction}`;
+      const lines = pdf.splitTextToSize(instructionText, pageWidth - 40);
+      pdf.text(lines, 24, yPos);
+      yPos += lines.length * 6;
+    });
 
-    // Line separator
-    pdf.line(20, yPos, pageWidth - 20, yPos);
-    yPos += 10;
+    yPos += 6;
 
     // Questions with answers - process sequentially to handle async image loading
     for (let index = 0; index < (testQuestions?.length || 0); index++) {
@@ -290,8 +353,8 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       }
 
       // Question number and marks
-      pdf.setFontSize(12);
-      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(BASE_FONT_SIZE);
+      pdf.setFont(PRIMARY_FONT, "bold");
       pdf.text(
         `Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`,
         20,
@@ -300,8 +363,8 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       yPos += 7;
 
       // Question text
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(11);
+      pdf.setFont(PRIMARY_FONT, "normal");
+      pdf.setFontSize(BASE_FONT_SIZE);
       const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
       pdf.text(questionLines, 25, yPos);
       yPos += questionLines.length * 5.5 + 5;
@@ -321,16 +384,16 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
       // Options for MCQ with correct answer highlighted
       if (question.question_type === "mcq" && question.options && Array.isArray(question.options)) {
-        pdf.setFontSize(11);
+        pdf.setFontSize(BASE_FONT_SIZE);
         question.options.forEach((option: any, optIndex: number) => {
           const isCorrect = option.is_correct;
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
-          
+
           if (isCorrect) {
-            pdf.setFont("helvetica", "bold");
+            pdf.setFont(PRIMARY_FONT, "bold");
           pdf.setTextColor(34, 197, 94); // Green color for correct answer
           } else {
-            pdf.setFont("helvetica", "normal");
+            pdf.setFont(PRIMARY_FONT, "normal");
             pdf.setTextColor(0, 0, 0);
           }
           
@@ -344,16 +407,16 @@ export const generateAnswerSheetPDF = async (testId: string) => {
           yPos += optionLines.length * 5.5 + 3;
         });
         pdf.setTextColor(0, 0, 0);
-        pdf.setFont("helvetica", "normal");
+        pdf.setFont(PRIMARY_FONT, "normal");
       }
 
       // Correct answer for non-MCQ questions
       if (question.question_type !== "mcq" && question.correct_answer) {
-        pdf.setFont("helvetica", "bold");
+        pdf.setFont(PRIMARY_FONT, "bold");
         pdf.setTextColor(34, 197, 94);
         pdf.text("Answer:", 30, yPos);
         yPos += 6;
-        pdf.setFont("helvetica", "normal");
+        pdf.setFont(PRIMARY_FONT, "normal");
         const answerLines = pdf.splitTextToSize(question.correct_answer, pageWidth - 50);
         pdf.text(answerLines, 30, yPos);
         yPos += answerLines.length * 5 + 3;
@@ -362,7 +425,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
       // Explanation if available
       if (question.explanation) {
-        pdf.setFont("helvetica", "italic");
+        pdf.setFont(PRIMARY_FONT, "italic");
         pdf.setTextColor(100, 100, 100);
         pdf.text("Explanation:", 30, yPos);
         yPos += 6;
@@ -389,7 +452,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
         const [contactR, contactG, contactB] = hexToRgb(settings.contact_info_color, [0, 0, 0]);
         pdf.setFontSize(settings.contact_info_font_size || 12);
         pdf.setTextColor(contactR, contactG, contactB);
-        pdf.setFont("helvetica", "normal");
+        pdf.setFont(PRIMARY_FONT, "normal");
         pdf.text(footerText.join(" | "), pageWidth / 2, pageHeight - 10, {
           align: "center",
         });

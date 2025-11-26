@@ -1,11 +1,41 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "npm:resend@2.0.0";
-
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY")
+  ?? Deno.env.get("Maileroo_API_KEY");
+const senderEmail = Deno.env.get("MAILEROO_FROM_EMAIL")
+  ?? "School Management <notifications@maileroo.com>";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const sendMail = async (payload: {
+  to: string[];
+  subject: string;
+  html: string;
+}) => {
+  if (!mailerooApiKey) {
+    throw new Error("MAILEROO_API_KEY not configured");
+  }
+
+  const response = await fetch("https://smtp.maileroo.com/api/v2/emails", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${mailerooApiKey}`,
+    },
+    body: JSON.stringify({
+      from: senderEmail,
+      ...payload,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Maileroo error: ${errorText}`);
+  }
+
+  return response.json();
 };
 
 serve(async (req) => {
@@ -16,8 +46,7 @@ serve(async (req) => {
   try {
     const { adminEmail, studentName, studentEmail, grade, board } = await req.json();
 
-    const emailResponse = await resend.emails.send({
-      from: "School Management <onboarding@resend.dev>",
+    const emailResponse = await sendMail({
       to: [adminEmail],
       subject: "New Student Registration - Pending Approval",
       html: `

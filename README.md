@@ -64,6 +64,15 @@ This project is built with:
 
 Simply open [Lovable](https://lovable.dev/projects/953f0dd6-5f38-4584-b03d-1632323fae18) and click on Share -> Publish.
 
+## Email delivery (Maileroo)
+
+Supabase Edge functions that handle registration (verification, approvals, rejections, and admin notifications) send email via Maileroo. Configure the following environment variables in your Supabase project so these functions can dispatch messages from your verified domain:
+
+- `MAILEROO_API_KEY`: Maileroo API key with permission to use the SMTP API (`https://smtp.maileroo.com/api/v2/emails`).
+- `MAILEROO_FROM_EMAIL`: Friendly from address on your Maileroo-sending domain (e.g., `School Management <notifications@maileroo.com>`).
+
+Add these to the Edge function environment in the Supabase dashboard before deploying `send-email-verification`, `notify-student-registration`, `notify-student-approval`, `notify-student-rejection`, and `notify-admin-new-student`.
+
 ## Can I connect a custom domain to my Lovable project?
 
 Yes, you can!

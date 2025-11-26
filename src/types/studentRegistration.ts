@@ -27,9 +27,6 @@ export interface StudentRegistration {
   parentEmail: string;
   parentPhone: string;
   occupation?: string | null;
-  username: string;
-  securityQuestion: string;
-  securityAnswer: string;
   emergencyContactName: string;
   emergencyContactNumber: string;
   bloodGroup?: string | null;
@@ -41,4 +38,9 @@ export interface StudentRegistration {
   approval_date?: string | null;
   rejection_reason?: string | null;
   registration_source?: "self_signup" | "admin_created";
+  student_email_verified?: boolean;
+  parent_email_verified?: boolean;
+  student_verification_token?: string | null;
+  parent_verification_token?: string | null;
+  verification_sent_at?: string | null;
 }

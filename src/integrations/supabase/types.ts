@@ -2142,9 +2142,11 @@ export type Database = {
           middle_name: string | null
           occupation: string | null
           parent_email: string | null
+          parent_email_verified: boolean | null
           parent_name: string | null
           parent_phone: string | null
           parent_relationship: string | null
+          parent_verification_token: string | null
           phone: string | null
           phone_number: string | null
           postal_code: string | null
@@ -2157,7 +2159,10 @@ export type Database = {
           school_name: string | null
           special_requirements: string | null
           state: string | null
+          student_email_verified: boolean | null
+          student_verification_token: string | null
           updated_at: string | null
+          verification_sent_at: string | null
         }
         Insert: {
           academic_year?: string | null
@@ -2185,9 +2190,11 @@ export type Database = {
           middle_name?: string | null
           occupation?: string | null
           parent_email?: string | null
+          parent_email_verified?: boolean | null
           parent_name?: string | null
           parent_phone?: string | null
           parent_relationship?: string | null
+          parent_verification_token?: string | null
           phone?: string | null
           phone_number?: string | null
           postal_code?: string | null
@@ -2200,7 +2207,10 @@ export type Database = {
           school_name?: string | null
           special_requirements?: string | null
           state?: string | null
+          student_email_verified?: boolean | null
+          student_verification_token?: string | null
           updated_at?: string | null
+          verification_sent_at?: string | null
         }
         Update: {
           academic_year?: string | null
@@ -2228,9 +2238,11 @@ export type Database = {
           middle_name?: string | null
           occupation?: string | null
           parent_email?: string | null
+          parent_email_verified?: boolean | null
           parent_name?: string | null
           parent_phone?: string | null
           parent_relationship?: string | null
+          parent_verification_token?: string | null
           phone?: string | null
           phone_number?: string | null
           postal_code?: string | null
@@ -2243,7 +2255,10 @@ export type Database = {
           school_name?: string | null
           special_requirements?: string | null
           state?: string | null
+          student_email_verified?: boolean | null
+          student_verification_token?: string | null
           updated_at?: string | null
+          verification_sent_at?: string | null
         }
         Relationships: []
       }

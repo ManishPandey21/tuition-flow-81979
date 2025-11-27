@@ -132,11 +132,11 @@ const addWatermark = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: 
   let watermarkLogoHeight = 0;
 
   if (settings.use_logo_in_watermark && settings.logo_url) {
-    watermarkLogoHeight = await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 250, 150, 0.18, true);
+    watermarkLogoHeight = await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 360, 210, 0.18, true);
   }
 
   if (settings.watermark_text) {
-    const textY = watermarkLogoHeight ? centerY + watermarkLogoHeight / 2 + 15 : centerY;
+    const textY = watermarkLogoHeight ? centerY + watermarkLogoHeight + 15 : centerY;
 
     pdf.setFontSize(36);
     pdf.setTextColor(220, 220, 220);

@@ -258,6 +258,11 @@ const getInstructionList = (): string[] => [
   "Mathematical tables and graph papers are to be provided by the school.",
 ];
 
+const setDefaultFont = (pdf: jsPDF) => {
+  pdf.setFont(PRIMARY_FONT, "normal");
+  pdf.setFontSize(BASE_FONT_SIZE);
+};
+
 export const generateTestPDF = async (testId: string) => {
   try {
     // Fetch test data

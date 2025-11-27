@@ -376,6 +376,7 @@ export const generateTestPDF = async (testId: string) => {
       yPos += 7;
 
       // Question text
+      setFont(pdf, "normal", BASE_FONT_SIZE);
       pdf.setFont(PRIMARY_FONT, "normal");
       pdf.setFontSize(BASE_FONT_SIZE);
       const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);

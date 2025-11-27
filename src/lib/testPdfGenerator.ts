@@ -35,8 +35,10 @@ interface InstituteSettings {
   use_logo_in_watermark?: boolean;
 }
 
-const PRIMARY_FONT = "Acumin Pro";
+const PRIMARY_FONT = "times";
 const BASE_FONT_SIZE = 12;
+const LEFT_MARGIN = 20;
+const RIGHT_MARGIN = 10;
 
 const hexToRgb = (hex?: string, fallback: [number, number, number] = [0, 0, 0]) => {
   if (!hex) return fallback;
@@ -376,7 +378,6 @@ export const generateTestPDF = async (testId: string) => {
       yPos += 7;
 
       // Question text
-      setFont(pdf, "normal", BASE_FONT_SIZE);
       pdf.setFont(PRIMARY_FONT, "normal");
       pdf.setFontSize(BASE_FONT_SIZE);
       const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);

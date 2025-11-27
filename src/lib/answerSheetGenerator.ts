@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 const PRIMARY_FONT = "times";
 const BASE_FONT_SIZE = 12;
+const LEFT_MARGIN = 20;
+const RIGHT_MARGIN = 10;
 
 interface InstituteSettings {
   institute_name: string;

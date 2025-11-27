@@ -129,7 +129,7 @@ const addWatermark = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: 
   const centerX = pageWidth / 2;
   const centerY = pageHeight / 2;
 
-  let watermarkLogoHeight = 10;
+  let watermarkLogoHeight = 48;
 
   if (settings.use_logo_in_watermark && settings.logo_url) {
     watermarkLogoHeight = await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 180, 110, 0.18, true);

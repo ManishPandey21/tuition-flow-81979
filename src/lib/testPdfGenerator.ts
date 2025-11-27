@@ -299,6 +299,9 @@ export const generateTestPDF = async (testId: string) => {
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
 
+    // Set default font for entire document
+    setDefaultFont(pdf);
+
     // Add watermark to first page
     await addWatermark(pdf, settings, pageWidth, pageHeight);
 

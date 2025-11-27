@@ -144,6 +144,7 @@ serve(async (req) => {
 
   } catch (error) {
     console.error("Error in verify-email:", error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(
       `<!DOCTYPE html>
       <html>
@@ -151,7 +152,7 @@ serve(async (req) => {
         <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
           <h1 style="color: #dc3545;">Verification Error</h1>
           <p>An error occurred during verification. Please try again or contact support.</p>
-          <p style="color: #666; font-size: 12px;">${error.message}</p>
+          <p style="color: #666; font-size: 12px;">${errorMessage}</p>
         </body>
       </html>`,
       {

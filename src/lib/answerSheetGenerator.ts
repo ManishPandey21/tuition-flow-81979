@@ -19,7 +19,7 @@ interface InstituteSettings {
 
 const hexToRgb = (hex?: string, fallback: [number, number, number] = [0, 0, 0]) => {
   if (!hex) return fallback;
-  const normalized = hex.replace('#', '');
+  const normalized = hex.replace("#", "");
   if (normalized.length === 3) {
     const r = parseInt(normalized[0] + normalized[0], 16);
     const g = parseInt(normalized[1] + normalized[1], 16);
@@ -47,7 +47,7 @@ const addCenteredImageToPDF = async (
   maxWidth: number,
   maxHeight = 60,
   opacity = 1,
-  centerVertically = false
+  centerVertically = false,
 ): Promise<number> => {
   try {
     const response = await fetch(imageUrl);
@@ -78,70 +78,49 @@ const addCenteredImageToPDF = async (
           const yCoordinate = centerVertically ? yPos - finalHeight / 2 : yPos;
 
           const pdfAny = pdf as any;
-          const hasGState = typeof pdfAny.setGState === 'function' && typeof pdfAny.GState === 'function';
+          const hasGState = typeof pdfAny.setGState === "function" && typeof pdfAny.GState === "function";
           if (hasGState) {
             const previousState = pdfAny.GState({ opacity: 1 });
             const watermarkState = pdfAny.GState({ opacity });
             pdfAny.setGState(watermarkState);
-            pdf.addImage(reader.result as string, 'JPEG', xPos, yCoordinate, finalWidth, finalHeight);
+            pdf.addImage(reader.result as string, "JPEG", xPos, yCoordinate, finalWidth, finalHeight);
             pdfAny.setGState(previousState);
           } else {
-            pdf.addImage(reader.result as string, 'JPEG', xPos, yCoordinate, finalWidth, finalHeight);
+            pdf.addImage(reader.result as string, "JPEG", xPos, yCoordinate, finalWidth, finalHeight);
           }
 
           resolve(finalHeight + 5);
         };
-        img.onerror = () => reject(new Error('Failed to load image'));
+        img.onerror = () => reject(new Error("Failed to load image"));
         img.src = reader.result as string;
       };
-      reader.onerror = () => reject(new Error('Failed to read image'));
+      reader.onerror = () => reject(new Error("Failed to read image"));
       reader.readAsDataURL(blob);
     });
   } catch (error) {
-    console.error('Error loading image:', error);
+    console.error("Error loading image:", error);
     return 0;
   }
 };
 
 // Helper function to add watermark
-const addWatermark = async (
-  pdf: jsPDF,
-  settings: InstituteSettings,
-  pageWidth: number,
-  pageHeight: number
-) => {
+const addWatermark = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: number, pageHeight: number) => {
   const centerX = pageWidth / 2;
   const centerY = pageHeight / 2;
 
   let watermarkLogoHeight = 0;
 
   if (settings.use_logo_in_watermark && settings.logo_url) {
-    watermarkLogoHeight = await addCenteredImageToPDF(
-      pdf,
-      settings.logo_url,
-      centerX,
-      centerY,
-      180,
-      110,
-      0.18,
-      true
-    );
+    watermarkLogoHeight = await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 360, 210, 0.18, true);
   }
 
   if (settings.watermark_text) {
-    const textY = watermarkLogoHeight
-      ? centerY + watermarkLogoHeight / 2 + 4
-      : centerY;
+    const textY = watermarkLogoHeight ? centerY + watermarkLogoHeight + 360 : centerY;
 
-    pdf.setFontSize(100);
+    pdf.setFontSize(36);
     pdf.setTextColor(220, 220, 220);
     pdf.setFont(PRIMARY_FONT, "bold");
-    pdf.text(
-      settings.watermark_text,
-      centerX,
-      centerY,
-      { align: "center", baseline: "middle" }
-    );
+    pdf.text(settings.watermark_text, centerX, centerY, { align: "center", baseline: "middle" });
     pdf.setTextColor(0, 0, 0);
   }
 };
@@ -174,16 +153,22 @@ const addHeader = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: num
     pdf.text(subtitle, pageWidth / 2, yPos, { align: "center" });
     yPos += 8;
   }
-  
+
   return yPos + 4;
 };
 
 // Helper function to load and add image to PDF
-const addImageToPDF = async (pdf: jsPDF, imageUrl: string, xPos: number, yPos: number, maxWidth: number): Promise<number> => {
+const addImageToPDF = async (
+  pdf: jsPDF,
+  imageUrl: string,
+  xPos: number,
+  yPos: number,
+  maxWidth: number,
+): Promise<number> => {
   try {
     const response = await fetch(imageUrl);
     const blob = await response.blob();
-    
+
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -193,32 +178,32 @@ const addImageToPDF = async (pdf: jsPDF, imageUrl: string, xPos: number, yPos: n
           let imgWidth = img.width;
           let imgHeight = img.height;
           const aspectRatio = imgWidth / imgHeight;
-          
+
           if (imgWidth > maxWidth) {
             imgWidth = maxWidth;
             imgHeight = imgWidth / aspectRatio;
           }
-          
+
           // Convert pixels to PDF units (approximately)
           const pdfWidth = imgWidth * 0.26;
           const pdfHeight = imgHeight * 0.26;
-          
+
           // Limit max height to prevent overflow
           const maxPdfHeight = 60;
-          const finalWidth = pdfHeight > maxPdfHeight ? (maxPdfHeight * aspectRatio) : pdfWidth;
+          const finalWidth = pdfHeight > maxPdfHeight ? maxPdfHeight * aspectRatio : pdfWidth;
           const finalHeight = pdfHeight > maxPdfHeight ? maxPdfHeight : pdfHeight;
-          
-          pdf.addImage(reader.result as string, 'JPEG', xPos, yPos, finalWidth, finalHeight);
+
+          pdf.addImage(reader.result as string, "JPEG", xPos, yPos, finalWidth, finalHeight);
           resolve(finalHeight + 5); // Return height used plus margin
         };
-        img.onerror = () => reject(new Error('Failed to load image'));
+        img.onerror = () => reject(new Error("Failed to load image"));
         img.src = reader.result as string;
       };
-      reader.onerror = () => reject(new Error('Failed to read image'));
+      reader.onerror = () => reject(new Error("Failed to read image"));
       reader.readAsDataURL(blob);
     });
   } catch (error) {
-    console.error('Error loading image:', error);
+    console.error("Error loading image:", error);
     return 0;
   }
 };
@@ -255,21 +240,19 @@ const getInstructionList = (): string[] => [
 export const generateAnswerSheetPDF = async (testId: string) => {
   try {
     // Fetch test data
-    const { data: test, error: testError } = await supabase
-      .from("tests")
-      .select("*")
-      .eq("id", testId)
-      .single();
+    const { data: test, error: testError } = await supabase.from("tests").select("*").eq("id", testId).single();
 
     if (testError) throw testError;
 
     // Fetch questions with answers
     const { data: testQuestions, error: questionsError } = await supabase
       .from("test_questions")
-      .select(`
+      .select(
+        `
         question_id,
         questions(*)
-      `)
+      `,
+      )
       .eq("test_id", testId)
       .order("question_order");
 
@@ -279,7 +262,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
     const { data: settings, error: settingsError } = await supabase
       .from("settings")
       .select(
-        "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark"
+        "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark",
       )
       .single();
 
@@ -360,11 +343,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       // Question number and marks
       pdf.setFontSize(BASE_FONT_SIZE);
       pdf.setFont(PRIMARY_FONT, "bold");
-      pdf.text(
-        `Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`,
-        20,
-        yPos
-      );
+      pdf.text(`Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`, 20, yPos);
       yPos += 7;
 
       // Question text
@@ -382,7 +361,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
           await addWatermark(pdf, settings, pageWidth, pageHeight);
           yPos = await addHeader(pdf, settings, pageWidth);
         }
-        
+
         const imageHeight = await addImageToPDF(pdf, question.image_url, 25, yPos, pageWidth - 50);
         yPos += imageHeight;
       }
@@ -396,19 +375,19 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
           if (isCorrect) {
             pdf.setFont(PRIMARY_FONT, "bold");
-          pdf.setTextColor(34, 197, 94); // Green color for correct answer
+            pdf.setTextColor(34, 197, 94); // Green color for correct answer
           } else {
             pdf.setFont(PRIMARY_FONT, "normal");
             pdf.setTextColor(0, 0, 0);
           }
-          
+
           const optionLines = pdf.splitTextToSize(optionText, pageWidth - 50);
           pdf.text(optionLines, 30, yPos);
-          
+
           if (isCorrect) {
             pdf.text(" ✓", pageWidth - 30, yPos);
           }
-          
+
           yPos += optionLines.length * 5.5 + 3;
         });
         pdf.setTextColor(0, 0, 0);

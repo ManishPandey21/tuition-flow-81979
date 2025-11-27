@@ -35,7 +35,7 @@ interface InstituteSettings {
   use_logo_in_watermark?: boolean;
 }
 
-const PRIMARY_FONT = "times";
+const PRIMARY_FONT = "Acumin Pro";
 const BASE_FONT_SIZE = 12;
 
 const hexToRgb = (hex?: string, fallback: [number, number, number] = [0, 0, 0]) => {
@@ -129,14 +129,14 @@ const addWatermark = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: 
   const centerX = pageWidth / 2;
   const centerY = pageHeight / 2;
 
-  let watermarkLogoHeight = 48;
+  let watermarkLogoHeight = 0;
 
   if (settings.use_logo_in_watermark && settings.logo_url) {
-    watermarkLogoHeight = await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 180, 110, 0.18, true);
+    watermarkLogoHeight = await addCenteredImageToPDF(pdf, settings.logo_url, centerX, centerY, 250, 150, 0.18, true);
   }
 
   if (settings.watermark_text) {
-    const textY = watermarkLogoHeight ? centerY + watermarkLogoHeight / 2 + 4 : centerY;
+    const textY = watermarkLogoHeight ? centerY + watermarkLogoHeight / 2 + 15 : centerY;
 
     pdf.setFontSize(36);
     pdf.setTextColor(220, 220, 220);

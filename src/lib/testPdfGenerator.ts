@@ -136,7 +136,7 @@ const addWatermark = async (pdf: jsPDF, settings: InstituteSettings, pageWidth: 
   }
 
   if (settings.watermark_text) {
-    const textY = watermarkLogoHeight ? centerY + watermarkLogoHeight + 15 : centerY;
+    const textY = watermarkLogoHeight ? centerY + watermarkLogoHeight + 36 : centerY;
 
     pdf.setFontSize(36);
     pdf.setTextColor(220, 220, 220);

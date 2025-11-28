@@ -173,6 +173,13 @@ const Auth = () => {
     return role.charAt(0).toUpperCase() + role.slice(1);
   };
 
+  // Redirect students to self-registration page when they try to sign up
+  const handleTabChange = (value: string) => {
+    if (value === "signup" && role === "student") {
+      navigate("/student-signup");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-subtle flex items-center justify-center p-4">
       <div className="w-full max-w-md">
@@ -196,14 +203,18 @@ const Auth = () => {
               {getRoleTitle()} Portal
             </CardTitle>
             <CardDescription className="text-center">
-              Sign in or create your account to continue
+              {role === "student" 
+                ? "Sign in to access your account" 
+                : "Sign in or create your account to continue"}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="signin" className="w-full">
+            <Tabs defaultValue="signin" className="w-full" onValueChange={handleTabChange}>
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                <TabsTrigger value="signup">
+                  {role === "student" ? "Register" : "Sign Up"}
+                </TabsTrigger>
               </TabsList>
               
               <TabsContent value="signin">

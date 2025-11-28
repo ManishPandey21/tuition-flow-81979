@@ -134,11 +134,11 @@ serve(async (req) => {
         console.error('Failed to queue payment confirmation email', notificationError);
       }
       
-      const resendApiKey = Deno.env.get('RESEND_API_KEY');
-      const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'EduManage <no-reply@example.com>';
+      const mailerooApiKey = Deno.env.get('MAILEROO_API_KEY');
+      const mailerooFrom = Deno.env.get('MAILEROO_FROM_EMAIL') ?? 'EduManage <no-reply@example.com>';
 
-      if (!resendApiKey) {
-        console.warn('RESEND_API_KEY not configured; skipping payment confirmation email');
+      if (!mailerooApiKey) {
+        console.warn('MAILEROO_API_KEY not configured; skipping payment confirmation email');
       } else {
         const { data: parentProfile, error: parentError } = await supabaseClient
           .from('parents')
@@ -177,10 +177,10 @@ serve(async (req) => {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${resendApiKey}`,
+              Authorization: `Bearer ${mailerooApiKey}`,
             },
             body: JSON.stringify({
-              from: resendFrom,
+              from: mailerooFrom,
               to: parentProfile.email,
               subject: `Payment received for ${studentName}`,
               html,

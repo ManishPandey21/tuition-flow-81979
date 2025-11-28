@@ -62,18 +62,18 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+    const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
 
     if (!supabaseUrl || !supabaseServiceKey) {
       throw new Error("Missing Supabase environment variables");
     }
 
-    if (!resendApiKey) {
-      console.warn("RESEND_API_KEY not configured");
+    if (!mailerooApiKey) {
+      console.warn("MAILEROO_API_KEY not configured");
       return new Response(
         JSON.stringify({
           skipped: true,
-          reason: "RESEND_API_KEY not configured",
+          reason: "MAILEROO_API_KEY not configured",
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -95,7 +95,7 @@ serve(async (req) => {
       paymentLink,
     } = payload;
 
-    const senderEmail = Deno.env.get("RESEND_FROM_EMAIL") ||
+    const senderEmail = Deno.env.get("MAILEROO_FROM_EMAIL") ||
       "EduManage <no-reply@example.com>";
 
     let subject = "";
@@ -223,7 +223,7 @@ serve(async (req) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${resendApiKey}`,
+        Authorization: `Bearer ${mailerooApiKey}`,
       },
       body: JSON.stringify({
         from: senderEmail,

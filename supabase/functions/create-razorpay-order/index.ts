@@ -128,7 +128,6 @@ serve(async (req) => {
         amount: order.amount,
         currency: order.currency,
         transactionId: transaction.id,
-        keyId: razorpayKeyId,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

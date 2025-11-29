@@ -130,14 +130,22 @@ export const StudentSignupForm = () => {
     reader.readAsDataURL(file);
   };
 
-  useEffect(() => {
-    const subscription = form.watch((value, info) => {
-      if (info.name === "profilePhoto" && value.profilePhoto instanceof File) {
-        handlePhotoChange(value.profilePhoto);
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [form]);
+  const getStepFields = (stepIndex: number): Array<keyof StudentSignupFormData> => {
+    switch (stepIndex) {
+      case 0:
+        return ["firstName", "lastName", "dateOfBirth"];
+      case 1:
+        return ["email", "phoneNumber", "addressLine1", "city", "state", "postalCode", "country"];
+      case 2:
+        return ["schoolName", "grade", "board", "academicYear"];
+      case 3:
+        return ["parentName", "parentRelationship", "parentEmail", "parentPhone", "emergencyContactName", "emergencyContactNumber"];
+      case 4:
+        return ["terms"];
+      default:
+        return [];
+    }
+  };
 
   const goNext = () => setStep((prev) => Math.min(prev + 1, steps.length - 1));
   const goBack = () => setStep((prev) => Math.max(prev - 1, 0));
@@ -575,7 +583,8 @@ export const StudentSignupForm = () => {
                 <Button
                   type="button"
                   onClick={async () => {
-                    const valid = await form.trigger();
+                    const fieldsToValidate = getStepFields(step);
+                    const valid = await form.trigger(fieldsToValidate);
                     if (valid) goNext();
                   }}
                 >

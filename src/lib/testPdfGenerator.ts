@@ -372,16 +372,16 @@ export const generateTestPDF = async (testId: string) => {
       }
 
       // Question number and marks
-      pdf.setFontSize(BASE_FONT_SIZE);
       pdf.setFont(PRIMARY_FONT, "bold");
-      pdf.text(`Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`, 20, yPos);
+      pdf.setFontSize(BASE_FONT_SIZE);
+      pdf.text(`Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`, LEFT_MARGIN, yPos);
       yPos += 7;
 
       // Question text
       pdf.setFont(PRIMARY_FONT, "normal");
       pdf.setFontSize(BASE_FONT_SIZE);
-      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
-      pdf.text(questionLines, 25, yPos);
+      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
+      pdf.text(questionLines, LEFT_MARGIN + 5, yPos);
       yPos += questionLines.length * 5.5 + 5;
 
       // Add image if present
@@ -399,11 +399,12 @@ export const generateTestPDF = async (testId: string) => {
 
       // Options for MCQ
       if (question.question_type === "mcq" && question.options && Array.isArray(question.options)) {
+        pdf.setFont(PRIMARY_FONT, "normal");
         pdf.setFontSize(BASE_FONT_SIZE);
         question.options.forEach((option: any, optIndex: number) => {
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
-          const optionLines = pdf.splitTextToSize(optionText, pageWidth - 50);
-          pdf.text(optionLines, 30, yPos);
+          const optionLines = pdf.splitTextToSize(optionText, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+          pdf.text(optionLines, LEFT_MARGIN + 10, yPos);
           yPos += optionLines.length * 5.5 + 3;
         });
       }

@@ -28,7 +28,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detailStudent, setDetailStudent] = useState<StudentRegistration | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const [filters, setFilters] = useState<Filters>({ board: "", grade: "", startDate: "", endDate: "", search: "" });
+  const [filters, setFilters] = useState<Filters>({ board: "all", grade: "", startDate: "", endDate: "", search: "" });
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["pending-student-registrations"],
@@ -87,7 +87,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
   const filtered = useMemo(() => {
     if (!data) return [];
     return data.filter((student) => {
-      const matchesBoard = !filters.board || student.board === filters.board;
+      const matchesBoard = !filters.board || filters.board === "all" || student.board === filters.board;
       const matchesGrade = !filters.grade || student.grade === filters.grade;
       const matchesSearch = !filters.search || [student.firstName, student.lastName, student.email, student.phoneNumber].join(" ").toLowerCase().includes(filters.search.toLowerCase());
       const matchesDate = (() => {
@@ -167,7 +167,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                 <SelectValue placeholder="Filter by Board" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Boards</SelectItem>
+                <SelectItem value="all">All Boards</SelectItem>
                 <SelectItem value="ICSE">ICSE</SelectItem>
                 <SelectItem value="CBSE">CBSE</SelectItem>
                 <SelectItem value="IGCSE">IGCSE</SelectItem>

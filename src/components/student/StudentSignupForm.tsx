@@ -54,9 +54,6 @@ const studentSignupSchema = z
     occupation: z.string().optional(),
     emergencyContactName: z.string().min(2, "Emergency contact is required"),
     emergencyContactNumber: z.string().regex(phoneRegex, "Use format +91-XXXXXXXXXX"),
-    bloodGroup: z.string().optional(),
-    medicalConditions: z.string().optional(),
-    specialRequirements: z.string().optional(),
     terms: z.boolean().refine((val) => val === true, "You must accept terms"),
   });
 
@@ -96,9 +93,6 @@ export const StudentSignupForm = () => {
       occupation: "",
       emergencyContactName: "",
       emergencyContactNumber: "",
-      bloodGroup: "",
-      medicalConditions: "",
-      specialRequirements: "",
       terms: false,
     },
   });
@@ -218,9 +212,6 @@ export const StudentSignupForm = () => {
         occupation: values.occupation || null,
         emergency_contact_name: values.emergencyContactName,
         emergency_contact_number: values.emergencyContactNumber,
-        blood_group: values.bloodGroup || null,
-        medical_conditions: values.medicalConditions || null,
-        special_requirements: values.specialRequirements || null,
         approval_status: "pending" as ApprovalStatus,
         registration_source: "self_signup",
         registration_date: format(new Date(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
@@ -503,27 +494,6 @@ export const StudentSignupForm = () => {
               <FormItem>
                 <FormLabel>Emergency Contact Number</FormLabel>
                 <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="bloodGroup" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Blood Group (optional)</FormLabel>
-                <FormControl><Input {...field} placeholder="A+, B+, etc." /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="medicalConditions" render={({ field }) => (
-              <FormItem className="md:col-span-2">
-                <FormLabel>Medical Conditions/Allergies (optional)</FormLabel>
-                <FormControl><Textarea {...field} placeholder="List any medical conditions or allergies" /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="specialRequirements" render={({ field }) => (
-              <FormItem className="md:col-span-2">
-                <FormLabel>Special Requirements (optional)</FormLabel>
-                <FormControl><Textarea {...field} placeholder="Any special needs or accommodations" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />

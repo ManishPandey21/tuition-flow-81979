@@ -309,6 +309,9 @@ export const generateTestPDF = async (testId: string) => {
 
     // Add header to first page
     let yPos = await addHeader(pdf, settings, pageWidth);
+    
+    // Reset font after header
+    setDefaultFont(pdf);
 
     // Test title
     pdf.setFont(PRIMARY_FONT, "bold");
@@ -369,9 +372,13 @@ export const generateTestPDF = async (testId: string) => {
 
         // Add header to new page
         yPos = await addHeader(pdf, settings, pageWidth);
+        
+        // Reset font after header
+        setDefaultFont(pdf);
       }
 
       // Question number and marks
+      setDefaultFont(pdf);
       pdf.setFont(PRIMARY_FONT, "bold");
       pdf.setFontSize(BASE_FONT_SIZE);
       pdf.text(`Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`, LEFT_MARGIN, yPos);
@@ -380,7 +387,7 @@ export const generateTestPDF = async (testId: string) => {
       // Question text
       pdf.setFont(PRIMARY_FONT, "normal");
       pdf.setFontSize(BASE_FONT_SIZE);
-      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
+      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - LEFT_MARGIN - RIGHT_MARGIN);
       pdf.text(questionLines, LEFT_MARGIN + 5, yPos);
       yPos += questionLines.length * 5.5 + 5;
 
@@ -391,6 +398,7 @@ export const generateTestPDF = async (testId: string) => {
           pdf.addPage();
           await addWatermark(pdf, settings, pageWidth, pageHeight);
           yPos = await addHeader(pdf, settings, pageWidth);
+          setDefaultFont(pdf);
         }
 
         const imageHeight = await addImageToPDF(pdf, question.image_url, 25, yPos, pageWidth - 50);
@@ -403,7 +411,7 @@ export const generateTestPDF = async (testId: string) => {
         pdf.setFontSize(BASE_FONT_SIZE);
         question.options.forEach((option: any, optIndex: number) => {
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
-          const optionLines = pdf.splitTextToSize(optionText, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+          const optionLines = pdf.splitTextToSize(optionText, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
           pdf.text(optionLines, LEFT_MARGIN + 10, yPos);
           yPos += optionLines.length * 5.5 + 3;
         });

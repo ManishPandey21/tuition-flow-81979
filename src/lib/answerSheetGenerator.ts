@@ -288,6 +288,9 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
     // Add header to first page
     let yPos = await addHeader(pdf, settings, pageWidth);
+    
+    // Reset font after header
+    setDefaultFont(pdf);
 
     // Test title with ANSWER SHEET label
     pdf.setFont(PRIMARY_FONT, "bold");
@@ -348,9 +351,13 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
         // Add header to new page
         yPos = await addHeader(pdf, settings, pageWidth);
+        
+        // Reset font after header
+        setDefaultFont(pdf);
       }
 
       // Question number and marks
+      setDefaultFont(pdf);
       pdf.setFont(PRIMARY_FONT, "bold");
       pdf.setFontSize(BASE_FONT_SIZE);
       pdf.text(`Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`, LEFT_MARGIN, yPos);
@@ -359,7 +366,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       // Question text
       pdf.setFont(PRIMARY_FONT, "normal");
       pdf.setFontSize(BASE_FONT_SIZE);
-      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
+      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - LEFT_MARGIN - RIGHT_MARGIN);
       pdf.text(questionLines, LEFT_MARGIN + 5, yPos);
       yPos += questionLines.length * 5.5 + 5;
 
@@ -370,6 +377,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
           pdf.addPage();
           await addWatermark(pdf, settings, pageWidth, pageHeight);
           yPos = await addHeader(pdf, settings, pageWidth);
+          setDefaultFont(pdf);
         }
 
         const imageHeight = await addImageToPDF(pdf, question.image_url, 25, yPos, pageWidth - 50);
@@ -392,7 +400,7 @@ export const generateAnswerSheetPDF = async (testId: string) => {
             pdf.setTextColor(0, 0, 0);
           }
 
-          const optionLines = pdf.splitTextToSize(optionText, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+          const optionLines = pdf.splitTextToSize(optionText, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
           pdf.text(optionLines, LEFT_MARGIN + 10, yPos);
 
           if (isCorrect) {
@@ -401,8 +409,10 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
           yPos += optionLines.length * 5.5 + 3;
         });
+        
+        // Reset to default after options
         pdf.setTextColor(0, 0, 0);
-        pdf.setFont(PRIMARY_FONT, "normal");
+        setDefaultFont(pdf);
       }
 
       // Correct answer for non-MCQ questions
@@ -414,10 +424,13 @@ export const generateAnswerSheetPDF = async (testId: string) => {
         yPos += 6;
         pdf.setFont(PRIMARY_FONT, "normal");
         pdf.setFontSize(BASE_FONT_SIZE);
-        const answerLines = pdf.splitTextToSize(question.correct_answer, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+        const answerLines = pdf.splitTextToSize(question.correct_answer, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
         pdf.text(answerLines, LEFT_MARGIN + 10, yPos);
         yPos += answerLines.length * 5 + 3;
+        
+        // Reset to default after answer
         pdf.setTextColor(0, 0, 0);
+        setDefaultFont(pdf);
       }
 
       // Explanation if available
@@ -427,10 +440,13 @@ export const generateAnswerSheetPDF = async (testId: string) => {
         pdf.setTextColor(100, 100, 100);
         pdf.text("Explanation:", LEFT_MARGIN + 10, yPos);
         yPos += 6;
-        const explanationLines = pdf.splitTextToSize(question.explanation, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+        const explanationLines = pdf.splitTextToSize(question.explanation, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
         pdf.text(explanationLines, LEFT_MARGIN + 10, yPos);
         yPos += explanationLines.length * 5;
+        
+        // Reset to default after explanation
         pdf.setTextColor(0, 0, 0);
+        setDefaultFont(pdf);
       }
 
       yPos += 10;

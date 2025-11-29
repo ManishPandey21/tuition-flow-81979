@@ -536,7 +536,10 @@ export const StudentSignupForm = () => {
             <FormField control={form.control} name="terms" render={({ field }) => (
               <FormItem>
                 <div className="flex items-start space-x-3 rounded-md border p-4">
-                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                  <Checkbox 
+                    checked={field.value} 
+                    onCheckedChange={(checked) => field.onChange(checked === true)} 
+                  />
                   <div className="space-y-1">
                     <FormLabel>Accept Terms & Conditions</FormLabel>
                     <p className="text-sm text-muted-foreground">I agree to the platform policies and confirm the information provided is accurate.</p>

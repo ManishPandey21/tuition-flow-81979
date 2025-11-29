@@ -351,16 +351,16 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       }
 
       // Question number and marks
-      pdf.setFontSize(BASE_FONT_SIZE);
       pdf.setFont(PRIMARY_FONT, "bold");
-      pdf.text(`Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`, 20, yPos);
+      pdf.setFontSize(BASE_FONT_SIZE);
+      pdf.text(`Q${index + 1}. (${question.marks} mark${question.marks > 1 ? "s" : ""})`, LEFT_MARGIN, yPos);
       yPos += 7;
 
       // Question text
       pdf.setFont(PRIMARY_FONT, "normal");
       pdf.setFontSize(BASE_FONT_SIZE);
-      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - 40);
-      pdf.text(questionLines, 25, yPos);
+      const questionLines = pdf.splitTextToSize(question.question_text, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 10);
+      pdf.text(questionLines, LEFT_MARGIN + 5, yPos);
       yPos += questionLines.length * 5.5 + 5;
 
       // Add image if present
@@ -378,21 +378,22 @@ export const generateAnswerSheetPDF = async (testId: string) => {
 
       // Options for MCQ with correct answer highlighted
       if (question.question_type === "mcq" && question.options && Array.isArray(question.options)) {
-        pdf.setFontSize(BASE_FONT_SIZE);
         question.options.forEach((option: any, optIndex: number) => {
           const isCorrect = option.is_correct;
           const optionText = `${String.fromCharCode(65 + optIndex)}. ${option.text}`;
 
           if (isCorrect) {
             pdf.setFont(PRIMARY_FONT, "bold");
+            pdf.setFontSize(BASE_FONT_SIZE);
             pdf.setTextColor(34, 197, 94); // Green color for correct answer
           } else {
             pdf.setFont(PRIMARY_FONT, "normal");
+            pdf.setFontSize(BASE_FONT_SIZE);
             pdf.setTextColor(0, 0, 0);
           }
 
-          const optionLines = pdf.splitTextToSize(optionText, pageWidth - 50);
-          pdf.text(optionLines, 30, yPos);
+          const optionLines = pdf.splitTextToSize(optionText, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+          pdf.text(optionLines, LEFT_MARGIN + 10, yPos);
 
           if (isCorrect) {
             pdf.text(" ✓", pageWidth - 30, yPos);
@@ -407,12 +408,14 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       // Correct answer for non-MCQ questions
       if (question.question_type !== "mcq" && question.correct_answer) {
         pdf.setFont(PRIMARY_FONT, "bold");
+        pdf.setFontSize(BASE_FONT_SIZE);
         pdf.setTextColor(34, 197, 94);
-        pdf.text("Answer:", 30, yPos);
+        pdf.text("Answer:", LEFT_MARGIN + 10, yPos);
         yPos += 6;
         pdf.setFont(PRIMARY_FONT, "normal");
-        const answerLines = pdf.splitTextToSize(question.correct_answer, pageWidth - 50);
-        pdf.text(answerLines, 30, yPos);
+        pdf.setFontSize(BASE_FONT_SIZE);
+        const answerLines = pdf.splitTextToSize(question.correct_answer, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+        pdf.text(answerLines, LEFT_MARGIN + 10, yPos);
         yPos += answerLines.length * 5 + 3;
         pdf.setTextColor(0, 0, 0);
       }
@@ -420,11 +423,12 @@ export const generateAnswerSheetPDF = async (testId: string) => {
       // Explanation if available
       if (question.explanation) {
         pdf.setFont(PRIMARY_FONT, "italic");
+        pdf.setFontSize(BASE_FONT_SIZE);
         pdf.setTextColor(100, 100, 100);
-        pdf.text("Explanation:", 30, yPos);
+        pdf.text("Explanation:", LEFT_MARGIN + 10, yPos);
         yPos += 6;
-        const explanationLines = pdf.splitTextToSize(question.explanation, pageWidth - 50);
-        pdf.text(explanationLines, 30, yPos);
+        const explanationLines = pdf.splitTextToSize(question.explanation, pageWidth - LEFT_MARGIN - RIGHT_MARGIN - 20);
+        pdf.text(explanationLines, LEFT_MARGIN + 10, yPos);
         yPos += explanationLines.length * 5;
         pdf.setTextColor(0, 0, 0);
       }

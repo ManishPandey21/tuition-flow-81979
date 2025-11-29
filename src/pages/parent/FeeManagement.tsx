@@ -401,7 +401,7 @@ export default function FeeManagement() {
       if (error) throw error;
 
       const options = {
-        key: data.razorpayKeyId,
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
         amount: data.order.amount,
         currency: data.order.currency,
         name: "School Fee Payment",

@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, BookOpen, GraduationCap, BarChart3, DollarSign, TrendingUp, AlertCircle, CheckCircle, Calendar, FileText, Settings, UserCog, Download, Bell } from "lucide-react";
+import { Users, BookOpen, GraduationCap, BarChart3, DollarSign, TrendingUp, AlertCircle, CheckCircle, Calendar, FileText, Settings, UserCog, Download, Bell, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
@@ -288,6 +288,13 @@ const AdminDashboard = () => {
       icon: FileText,
       route: "/admin/tests",
       color: "from-cyan-500 to-blue-600"
+    },
+    {
+      title: "Email Communications",
+      description: "Send bulk emails to parents & students",
+      icon: Mail,
+      route: "/admin/emails",
+      color: "from-violet-500 to-purple-600"
     },
     {
       title: "Settings",

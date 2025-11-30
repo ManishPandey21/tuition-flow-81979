@@ -178,7 +178,6 @@ serve(async (req) => {
               errorData = { message: await response.text() };
             }
             console.error(`Failed to send to ${recipient.email}:`, JSON.stringify(errorData));
-            console.error(`Request payload was:`, JSON.stringify(emailPayload));
             failedCount++;
             
             // Log failed event

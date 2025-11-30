@@ -50,15 +50,12 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
             full_name,
             email,
             student_id,
-            students!inner(id, class_id, grade, board)
+            students!inner(id, grade, board)
           `);
 
         if (selectionType === 'single' && selectedId) {
           query = query.eq('id', selectedId);
           filter.parentId = selectedId;
-        } else if (selectionType === 'class' && selectedId) {
-          query = query.eq('students.class_id', selectedId);
-          filter.classId = selectedId;
         } else if (selectionType === 'grade' && selectedGrade) {
           query = query.eq('students.grade', selectedGrade);
           filter.grade = selectedGrade;
@@ -73,7 +70,6 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
             id,
             full_name,
             email,
-            class_id,
             grade,
             board
           `);
@@ -81,9 +77,6 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
         if (selectionType === 'single' && selectedId) {
           query = query.eq('id', selectedId);
           filter.studentId = selectedId;
-        } else if (selectionType === 'class' && selectedId) {
-          query = query.eq('class_id', selectedId);
-          filter.classId = selectedId;
         } else if (selectionType === 'grade' && selectedGrade) {
           query = query.eq('grade', selectedGrade);
           filter.grade = selectedGrade;
@@ -114,7 +107,6 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
     if (
       selectionType === 'all' ||
       (selectionType === 'single' && selectedId) ||
-      (selectionType === 'class' && selectedId) ||
       (selectionType === 'grade' && selectedGrade) ||
       (selectionType === 'board' && selectedBoard)
     ) {
@@ -177,26 +169,6 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
               </div>
             </div>
 
-            <div className="flex items-start space-x-3">
-              <RadioGroupItem value="class" id="class" />
-              <div className="flex-1">
-                <Label htmlFor="class" className="font-medium">All {type === 'parents' ? 'Parents' : 'Students'} from a Class</Label>
-                {selectionType === 'class' && (
-                  <Select value={selectedId} onValueChange={setSelectedId}>
-                    <SelectTrigger className="mt-2">
-                      <SelectValue placeholder="Select class" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {classes?.map((cls) => (
-                        <SelectItem key={cls.id} value={cls.id}>
-                          {cls.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-            </div>
 
             <div className="flex items-start space-x-3">
               <RadioGroupItem value="grade" id="grade" />

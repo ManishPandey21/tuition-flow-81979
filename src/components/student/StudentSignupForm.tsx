@@ -264,32 +264,32 @@ export const StudentSignupForm = () => {
     switch (step) {
       case 0:
         return (
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 gap-4" key="step-0">
             <FormField control={form.control} name="firstName" render={({ field }) => (
               <FormItem>
                 <FormLabel>First Name</FormLabel>
-                <FormControl><Input {...field} placeholder="First name" /></FormControl>
+                <FormControl><Input {...field} key="firstName" placeholder="First name" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="middleName" render={({ field }) => (
               <FormItem>
                 <FormLabel>Middle Name</FormLabel>
-                <FormControl><Input {...field} placeholder="Middle name" /></FormControl>
+                <FormControl><Input {...field} key="middleName" placeholder="Middle name" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="lastName" render={({ field }) => (
               <FormItem>
                 <FormLabel>Last Name</FormLabel>
-                <FormControl><Input {...field} placeholder="Last name" /></FormControl>
+                <FormControl><Input {...field} key="lastName" placeholder="Last name" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
               <FormItem>
                 <FormLabel>Date of Birth</FormLabel>
-                <FormControl><Input type="date" {...field} /></FormControl>
+                <FormControl><Input type="date" {...field} key="dateOfBirth" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -330,60 +330,60 @@ export const StudentSignupForm = () => {
         );
       case 1:
         return (
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 gap-4" key="step-1">
             <FormField control={form.control} name="email" render={({ field }) => (
               <FormItem>
                 <FormLabel>Email</FormLabel>
-                <FormControl><Input type="email" placeholder="student@example.com" {...field} /></FormControl>
+                <FormControl><Input type="email" placeholder="student@example.com" {...field} key="email" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="phoneNumber" render={({ field }) => (
               <FormItem>
                 <FormLabel>Phone Number</FormLabel>
-                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} /></FormControl>
+                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} key="phoneNumber" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="alternatePhoneNumber" render={({ field }) => (
               <FormItem>
                 <FormLabel>Alternate Phone</FormLabel>
-                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} /></FormControl>
+                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} key="alternatePhoneNumber" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="addressLine1" render={({ field }) => (
               <FormItem className="md:col-span-2">
                 <FormLabel>Address</FormLabel>
-                <FormControl><Textarea placeholder="Street address" {...field} /></FormControl>
+                <FormControl><Textarea placeholder="Street address" {...field} key="addressLine1" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="city" render={({ field }) => (
               <FormItem>
                 <FormLabel>City</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="city" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="state" render={({ field }) => (
               <FormItem>
                 <FormLabel>State/Province</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="state" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="postalCode" render={({ field }) => (
               <FormItem>
                 <FormLabel>Postal Code</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="postalCode" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="country" render={({ field }) => (
               <FormItem>
                 <FormLabel>Country</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="country" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -391,18 +391,18 @@ export const StudentSignupForm = () => {
         );
       case 2:
         return (
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 gap-4" key="step-2">
             <FormField control={form.control} name="schoolName" render={({ field }) => (
               <FormItem>
                 <FormLabel>Current School/Institution</FormLabel>
-                <FormControl><Input {...field} placeholder="School name" /></FormControl>
+                <FormControl><Input {...field} key="schoolName" placeholder="School name" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="grade" render={({ field }) => (
               <FormItem>
                 <FormLabel>Grade/Class/Standard</FormLabel>
-                <FormControl><Input {...field} placeholder="10" /></FormControl>
+                <FormControl><Input {...field} key="grade" placeholder="10" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -425,21 +425,21 @@ export const StudentSignupForm = () => {
             <FormField control={form.control} name="academicYear" render={({ field }) => (
               <FormItem>
                 <FormLabel>Academic Year</FormLabel>
-                <FormControl><Input {...field} placeholder="2024-2025" /></FormControl>
+                <FormControl><Input {...field} key="academicYear" placeholder="2024-2025" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="rollNumber" render={({ field }) => (
               <FormItem>
                 <FormLabel>Roll Number (optional)</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="rollNumber" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="previousSchool" render={({ field }) => (
               <FormItem>
                 <FormLabel>Previous School Details</FormLabel>
-                <FormControl><Textarea {...field} placeholder="Add any previous school information" /></FormControl>
+                <FormControl><Textarea {...field} key="previousSchool" placeholder="Add any previous school information" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -447,53 +447,53 @@ export const StudentSignupForm = () => {
         );
       case 3:
         return (
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 gap-4" key="step-3">
             <FormField control={form.control} name="parentName" render={({ field }) => (
               <FormItem>
                 <FormLabel>Parent/Guardian Name</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="parentName" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="parentRelationship" render={({ field }) => (
               <FormItem>
                 <FormLabel>Relationship</FormLabel>
-                <FormControl><Input {...field} placeholder="Father/Mother/Guardian" /></FormControl>
+                <FormControl><Input {...field} key="parentRelationship" placeholder="Father/Mother/Guardian" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="parentEmail" render={({ field }) => (
               <FormItem>
                 <FormLabel>Parent Email</FormLabel>
-                <FormControl><Input type="email" {...field} /></FormControl>
+                <FormControl><Input type="email" {...field} key="parentEmail" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="parentPhone" render={({ field }) => (
               <FormItem>
                 <FormLabel>Parent Phone</FormLabel>
-                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} /></FormControl>
+                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} key="parentPhone" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="occupation" render={({ field }) => (
               <FormItem className="md:col-span-2">
                 <FormLabel>Occupation (optional)</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="occupation" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="emergencyContactName" render={({ field }) => (
               <FormItem>
                 <FormLabel>Emergency Contact Name</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
+                <FormControl><Input {...field} key="emergencyContactName" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
             <FormField control={form.control} name="emergencyContactNumber" render={({ field }) => (
               <FormItem>
                 <FormLabel>Emergency Contact Number</FormLabel>
-                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} /></FormControl>
+                <FormControl><Input placeholder="+91-XXXXXXXXXX" {...field} key="emergencyContactNumber" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -502,7 +502,7 @@ export const StudentSignupForm = () => {
       case 4:
       default:
         return (
-          <div className="space-y-4">
+          <div className="space-y-4" key="step-4">
             <FormField control={form.control} name="terms" render={({ field }) => (
               <FormItem>
                 <div className="flex items-start space-x-3 rounded-md border p-4">

@@ -296,7 +296,7 @@ export const StudentSignupForm = () => {
             <FormField control={form.control} name="gender" render={({ field }) => (
               <FormItem>
                 <FormLabel>Gender</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
                     <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                   </FormControl>
@@ -409,7 +409,7 @@ export const StudentSignupForm = () => {
             <FormField control={form.control} name="board" render={({ field }) => (
               <FormItem>
                 <FormLabel>Board</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl><SelectTrigger><SelectValue placeholder="Select board" /></SelectTrigger></FormControl>
                   <SelectContent>
                     <SelectItem value="ICSE">ICSE</SelectItem>

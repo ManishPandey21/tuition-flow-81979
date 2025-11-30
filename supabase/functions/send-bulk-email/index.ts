@@ -65,6 +65,17 @@ serve(async (req) => {
       template,
     }: SendBulkEmailRequest = await req.json();
 
+    // Validate required fields
+    if (!subject?.trim()) {
+      throw new Error("Subject is required");
+    }
+    if (!body?.trim()) {
+      throw new Error("Email body is required");
+    }
+    if (!recipients || recipients.length === 0) {
+      throw new Error("At least one recipient is required");
+    }
+
     console.log(`Sending bulk email to ${recipients.length} recipients`);
 
     // Create email log entry

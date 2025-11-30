@@ -44,7 +44,7 @@ export const EmailComposer = () => {
   const [sending, setSending] = useState(false);
 
   const handleSend = async () => {
-    if (!emailData.subject || !emailData.body) {
+    if (!emailData.subject?.trim() || !emailData.body?.trim()) {
       toast({
         title: "Validation Error",
         description: "Subject and body are required",
@@ -145,7 +145,7 @@ export const EmailComposer = () => {
         <Button
           onClick={() => setShowPreview(true)}
           variant="outline"
-          disabled={!emailData.subject || !emailData.body}
+          disabled={!emailData.subject?.trim() || !emailData.body?.trim()}
         >
           <Eye className="w-4 h-4 mr-2" />
           Preview
@@ -153,7 +153,7 @@ export const EmailComposer = () => {
         
         <Button
           onClick={handleSend}
-          disabled={sending || selectedRecipients.length === 0 || !emailData.subject || !emailData.body}
+          disabled={sending || selectedRecipients.length === 0 || !emailData.subject?.trim() || !emailData.body?.trim()}
         >
           <Send className="w-4 h-4 mr-2" />
           {sending ? "Sending..." : `Send to ${selectedRecipients.length} recipient${selectedRecipients.length !== 1 ? 's' : ''}`}

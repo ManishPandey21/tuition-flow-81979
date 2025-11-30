@@ -1,0 +1,247 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+interface EmailRecipient {
+  email: string;
+  name: string;
+  type: 'parent' | 'student';
+}
+
+interface SendBulkEmailRequest {
+  recipientType: 'single' | 'class' | 'grade' | 'board' | 'all';
+  recipientFilter: any;
+  recipients: EmailRecipient[];
+  subject: string;
+  body: string;
+  cc?: string[];
+  bcc?: string[];
+  attachments?: Array<{
+    name: string;
+    url: string;
+    type: 'storage' | 'direct';
+    content?: string; // base64 content for direct attachments
+  }>;
+  template?: string;
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    // Get user from auth header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      throw new Error("Authorization header required");
+    }
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+    
+    if (userError || !user) {
+      throw new Error("Unauthorized");
+    }
+
+    const {
+      recipientType,
+      recipientFilter,
+      recipients,
+      subject,
+      body,
+      cc,
+      bcc,
+      attachments,
+      template,
+    }: SendBulkEmailRequest = await req.json();
+
+    console.log(`Sending bulk email to ${recipients.length} recipients`);
+
+    // Create email log entry
+    const { data: emailLog, error: logError } = await supabase
+      .from("email_logs")
+      .insert({
+        sent_by: user.id,
+        recipient_type: recipientType,
+        recipient_filter: recipientFilter,
+        subject,
+        body,
+        recipients,
+        total_recipients: recipients.length,
+        cc: cc || [],
+        bcc: bcc || [],
+        attachments: attachments || [],
+        template: template || null,
+        status: "sending",
+      })
+      .select()
+      .single();
+
+    if (logError) {
+      console.error("Error creating email log:", logError);
+      throw new Error("Failed to create email log");
+    }
+
+    console.log("Email log created:", emailLog.id);
+
+    // Send emails via Maileroo
+    const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
+    if (!mailerooApiKey) {
+      throw new Error("MAILEROO_API_KEY not configured");
+    }
+
+    const mailerooSenderEmail = Deno.env.get("MAILEROO_SENDER_EMAIL") || "noreply@yourdomain.com";
+    const messageIds: string[] = [];
+    const trackingEvents: any[] = [];
+    let sentCount = 0;
+    let failedCount = 0;
+
+    // Send emails in batches to avoid overwhelming the API
+    const batchSize = 10;
+    for (let i = 0; i < recipients.length; i += batchSize) {
+      const batch = recipients.slice(i, i + batchSize);
+      
+      const promises = batch.map(async (recipient) => {
+        try {
+          // Prepare email payload
+          const emailPayload: any = {
+            from: mailerooSenderEmail,
+            to: [recipient.email],
+            subject,
+            html: body,
+          };
+
+          if (cc && cc.length > 0) emailPayload.cc = cc;
+          if (bcc && bcc.length > 0) emailPayload.bcc = bcc;
+
+          // Handle attachments
+          if (attachments && attachments.length > 0) {
+            emailPayload.attachments = attachments.map(att => {
+              if (att.type === 'direct' && att.content) {
+                return {
+                  filename: att.name,
+                  content: att.content,
+                  encoding: 'base64',
+                };
+              } else {
+                // For storage links, include the URL in the email body
+                return null;
+              }
+            }).filter(Boolean);
+          }
+
+          const response = await fetch("https://smtp.maileroo.com/send", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-API-Key": mailerooApiKey,
+            },
+            body: JSON.stringify(emailPayload),
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            console.error(`Failed to send to ${recipient.email}:`, errorText);
+            failedCount++;
+            
+            // Log failed event
+            trackingEvents.push({
+              email_log_id: emailLog.id,
+              recipient_email: recipient.email,
+              event_type: 'failed',
+              event_data: { error: errorText },
+            });
+          } else {
+            const result = await response.json();
+            sentCount++;
+            messageIds.push(result.message_id || `msg_${Date.now()}_${i}`);
+            
+            // Log sent event
+            trackingEvents.push({
+              email_log_id: emailLog.id,
+              recipient_email: recipient.email,
+              event_type: 'sent',
+              maileroo_message_id: result.message_id,
+              event_data: result,
+            });
+            
+            console.log(`Email sent to ${recipient.email}`);
+          }
+        } catch (error) {
+          console.error(`Error sending to ${recipient.email}:`, error);
+          failedCount++;
+          
+          trackingEvents.push({
+            email_log_id: emailLog.id,
+            recipient_email: recipient.email,
+            event_type: 'failed',
+            event_data: { error: String(error) },
+          });
+        }
+      });
+
+      await Promise.all(promises);
+    }
+
+    // Insert tracking events
+    if (trackingEvents.length > 0) {
+      await supabase.from("email_tracking_events").insert(trackingEvents);
+    }
+
+    // Update email log with results
+    const finalStatus = failedCount === recipients.length ? 'failed' 
+      : failedCount > 0 ? 'partially_sent' 
+      : 'sent';
+
+    await supabase
+      .from("email_logs")
+      .update({
+        status: finalStatus,
+        maileroo_message_ids: messageIds,
+        delivery_stats: {
+          sent: sentCount,
+          delivered: 0,
+          opened: 0,
+          bounced: 0,
+          failed: failedCount,
+        },
+        error_message: failedCount > 0 ? `${failedCount} emails failed to send` : null,
+      })
+      .eq("id", emailLog.id);
+
+    console.log(`Bulk email completed: ${sentCount} sent, ${failedCount} failed`);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        emailLogId: emailLog.id,
+        sent: sentCount,
+        failed: failedCount,
+        status: finalStatus,
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      }
+    );
+  } catch (error: any) {
+    console.error("Error in send-bulk-email:", error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500,
+      }
+    );
+  }
+});

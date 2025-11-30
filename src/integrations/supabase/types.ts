@@ -697,6 +697,110 @@ export type Database = {
           },
         ]
       }
+      email_logs: {
+        Row: {
+          attachments: Json | null
+          bcc: string[] | null
+          body: string
+          cc: string[] | null
+          created_at: string
+          delivery_stats: Json | null
+          error_message: string | null
+          id: string
+          maileroo_message_ids: string[] | null
+          recipient_filter: Json | null
+          recipient_type: string
+          recipients: Json
+          sent_at: string | null
+          sent_by: string
+          status: string
+          subject: string
+          template: string | null
+          total_recipients: number
+          updated_at: string
+        }
+        Insert: {
+          attachments?: Json | null
+          bcc?: string[] | null
+          body: string
+          cc?: string[] | null
+          created_at?: string
+          delivery_stats?: Json | null
+          error_message?: string | null
+          id?: string
+          maileroo_message_ids?: string[] | null
+          recipient_filter?: Json | null
+          recipient_type: string
+          recipients: Json
+          sent_at?: string | null
+          sent_by: string
+          status?: string
+          subject: string
+          template?: string | null
+          total_recipients: number
+          updated_at?: string
+        }
+        Update: {
+          attachments?: Json | null
+          bcc?: string[] | null
+          body?: string
+          cc?: string[] | null
+          created_at?: string
+          delivery_stats?: Json | null
+          error_message?: string | null
+          id?: string
+          maileroo_message_ids?: string[] | null
+          recipient_filter?: Json | null
+          recipient_type?: string
+          recipients?: Json
+          sent_at?: string | null
+          sent_by?: string
+          status?: string
+          subject?: string
+          template?: string | null
+          total_recipients?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      email_tracking_events: {
+        Row: {
+          created_at: string
+          email_log_id: string
+          event_data: Json | null
+          event_type: string
+          id: string
+          maileroo_message_id: string | null
+          recipient_email: string
+        }
+        Insert: {
+          created_at?: string
+          email_log_id: string
+          event_data?: Json | null
+          event_type: string
+          id?: string
+          maileroo_message_id?: string | null
+          recipient_email: string
+        }
+        Update: {
+          created_at?: string
+          email_log_id?: string
+          event_data?: Json | null
+          event_type?: string
+          id?: string
+          maileroo_message_id?: string | null
+          recipient_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_tracking_events_email_log_id_fkey"
+            columns: ["email_log_id"]
+            isOneToOne: false
+            referencedRelation: "email_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       emergency_contacts: {
         Row: {
           created_at: string | null

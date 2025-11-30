@@ -111,7 +111,13 @@ serve(async (req) => {
       throw new Error("MAILEROO_API_KEY not configured");
     }
 
-    const mailerooSenderEmail = Deno.env.get("MAILEROO_SENDER_EMAIL") || "noreply@yourdomain.com";
+    const mailerooSenderEmail = Deno.env.get("MAILEROO_SENDER_EMAIL");
+    if (!mailerooSenderEmail) {
+      throw new Error("MAILEROO_SENDER_EMAIL not configured");
+    }
+
+    console.log("Using sender email:", mailerooSenderEmail);
+    console.log("Email subject:", subject);
     const messageIds: string[] = [];
     const trackingEvents: any[] = [];
     let sentCount = 0;
@@ -128,9 +134,11 @@ serve(async (req) => {
           const emailPayload: any = {
             from: mailerooSenderEmail,
             to: [recipient.email],
-            subject,
-            html: body,
+            subject: subject.trim(),
+            html: body.trim(),
           };
+
+          console.log(`Sending to ${recipient.email} with subject: "${subject.trim()}"`);
 
           if (cc && cc.length > 0) emailPayload.cc = cc;
           if (bcc && bcc.length > 0) emailPayload.bcc = bcc;
@@ -161,8 +169,14 @@ serve(async (req) => {
           });
 
           if (!response.ok) {
-            const errorText = await response.text();
-            console.error(`Failed to send to ${recipient.email}:`, errorText);
+            let errorData: any;
+            try {
+              errorData = await response.json();
+            } catch {
+              errorData = { message: await response.text() };
+            }
+            console.error(`Failed to send to ${recipient.email}:`, JSON.stringify(errorData));
+            console.error(`Request payload was:`, JSON.stringify(emailPayload));
             failedCount++;
             
             // Log failed event
@@ -170,7 +184,7 @@ serve(async (req) => {
               email_log_id: emailLog.id,
               recipient_email: recipient.email,
               event_type: 'failed',
-              event_data: { error: errorText },
+              event_data: { error: JSON.stringify(errorData) },
             });
           } else {
             const result = await response.json();

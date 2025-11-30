@@ -131,41 +131,43 @@ serve(async (req) => {
       const promises = batch.map(async (recipient) => {
         try {
           // Prepare email payload
-          const emailPayload: any = {
-            from: mailerooSenderEmail,
-            to: [recipient.email],
-            subject: subject.trim(),
-            html: body.trim(),
-          };
-
           console.log(`Sending to ${recipient.email} with subject: "${subject.trim()}"`);
 
-          if (cc && cc.length > 0) emailPayload.cc = cc;
-          if (bcc && bcc.length > 0) emailPayload.bcc = bcc;
+          const formData = new FormData();
+          formData.append("from", mailerooSenderEmail);
+          formData.append("to", recipient.email);
+          formData.append("subject", subject.trim());
+          formData.append("html", body.trim());
 
-          // Handle attachments
+          if (cc && cc.length > 0) {
+            formData.append("cc", cc.join(", "));
+          }
+
+          if (bcc && bcc.length > 0) {
+            formData.append("bcc", bcc.join(", "));
+          }
+
+          // Attachments are persisted in logs; inline attachments via HTTP API
+          // can be added here later if needed.
           if (attachments && attachments.length > 0) {
-            emailPayload.attachments = attachments.map(att => {
-              if (att.type === 'direct' && att.content) {
-                return {
-                  filename: att.name,
-                  content: att.content,
-                  encoding: 'base64',
-                };
-              } else {
-                // For storage links, include the URL in the email body
-                return null;
-              }
-            }).filter(Boolean);
+            const directAttachments = attachments
+              .filter((att) => att.type === "direct" && att.content)
+              .map((att) => ({
+                filename: att.name,
+                encoding: "base64",
+              }));
+
+            if (directAttachments.length > 0) {
+              formData.append("attachments", JSON.stringify(directAttachments));
+            }
           }
 
           const response = await fetch("https://smtp.maileroo.com/send", {
             method: "POST",
             headers: {
-              "Content-Type": "application/json",
               "X-API-Key": mailerooApiKey,
             },
-            body: JSON.stringify(emailPayload),
+            body: formData,
           });
 
           if (!response.ok) {

@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY")
-  ?? Deno.env.get("Maileroo_API_KEY");
+const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
 const senderEmail = Deno.env.get("MAILEROO_FROM_EMAIL")
   ?? "School Management <notifications@maileroo.com>";
 
@@ -18,16 +17,18 @@ const sendMail = async (payload: {
     throw new Error("MAILEROO_API_KEY not configured");
   }
 
-  const response = await fetch("https://smtp.maileroo.com/api/v2/emails", {
+  const formData = new FormData();
+  formData.append("from", senderEmail);
+  formData.append("to", payload.to.join(", "));
+  formData.append("subject", payload.subject);
+  formData.append("html", payload.html);
+
+  const response = await fetch("https://smtp.maileroo.com/send", {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${mailerooApiKey}`,
+      "X-API-Key": mailerooApiKey,
     },
-    body: JSON.stringify({
-      from: senderEmail,
-      ...payload,
-    }),
+    body: formData,
   });
 
   if (!response.ok) {

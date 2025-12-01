@@ -35,6 +35,8 @@ serve(async (req) => {
   }
 
   try {
+    console.log("send-bulk-email: Starting request processing");
+    
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -42,16 +44,29 @@ serve(async (req) => {
 
     // Get user from auth header
     const authHeader = req.headers.get("Authorization");
+    console.log("send-bulk-email: Auth header present:", !!authHeader);
+    
     if (!authHeader) {
+      console.error("send-bulk-email: No authorization header");
       throw new Error("Authorization header required");
     }
 
     const token = authHeader.replace("Bearer ", "");
+    console.log("send-bulk-email: Token extracted, length:", token.length);
+    
     const { data: { user }, error: userError } = await supabase.auth.getUser(token);
     
-    if (userError || !user) {
-      throw new Error("Unauthorized");
+    if (userError) {
+      console.error("send-bulk-email: Auth error:", userError.message);
+      throw new Error("Unauthorized: " + userError.message);
     }
+    
+    if (!user) {
+      console.error("send-bulk-email: No user found for token");
+      throw new Error("Unauthorized: No user found");
+    }
+    
+    console.log("send-bulk-email: User authenticated:", user.id);
 
     const {
       recipientType,

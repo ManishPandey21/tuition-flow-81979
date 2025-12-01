@@ -105,7 +105,7 @@ serve(async (req) => {
 
     console.log("Email log created:", emailLog.id);
 
-    // Send emails via Maileroo
+    // Send emails via Maileroo v2 API
     const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
     if (!mailerooApiKey) {
       throw new Error("MAILEROO_API_KEY not configured");
@@ -130,54 +130,79 @@ serve(async (req) => {
       
       const promises = batch.map(async (recipient) => {
         try {
-          // Prepare email payload
           console.log(`Sending to ${recipient.email} with subject: "${subject.trim()}"`);
 
-          const formData = new FormData();
-          formData.append("from", mailerooSenderEmail);
-          formData.append("to", recipient.email);
-          formData.append("subject", subject.trim());
-          formData.append("html", body.trim());
+          // Build Maileroo v2 API JSON payload
+          const emailPayload: {
+            from: { address: string; display_name: string };
+            to: Array<{ address: string; display_name: string }>;
+            subject: string;
+            html: string;
+            cc?: Array<{ address: string; display_name?: string }>;
+            bcc?: Array<{ address: string; display_name?: string }>;
+          } = {
+            from: {
+              address: mailerooSenderEmail,
+              display_name: "Locus Learning Centre"
+            },
+            to: [{
+              address: recipient.email,
+              display_name: recipient.name || recipient.email
+            }],
+            subject: subject.trim(),
+            html: body.trim()
+          };
 
+          // Add CC recipients if provided
           if (cc && cc.length > 0) {
-            formData.append("cc", cc.join(", "));
+            emailPayload.cc = cc.map(email => ({ address: email }));
           }
 
+          // Add BCC recipients if provided
           if (bcc && bcc.length > 0) {
-            formData.append("bcc", bcc.join(", "));
+            emailPayload.bcc = bcc.map(email => ({ address: email }));
           }
 
-          // Attachments are persisted in logs; inline attachments via HTTP API
-          // can be added here later if needed.
-          if (attachments && attachments.length > 0) {
-            const directAttachments = attachments
-              .filter((att) => att.type === "direct" && att.content)
-              .map((att) => ({
-                filename: att.name,
-                encoding: "base64",
-              }));
+          console.log("Sending with Maileroo v2 API payload:", JSON.stringify(emailPayload, null, 2));
 
-            if (directAttachments.length > 0) {
-              formData.append("attachments", JSON.stringify(directAttachments));
-            }
-          }
-
-          const response = await fetch("https://smtp.maileroo.com/send", {
+          // Send email using Maileroo v2 API with Bearer token
+          const response = await fetch("https://smtp.maileroo.com/api/v2/emails", {
             method: "POST",
             headers: {
-              "X-API-Key": mailerooApiKey,
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${mailerooApiKey}`,
             },
-            body: formData,
+            body: JSON.stringify(emailPayload),
           });
 
-          if (!response.ok) {
-            let errorData: any;
-            try {
-              errorData = await response.json();
-            } catch {
-              errorData = { message: await response.text() };
-            }
-            console.error(`Failed to send to ${recipient.email}:`, JSON.stringify(errorData));
+          const responseText = await response.text();
+          console.log(`Maileroo response status: ${response.status}`);
+          console.log(`Maileroo response body: ${responseText}`);
+
+          let result: any;
+          try {
+            result = JSON.parse(responseText);
+          } catch {
+            result = { message: responseText };
+          }
+
+          if (response.ok && result.success !== false) {
+            sentCount++;
+            const messageId = result.message_id || result.data?.message_id || `msg_${Date.now()}_${i}`;
+            messageIds.push(messageId);
+            
+            // Log sent event
+            trackingEvents.push({
+              email_log_id: emailLog.id,
+              recipient_email: recipient.email,
+              event_type: 'sent',
+              maileroo_message_id: messageId,
+              event_data: result,
+            });
+            
+            console.log(`Email sent successfully to ${recipient.email}`);
+          } else {
+            console.error(`Failed to send to ${recipient.email}:`, responseText);
             failedCount++;
             
             // Log failed event
@@ -185,23 +210,8 @@ serve(async (req) => {
               email_log_id: emailLog.id,
               recipient_email: recipient.email,
               event_type: 'failed',
-              event_data: { error: JSON.stringify(errorData) },
+              event_data: { error: result.message || responseText, status: response.status },
             });
-          } else {
-            const result = await response.json();
-            sentCount++;
-            messageIds.push(result.message_id || `msg_${Date.now()}_${i}`);
-            
-            // Log sent event
-            trackingEvents.push({
-              email_log_id: emailLog.id,
-              recipient_email: recipient.email,
-              event_type: 'sent',
-              maileroo_message_id: result.message_id,
-              event_data: result,
-            });
-            
-            console.log(`Email sent to ${recipient.email}`);
           }
         } catch (error) {
           console.error(`Error sending to ${recipient.email}:`, error);

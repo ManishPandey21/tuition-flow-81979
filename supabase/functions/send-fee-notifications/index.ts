@@ -219,19 +219,19 @@ serve(async (req) => {
       eventType,
     });
 
-    const emailResponse = await fetch("https://smtp.maileroo.com/api/v2/emails", {
+    const formData = new FormData();
+    formData.append("from", senderEmail);
+    formData.append("to", parentEmail);
+    formData.append("subject", subject);
+    formData.append("html", emailHtml);
+    formData.append("text", emailText);
+
+    const emailResponse = await fetch("https://smtp.maileroo.com/send", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${mailerooApiKey}`,
+        "X-API-Key": mailerooApiKey,
       },
-      body: JSON.stringify({
-        from: senderEmail,
-        to: [parentEmail],
-        subject,
-        html: emailHtml,
-        text: emailText,
-      }),
+      body: formData,
     });
 
     if (!emailResponse.ok) {

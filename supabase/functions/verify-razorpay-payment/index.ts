@@ -173,19 +173,19 @@ serve(async (req) => {
 
           const text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate}.\nTransaction ID: ${razorpayPaymentId}.\nYou can download a detailed receipt anytime from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
 
-          const emailResponse = await fetch('https://smtp.maileroo.com/api/v2/emails', {
+          const formData = new FormData();
+          formData.append('from', mailerooFrom);
+          formData.append('to', parentProfile.email);
+          formData.append('subject', `Payment received for ${studentName}`);
+          formData.append('html', html);
+          formData.append('text', text);
+
+          const emailResponse = await fetch('https://smtp.maileroo.com/send', {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${mailerooApiKey}`,
+              'X-API-Key': mailerooApiKey,
             },
-            body: JSON.stringify({
-              from: mailerooFrom,
-              to: parentProfile.email,
-              subject: `Payment received for ${studentName}`,
-              html,
-              text,
-            }),
+            body: formData,
           });
 
           if (!emailResponse.ok) {

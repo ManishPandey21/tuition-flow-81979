@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { format, isWithinInterval, parseISO } from "date-fns";
+import { format, isWithinInterval, parseISO, formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentRegistration } from "@/types/studentRegistration";
 import { Input } from "@/components/ui/input";
@@ -12,9 +12,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { StudentDetailModal } from "./StudentDetailModal";
 import { ApprovalActions } from "./ApprovalActions";
+import { VerificationStatusBadge } from "./VerificationStatusBadge";
 import { toast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CalendarIcon, Search, Users } from "lucide-react";
+import { CalendarIcon, Search, Users, Mail, Loader2 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Filters {
   board: string;
@@ -29,6 +31,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
   const [detailStudent, setDetailStudent] = useState<StudentRegistration | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [filters, setFilters] = useState<Filters>({ board: "all", grade: "", startDate: "", endDate: "", search: "" });
+  const [sendingReminder, setSendingReminder] = useState<string | null>(null);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["pending-student-registrations"],
@@ -66,9 +69,6 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
         parentEmail: record.parent_email ?? record.parentEmail,
         parentPhone: record.parent_phone ?? record.parentPhone,
         occupation: record.occupation,
-        username: record.username,
-        securityQuestion: record.security_question ?? record.securityQuestion,
-        securityAnswer: record.security_answer ?? record.securityAnswer,
         emergencyContactName: record.emergency_contact_name ?? record.emergencyContactName,
         emergencyContactNumber: record.emergency_contact_number ?? record.emergencyContactNumber,
         bloodGroup: record.blood_group ?? record.bloodGroup,
@@ -80,6 +80,11 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
         approval_date: record.approval_date,
         rejection_reason: record.rejection_reason,
         registration_source: record.registration_source,
+        student_email_verified: record.student_email_verified ?? false,
+        parent_email_verified: record.parent_email_verified ?? false,
+        student_verification_token: record.student_verification_token,
+        parent_verification_token: record.parent_verification_token,
+        verification_sent_at: record.verification_sent_at,
       })) as StudentRegistration[];
     },
   });
@@ -140,6 +145,60 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
     refetch();
   };
 
+  const sendVerificationReminder = async (student: StudentRegistration) => {
+    setSendingReminder(student.id);
+    try {
+      const sendToStudent = !student.student_email_verified;
+      const sendToParent = !student.parent_email_verified;
+
+      if (!sendToStudent && !sendToParent) {
+        toast({ title: "Both emails already verified", description: "No reminder needed." });
+        setSendingReminder(null);
+        return;
+      }
+
+      const { error } = await supabase.functions.invoke("send-email-verification", {
+        body: {
+          registrationId: student.id,
+          studentEmail: student.email,
+          studentName: `${student.firstName} ${student.lastName}`,
+          studentToken: student.student_verification_token,
+          parentEmail: student.parentEmail,
+          parentName: student.parentName,
+          parentToken: student.parent_verification_token,
+          sendToStudent,
+          sendToParent,
+          isReminder: true,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      // Update verification_sent_at timestamp
+      await supabase
+        .from("student_registrations")
+        .update({ verification_sent_at: new Date().toISOString() })
+        .eq("id", student.id);
+
+      toast({ 
+        title: "Reminder sent", 
+        description: `Verification reminder sent to ${sendToStudent && sendToParent ? "student and parent" : sendToStudent ? "student" : "parent"}.` 
+      });
+      refetch();
+    } catch (error: any) {
+      console.error("Error sending reminder:", error);
+      toast({ 
+        title: "Failed to send reminder", 
+        description: error.message || "An error occurred", 
+        variant: "destructive" 
+      });
+    } finally {
+      setSendingReminder(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <Card>
@@ -192,67 +251,108 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
               {[...Array(4)].map((_, idx) => <Skeleton key={idx} className="h-12 w-full" />)}
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">
-                    <Checkbox
-                      checked={selected.size === filtered.length && filtered.length > 0}
-                      onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
-                    />
-                  </TableHead>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead>Board</TableHead>
-                  <TableHead>Parent</TableHead>
-                  <TableHead>Registered</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((student) => (
-                  <TableRow key={student.id}>
-                    <TableCell>
-                      <Checkbox
-                        checked={selected.has(student.id)}
-                        onCheckedChange={(checked) => toggleRow(student.id, Boolean(checked))}
-                      />
-                    </TableCell>
-                    <TableCell className="font-medium cursor-pointer" onClick={() => { setDetailStudent(student); setDetailOpen(true); }}>
-                      {student.firstName} {student.lastName}
-                    </TableCell>
-                    <TableCell>{student.email}</TableCell>
-                    <TableCell>{student.phoneNumber}</TableCell>
-                    <TableCell>{student.grade}</TableCell>
-                    <TableCell>{student.board}</TableCell>
-                    <TableCell>
-                      <div className="text-sm">
-                        <p className="font-medium">{student.parentName}</p>
-                        <p className="text-muted-foreground">{student.parentPhone}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {student.registration_date ? (
-                        <div className="flex items-center gap-2">
-                          <CalendarIcon className="h-4 w-4" />
-                          {format(parseISO(student.registration_date), "dd MMM yyyy")}
-                        </div>
-                      ) : "-"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ApprovalActions student={student} adminId={adminId} onActionComplete={() => { setSelected(new Set()); refetch(); }} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!filtered.length && (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground">No pending registrations match these filters.</TableCell>
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={selected.size === filtered.length && filtered.length > 0}
+                        onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
+                      />
+                    </TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Verification</TableHead>
+                    <TableHead>Grade</TableHead>
+                    <TableHead>Board</TableHead>
+                    <TableHead>Parent</TableHead>
+                    <TableHead>Registered</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((student) => {
+                    const needsReminder = !student.student_email_verified || !student.parent_email_verified;
+                    return (
+                      <TableRow key={student.id}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selected.has(student.id)}
+                            onCheckedChange={(checked) => toggleRow(student.id, Boolean(checked))}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium cursor-pointer" onClick={() => { setDetailStudent(student); setDetailOpen(true); }}>
+                          {student.firstName} {student.lastName}
+                        </TableCell>
+                        <TableCell className="text-sm">{student.email}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <VerificationStatusBadge 
+                              studentVerified={student.student_email_verified ?? false} 
+                              parentVerified={student.parent_email_verified ?? false} 
+                            />
+                            {needsReminder && (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8"
+                                      onClick={() => sendVerificationReminder(student)}
+                                      disabled={sendingReminder === student.id}
+                                    >
+                                      {sendingReminder === student.id ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                      ) : (
+                                        <Mail className="h-4 w-4" />
+                                      )}
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Send verification reminder</p>
+                                    {student.verification_sent_at && (
+                                      <p className="text-xs text-muted-foreground">
+                                        Last sent: {formatDistanceToNow(parseISO(student.verification_sent_at), { addSuffix: true })}
+                                      </p>
+                                    )}
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{student.grade}</TableCell>
+                        <TableCell>{student.board}</TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <p className="font-medium">{student.parentName}</p>
+                            <p className="text-muted-foreground">{student.parentPhone}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {student.registration_date ? (
+                            <div className="flex items-center gap-2">
+                              <CalendarIcon className="h-4 w-4" />
+                              {format(parseISO(student.registration_date), "dd MMM yyyy")}
+                            </div>
+                          ) : "-"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <ApprovalActions student={student} adminId={adminId} onActionComplete={() => { setSelected(new Set()); refetch(); }} />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {!filtered.length && (
+                    <TableRow>
+                      <TableCell colSpan={9} className="text-center text-muted-foreground">No pending registrations match these filters.</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -56,7 +56,7 @@ export function PerformanceReportCard({ data }: PerformanceReportCardProps) {
       <Card className="print:shadow-none">
         <CardHeader className="text-center border-b">
           <div className="mb-4">
-            <h1 className="text-3xl font-bold">EduManage</h1>
+            <h1 className="text-3xl font-bold">Locus Learning Centre</h1>
             <p className="text-muted-foreground">Academic Performance Report</p>
           </div>
           <div className="grid grid-cols-2 gap-4 text-left">

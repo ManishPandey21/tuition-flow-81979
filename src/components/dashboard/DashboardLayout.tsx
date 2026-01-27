@@ -39,7 +39,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const [instituteName, setInstituteName] = useState("EduManage");
+  const [instituteName, setInstituteName] = useState("Locus Learning Centre");
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 

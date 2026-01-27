@@ -47,7 +47,7 @@ const Landing = () => {
               <GraduationCap className="w-6 h-6 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-foreground">EduManage</h1>
+              <h1 className="text-xl font-bold text-foreground">Locus Learning Centre</h1>
               <p className="text-xs text-muted-foreground">Tuition Management System</p>
             </div>
           </div>
@@ -66,7 +66,7 @@ const Landing = () => {
       <section className="container mx-auto px-4 py-16 text-center">
         <div className="max-w-3xl mx-auto space-y-6">
           <h2 className="text-5xl font-bold text-blue-500">
-            Welcome to EduManage
+            Welcome to Locus Learning Centre
           </h2>
           <p className="text-xl text-muted-foreground">
             A comprehensive tuition management platform for students, teachers, parents, and administrators
@@ -119,7 +119,7 @@ const Landing = () => {
       {/* Footer */}
       <footer className="border-t bg-card mt-16">
         <div className="container mx-auto px-4 py-6 text-center text-sm text-muted-foreground">
-          <p>&copy; 2025 EduManage. All rights reserved.</p>
+          <p>&copy; 2025 Locus Learning Centre. All rights reserved.</p>
         </div>
       </footer>
     </div>

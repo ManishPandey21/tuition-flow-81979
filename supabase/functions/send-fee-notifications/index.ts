@@ -96,7 +96,7 @@ serve(async (req) => {
     } = payload;
 
     const senderEmail = Deno.env.get("MAILEROO_FROM_EMAIL") ||
-      "EduManage <no-reply@example.com>";
+      "Locus Learning Centre <no-reply@example.com>";
 
     let subject = "";
     let emailHtml = "";

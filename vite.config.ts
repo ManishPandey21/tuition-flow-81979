@@ -17,9 +17,9 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico'],
       manifest: {
-        name: 'EduManage - School Management',
-        short_name: 'EduManage',
-        description: 'Complete school management system',
+        name: 'Locus Learning Centre',
+        short_name: 'Locus Learning',
+        description: 'Complete tuition management system',
         theme_color: '#6366f1',
         background_color: '#ffffff',
         display: 'standalone',

@@ -135,7 +135,7 @@ serve(async (req) => {
       }
       
       const mailerooApiKey = Deno.env.get('MAILEROO_API_KEY');
-      const mailerooFrom = Deno.env.get('MAILEROO_FROM_EMAIL') ?? 'EduManage <no-reply@example.com>';
+      const mailerooFrom = Deno.env.get('MAILEROO_FROM_EMAIL') ?? 'Locus Learning Centre <no-reply@example.com>';
 
       if (!mailerooApiKey) {
         console.warn('MAILEROO_API_KEY not configured; skipping payment confirmation email');
@@ -167,11 +167,11 @@ serve(async (req) => {
             <p>Hi ${parentName},</p>
             <p>We successfully received ${amount} for ${studentName} on ${paymentDate}.</p>
             <p><strong>Transaction ID:</strong> ${razorpayPaymentId}</p>
-            <p>You can download a detailed receipt anytime from the EduManage parent portal.</p>
-            <p>Thank you,<br/>The EduManage Team</p>
+            <p>You can download a detailed receipt anytime from the Locus Learning Centre parent portal.</p>
+            <p>Thank you,<br/>The Locus Learning Centre Team</p>
           `;
 
-          const text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate}.\nTransaction ID: ${razorpayPaymentId}.\nYou can download a detailed receipt anytime from the EduManage parent portal.\n\nThank you,\nThe EduManage Team`;
+          const text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate}.\nTransaction ID: ${razorpayPaymentId}.\nYou can download a detailed receipt anytime from the Locus Learning Centre parent portal.\n\nThank you,\nThe Locus Learning Centre Team`;
 
           const formData = new FormData();
           formData.append('from', mailerooFrom);

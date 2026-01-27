@@ -1,8 +1,10 @@
 import { ReactNode, useEffect, useState } from "react";
 import { User } from "@supabase/supabase-js";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { clearUserData } from "@/lib/auth/clearUserSession";
 import {
   GraduationCap,
   LayoutDashboard,
@@ -39,6 +41,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [instituteName, setInstituteName] = useState("Locus Learning Centre");
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -84,7 +87,15 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   }, [toast]);
 
   const handleLogout = async () => {
+    // Clear React Query cache to prevent stale data
+    queryClient.clear();
+    
+    // Clear user-specific localStorage data
+    clearUserData();
+    
+    // Sign out from Supabase
     await supabase.auth.signOut();
+    
     toast({
       title: "Logged out",
       description: "You have been successfully logged out.",

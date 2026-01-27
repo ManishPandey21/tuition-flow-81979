@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useClearCacheOnUserChange } from "@/hooks/useClearCacheOnUserChange";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import StudentDashboard from "./pages/dashboard/StudentDashboard";
@@ -45,16 +46,13 @@ import ParentReportCards from "./pages/parent/ReportCards";
 import StudentSignupPage from "./pages/student/StudentSignup";
 import ParentProfile from "./pages/profile/ParentProfile";
 
-const App = () => {
-  const [queryClient] = React.useState(() => new QueryClient());
+// Wrapper component that handles cache clearing on user changes
+const AppContent = () => {
+  useClearCacheOnUserChange();
   
   return (
-    <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
+    <BrowserRouter>
+      <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/student-signup" element={<StudentSignupPage />} />
@@ -97,9 +95,21 @@ const App = () => {
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+    </BrowserRouter>
+  );
+};
+
+const App = () => {
+  const [queryClient] = React.useState(() => new QueryClient());
+  
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <AppContent />
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 };
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GraduationCap, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { clearUserData } from "@/lib/auth/clearUserSession";
 import { z } from "zod";
 
 const authSchema = z.object({
@@ -20,6 +22,7 @@ const Auth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const role = searchParams.get("role") || "student";
 
   const [isLoading, setIsLoading] = useState(false);
@@ -53,6 +56,11 @@ const Auth = () => {
 
     try {
       const validated = authSchema.parse({ email, password });
+      
+      // Clear any existing session and cached data before new login
+      await supabase.auth.signOut();
+      queryClient.clear();
+      clearUserData();
       
       const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: validated.email,

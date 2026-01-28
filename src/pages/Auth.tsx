@@ -194,9 +194,11 @@ const Auth = () => {
       <header className="border-b bg-card shadow-sm">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
-              <GraduationCap className="w-6 h-6 text-white" />
-            </div>
+            <img 
+              src="/images/logo-light.jpg" 
+              alt="Locus Learning Centre" 
+              className="w-10 h-10 rounded-xl object-contain"
+            />
             <div>
               <h1 className="text-lg font-bold text-foreground">Locus Learning Centre</h1>
               <p className="text-xs text-muted-foreground">Tuition Management System</p>
@@ -218,9 +220,11 @@ const Auth = () => {
           <Card className="shadow-large">
           <CardHeader className="space-y-1">
             <div className="flex items-center justify-center mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center">
-                <GraduationCap className="w-7 h-7 text-white" />
-              </div>
+              <img 
+                src="/images/logo-light.jpg" 
+                alt="Locus Learning Centre" 
+                className="w-12 h-12 rounded-xl object-contain"
+              />
             </div>
             <CardTitle className="text-2xl text-center">
               {getRoleTitle()} Portal

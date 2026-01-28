@@ -1991,10 +1991,13 @@ export type Database = {
           contact_info_font_size: number | null
           contact_person: string | null
           created_at: string
+          favicon_url: string | null
           id: string
           institute_name: string
           institute_name_color: string | null
           institute_name_font_size: number | null
+          logo_dark_url: string | null
+          logo_light_url: string | null
           logo_url: string | null
           phone_number: string | null
           updated_at: string
@@ -2006,10 +2009,13 @@ export type Database = {
           contact_info_font_size?: number | null
           contact_person?: string | null
           created_at?: string
+          favicon_url?: string | null
           id?: string
           institute_name?: string
           institute_name_color?: string | null
           institute_name_font_size?: number | null
+          logo_dark_url?: string | null
+          logo_light_url?: string | null
           logo_url?: string | null
           phone_number?: string | null
           updated_at?: string
@@ -2021,10 +2027,13 @@ export type Database = {
           contact_info_font_size?: number | null
           contact_person?: string | null
           created_at?: string
+          favicon_url?: string | null
           id?: string
           institute_name?: string
           institute_name_color?: string | null
           institute_name_font_size?: number | null
+          logo_dark_url?: string | null
+          logo_light_url?: string | null
           logo_url?: string | null
           phone_number?: string | null
           updated_at?: string

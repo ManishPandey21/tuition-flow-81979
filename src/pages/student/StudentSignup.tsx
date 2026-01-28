@@ -12,7 +12,11 @@ const StudentSignupPage = () => {
       <header className="border-b bg-card">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="h-6 w-6 text-primary" />
+            <img 
+              src="/images/logo-light.jpg" 
+              alt="Locus Learning Centre" 
+              className="w-10 h-10 rounded-lg object-contain"
+            />
             <div>
               <p className="text-sm font-semibold text-foreground">Student Self-Registration</p>
               <p className="text-xs text-muted-foreground">Submit details for admin approval</p>

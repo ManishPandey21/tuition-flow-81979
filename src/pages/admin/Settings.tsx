@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
+import BrandingUpload from "@/components/admin/settings/BrandingUpload";
 
 interface InstituteForm {
   instituteName: string;
@@ -31,6 +32,12 @@ interface PasswordForm {
   confirmPassword: string;
 }
 
+interface BrandingSettings {
+  logoLightUrl: string;
+  logoDarkUrl: string;
+  faviconUrl: string;
+}
+
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -41,6 +48,11 @@ const Settings = () => {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string>("");
   const [logoPreview, setLogoPreview] = useState<string>("");
+  const [brandingSettings, setBrandingSettings] = useState<BrandingSettings>({
+    logoLightUrl: "",
+    logoDarkUrl: "",
+    faviconUrl: "",
+  });
 
   const instituteForm = useForm<InstituteForm>({
     defaultValues: {
@@ -91,7 +103,7 @@ const Settings = () => {
       const { data, error } = await supabase
         .from("settings")
         .select(
-          "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark"
+          "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark, logo_light_url, logo_dark_url, favicon_url"
         )
         .single();
       
@@ -110,6 +122,11 @@ const Settings = () => {
           useLogoInWatermark: data.use_logo_in_watermark ?? false
         });
         setCurrentLogoUrl(data.logo_url || "");
+        setBrandingSettings({
+          logoLightUrl: data.logo_light_url || "",
+          logoDarkUrl: data.logo_dark_url || "",
+          faviconUrl: data.favicon_url || "",
+        });
       }
     } catch (error: any) {
       toast({
@@ -270,6 +287,12 @@ const Settings = () => {
           <h2 className="text-3xl font-bold text-foreground">Settings</h2>
           <p className="text-muted-foreground mt-1">Manage institute settings and account preferences</p>
         </div>
+
+        {/* Branding Assets */}
+        <BrandingUpload 
+          settings={brandingSettings} 
+          onUpdate={fetchSettings} 
+        />
 
         {/* Institute Settings */}
         <Card className="shadow-soft">

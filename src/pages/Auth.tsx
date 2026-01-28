@@ -195,7 +195,7 @@ const Auth = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img 
-              src="/images/logo-light.jpg" 
+              src="/images/logo-dark.jpg" 
               alt="Locus Learning Centre" 
               className="w-10 h-10 rounded-xl object-contain"
             />
@@ -221,7 +221,7 @@ const Auth = () => {
           <CardHeader className="space-y-1">
             <div className="flex items-center justify-center mb-4">
               <img 
-                src="/images/logo-light.jpg" 
+                src="/images/logo-dark.jpg" 
                 alt="Locus Learning Centre" 
                 className="w-12 h-12 rounded-xl object-contain"
               />

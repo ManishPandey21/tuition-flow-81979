@@ -183,7 +183,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       <div className="p-6 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
           <img 
-            src="/images/logo-dark.jpg" 
+            src="/images/logo-light.jpg" 
             alt="Locus Learning Centre" 
             className="w-10 h-10 rounded-lg object-contain"
           />
@@ -276,7 +276,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
             
             <div className="flex items-center gap-2">
               <img 
-                src="/images/logo-dark.jpg" 
+                src="/images/logo-light.jpg" 
                 alt="Locus Learning Centre" 
                 className="w-8 h-8 rounded-lg object-contain"
               />

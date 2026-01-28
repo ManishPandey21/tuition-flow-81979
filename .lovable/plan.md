@@ -1,287 +1,85 @@
 
-## Implementation Plan: Auto-Logout and Cache Clearing Between User Sessions
+## Plan: Add Locus Learning Centre Logo to Top Bars and Sidebars
 
-### Problem Statement
-When a different user (teacher, student, parent, or admin) logs in, the cached data from the previous user's session may persist, causing:
-- Stale data to be displayed
-- Potential data leakage between users
-- React Query cache showing previous user's data
+### Overview
+Replace the current GraduationCap icon with the official Locus Learning Centre logo across all login pages, dashboards, and navigation areas. Two versions of the logo will be used based on the background color.
 
-### Solution Overview
-Implement a comprehensive session clearing mechanism that:
-1. Signs out any existing user before a new login
-2. Clears all application-specific localStorage data
-3. Clears React Query cache when user changes
-4. Creates a reusable utility for clearing user data
+### Logo Assets to Add
+The two uploaded logo images will be copied to the project:
 
----
+1. **Logo for Light Backgrounds** (grey/silver version)
+   - Source: `user-uploads://ffd99cf8-4d8b-4659-a395-a693d720d83d.jpg`
+   - Destination: `public/images/logo-light.jpg`
+   - Used on: Auth page top bar, Landing page header, login card headers
 
-### Technical Implementation
+2. **Logo for Dark Backgrounds** (blue version)  
+   - Source: `user-uploads://23d92d23-d162-45a4-9467-741acd03afe5.jpg`
+   - Destination: `public/images/logo-dark.jpg`
+   - Used on: Dashboard sidebar (has blue background), mobile header
 
-#### Step 1: Create a Session Clearing Utility
-Create a new utility file to centralize all cache and session clearing logic.
+### Files to Modify
 
-**New File:** `src/lib/auth/clearUserSession.ts`
+| File | Location | Logo Version |
+|------|----------|--------------|
+| `src/pages/Auth.tsx` | Top bar header | Light logo |
+| `src/pages/Auth.tsx` | Login card icon | Light logo |
+| `src/pages/Landing.tsx` | Header | Light logo |
+| `src/components/dashboard/DashboardLayout.tsx` | Desktop sidebar | Dark logo |
+| `src/components/dashboard/DashboardLayout.tsx` | Mobile header | Dark logo |
+| `src/pages/student/StudentSignup.tsx` | Header | Light logo |
 
-This utility will:
-- Clear application-specific localStorage keys (like `fee-notification-*`)
-- Provide a function to clear all user-related cached data
-- Be reusable across the application
+### Implementation Details
 
-```typescript
-// Keys to preserve (non-user-specific)
-const PRESERVED_KEYS = ['theme', 'sidebar-collapsed'];
+#### Step 1: Copy Logo Files to Public Directory
+Copy both logo images to `public/images/` so they can be referenced directly in the application.
 
-export function clearUserData() {
-  // Get all localStorage keys
-  const keys = Object.keys(localStorage);
-  
-  // Remove user-specific keys (keeping only preserved ones)
-  keys.forEach(key => {
-    // Keep theme and non-user settings
-    if (!PRESERVED_KEYS.includes(key)) {
-      // Clear fee notification timestamps
-      if (key.startsWith('fee-notification-')) {
-        localStorage.removeItem(key);
-      }
-      // Clear any other app-specific user data
-      // (Supabase auth tokens are handled by signOut)
-    }
-  });
-}
-```
-
-#### Step 2: Create a Custom Hook for User Change Detection
-Create a hook that monitors user changes and clears cache accordingly.
-
-**New File:** `src/hooks/useClearCacheOnUserChange.ts`
-
-This hook will:
-- Track the current user ID
-- Detect when a different user logs in
-- Clear React Query cache when user changes
-- Clear localStorage user data
-
-```typescript
-import { useEffect, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { clearUserData } from '@/lib/auth/clearUserSession';
-
-export function useClearCacheOnUserChange() {
-  const queryClient = useQueryClient();
-  const prevUserId = useRef<string | null>(null);
-
-  useEffect(() => {
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        const currentUserId = session?.user?.id ?? null;
-        
-        // User changed or signed out
-        if (prevUserId.current !== null && 
-            currentUserId !== prevUserId.current) {
-          // Clear React Query cache
-          queryClient.clear();
-          // Clear localStorage user data
-          clearUserData();
-        }
-        
-        prevUserId.current = currentUserId;
-      }
-    );
-
-    return () => subscription.unsubscribe();
-  }, [queryClient]);
-}
-```
-
-#### Step 3: Update Auth Page to Clear Previous Session Before Login
-Modify the Auth page to sign out any existing user before attempting a new login.
-
-**File:** `src/pages/Auth.tsx`
-
-Changes:
-- Import the `clearUserData` utility
-- Before calling `signInWithPassword`, sign out any existing session
-- Clear localStorage and React Query cache
-
-```typescript
-const handleSignIn = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setIsLoading(true);
-
-  try {
-    // Clear any existing session first
-    await supabase.auth.signOut();
-    clearUserData();
-    
-    // Now proceed with new login
-    const { data: signInData, error } = await supabase.auth.signInWithPassword({
-      email: validated.email,
-      password: validated.password,
-    });
-    // ... rest of login logic
-  }
-};
-```
-
-#### Step 4: Update Logout Handler to Clear All User Data
-Enhance the logout function in DashboardLayout to properly clear all cached data.
-
-**File:** `src/components/dashboard/DashboardLayout.tsx`
-
-Changes:
-- Import `clearUserData` utility
-- Import `useQueryClient` from React Query
-- Clear React Query cache on logout
-- Clear localStorage user data on logout
-
-```typescript
-import { useQueryClient } from '@tanstack/react-query';
-import { clearUserData } from '@/lib/auth/clearUserSession';
-
-const handleLogout = async () => {
-  const queryClient = useQueryClient();
-  
-  // Clear React Query cache
-  queryClient.clear();
-  
-  // Clear user-specific localStorage
-  clearUserData();
-  
-  // Sign out from Supabase
-  await supabase.auth.signOut();
-  
-  toast({
-    title: "Logged out",
-    description: "You have been successfully logged out.",
-  });
-  navigate("/");
-};
-```
-
-#### Step 5: Add Global User Change Detection in App.tsx
-Add the cache clearing hook at the app level to detect user changes globally.
-
-**File:** `src/App.tsx`
-
-Changes:
-- Create a wrapper component that uses the `useClearCacheOnUserChange` hook
-- This ensures cache is cleared whenever user changes anywhere in the app
-
-```typescript
-import { useClearCacheOnUserChange } from '@/hooks/useClearCacheOnUserChange';
-
-const AppContent = () => {
-  useClearCacheOnUserChange();
-  
-  return (
-    <BrowserRouter>
-      <Routes>
-        {/* ... routes ... */}
-      </Routes>
-    </BrowserRouter>
-  );
-};
-
-const App = () => {
-  const [queryClient] = React.useState(() => new QueryClient());
-  
-  return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <AppContent />
-      </TooltipProvider>
-    </QueryClientProvider>
-  );
-};
-```
-
----
-
-### Files to Create/Modify
-
-| File | Action | Purpose |
-|------|--------|---------|
-| `src/lib/auth/clearUserSession.ts` | **Create** | Utility to clear user-specific localStorage data |
-| `src/hooks/useClearCacheOnUserChange.ts` | **Create** | Hook to detect user changes and clear caches |
-| `src/pages/Auth.tsx` | **Modify** | Clear previous session before new login |
-| `src/components/dashboard/DashboardLayout.tsx` | **Modify** | Enhanced logout with cache clearing |
-| `src/App.tsx` | **Modify** | Add global user change detection |
-
----
-
-### Data Cleared on User Switch
-
-| Data Type | Storage Location | Clearing Method |
-|-----------|------------------|-----------------|
-| Auth tokens | localStorage (`sb-*-auth-token`) | `supabase.auth.signOut()` |
-| Fee notification timestamps | localStorage (`fee-notification-*`) | `clearUserData()` |
-| React Query cached data | Memory | `queryClient.clear()` |
-| Any future user-specific keys | localStorage | `clearUserData()` pattern matching |
-
----
-
-### Flow Diagram
+#### Step 2: Update Auth Page (`src/pages/Auth.tsx`)
+- **Top Bar**: Replace the `GraduationCap` icon inside the gradient div with an `<img>` tag showing the light logo
+- **Card Header**: Replace the icon with the same light logo
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│                    User Login Flow                          │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  1. User clicks "Sign In" button                            │
-│              │                                              │
-│              ▼                                              │
-│  2. Sign out any existing session                           │
-│     └── supabase.auth.signOut()                             │
-│              │                                              │
-│              ▼                                              │
-│  3. Clear user-specific localStorage                        │
-│     └── clearUserData()                                     │
-│              │                                              │
-│              ▼                                              │
-│  4. Attempt new login                                       │
-│     └── signInWithPassword()                                │
-│              │                                              │
-│              ▼                                              │
-│  5. On success, navigate to dashboard                       │
-│     └── React Query fetches fresh data for new user         │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+Before:
+┌─────────────────────────────────────────────┐
+│ [Icon] Locus Learning Centre    Back to Home│
+└─────────────────────────────────────────────┘
 
-┌─────────────────────────────────────────────────────────────┐
-│                   User Logout Flow                          │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  1. User clicks "Logout" button                             │
-│              │                                              │
-│              ▼                                              │
-│  2. Clear React Query cache                                 │
-│     └── queryClient.clear()                                 │
-│              │                                              │
-│              ▼                                              │
-│  3. Clear user-specific localStorage                        │
-│     └── clearUserData()                                     │
-│              │                                              │
-│              ▼                                              │
-│  4. Sign out from Supabase                                  │
-│     └── supabase.auth.signOut()                             │
-│              │                                              │
-│              ▼                                              │
-│  5. Navigate to home page                                   │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+After:
+┌─────────────────────────────────────────────┐
+│ [Logo] Locus Learning Centre    Back to Home│
+└─────────────────────────────────────────────┘
 ```
 
----
+#### Step 3: Update Landing Page (`src/pages/Landing.tsx`)
+- Replace the header icon with the light logo image
+- Keep the text alongside it
 
-### Benefits
+#### Step 4: Update Dashboard Layout (`src/components/dashboard/DashboardLayout.tsx`)
+- **Desktop Sidebar**: Replace `GraduationCap` icon with the dark logo (blue background)
+- **Mobile Header**: Replace `GraduationCap` icon with the dark logo
 
-1. **No data leakage** - Previous user's data is completely removed before new user logs in
-2. **Fresh data** - React Query cache is cleared, forcing fresh API calls for new user
-3. **Centralized logic** - Single utility function makes it easy to add new keys to clear
-4. **Backward compatible** - Preserves non-user-specific settings like theme preferences
-5. **Global detection** - Works even if user logs in from a different tab or session expires
+The sidebar currently uses a blue (`bg-sidebar-primary`) background, so the dark/blue logo variant will match well.
+
+#### Step 5: Update Student Signup Page (`src/pages/student/StudentSignup.tsx`)
+- Add consistent branding header with the light logo
+- Match the style of the Auth page header
+
+### Visual Change Summary
+
+```text
+Light Background Areas (use grey/silver logo):
+├── Landing Page Header
+├── Auth Page Top Bar  
+├── Auth Page Card Header
+└── Student Signup Header
+
+Dark Background Areas (use blue logo):
+├── Dashboard Sidebar (Desktop)
+└── Dashboard Mobile Header
+```
+
+### Technical Notes
+
+1. **Image Sizing**: Logos will be displayed at 40x40px (top bars) or 32x32px (mobile) with `object-contain` to maintain aspect ratio
+2. **Rounded Styling**: Apply `rounded-lg` class to match current icon styling
+3. **No Icon Fallback Needed**: Static images will always load; no loading state required
+4. **Performance**: Using `public/` directory allows direct URL references without build-time processing

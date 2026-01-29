@@ -5,8 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { clearUserData } from "@/lib/auth/clearUserSession";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 import {
-  GraduationCap,
   LayoutDashboard,
   BookOpen,
   Calendar,
@@ -42,24 +42,11 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   const location = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [instituteName, setInstituteName] = useState("Locus Learning Centre");
+  const { data: branding } = useBrandingSettings();
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const fetchSettings = async () => {
-      const { data } = await supabase
-        .from("settings")
-        .select("institute_name")
-        .single();
-      
-      if (data) {
-        setInstituteName(data.institute_name);
-      }
-    };
-
-    fetchSettings();
-
     // Online/Offline detection
     const handleOnline = () => {
       setIsOnline(true);
@@ -183,12 +170,12 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       <div className="p-6 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
           <img 
-            src="/images/logo-light.jpg" 
-            alt="Locus Learning Centre" 
+            src={branding?.logoLightUrl || "/images/logo-light.jpg"} 
+            alt={branding?.instituteName || "Institute"} 
             className="w-10 h-10 rounded-lg object-contain"
           />
           <div>
-            <h1 className="text-lg font-bold text-sidebar-foreground">{instituteName}</h1>
+            <h1 className="text-lg font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
             <p className="text-xs text-sidebar-foreground opacity-70">
               {role.charAt(0).toUpperCase() + role.slice(1)} Portal
             </p>
@@ -276,11 +263,11 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
             
             <div className="flex items-center gap-2">
               <img 
-                src="/images/logo-light.jpg" 
-                alt="Locus Learning Centre" 
+                src={branding?.logoLightUrl || "/images/logo-light.jpg"} 
+                alt={branding?.instituteName || "Institute"} 
                 className="w-8 h-8 rounded-lg object-contain"
               />
-              <h1 className="text-base font-bold text-sidebar-foreground">{instituteName}</h1>
+              <h1 className="text-base font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
             </div>
           </div>
           

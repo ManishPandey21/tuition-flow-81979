@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GraduationCap, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { clearUserData } from "@/lib/auth/clearUserSession";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 import { z } from "zod";
 
 const authSchema = z.object({
@@ -24,6 +25,7 @@ const Auth = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const role = searchParams.get("role") || "student";
+  const { data: branding } = useBrandingSettings();
 
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -195,12 +197,12 @@ const Auth = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img 
-              src="/images/logo-dark.jpg" 
-              alt="Locus Learning Centre" 
+              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+              alt={branding?.instituteName || "Institute"} 
               className="w-10 h-10 rounded-xl object-contain"
             />
             <div>
-              <h1 className="text-lg font-bold text-foreground">Locus Learning Centre</h1>
+              <h1 className="text-lg font-bold text-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
               <p className="text-xs text-muted-foreground">Tuition Management System</p>
             </div>
           </div>
@@ -221,8 +223,8 @@ const Auth = () => {
           <CardHeader className="space-y-1">
             <div className="flex items-center justify-center mb-4">
               <img 
-                src="/images/logo-dark.jpg" 
-                alt="Locus Learning Centre" 
+                src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+                alt={branding?.instituteName || "Institute"} 
                 className="w-12 h-12 rounded-xl object-contain"
               />
             </div>

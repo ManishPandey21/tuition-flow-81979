@@ -1,11 +1,13 @@
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StudentSignupForm } from "@/components/student/StudentSignupForm";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 
 const StudentSignupPage = () => {
   const navigate = useNavigate();
+  const { data: branding } = useBrandingSettings();
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
@@ -13,8 +15,8 @@ const StudentSignupPage = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img 
-              src="/images/logo-dark.jpg" 
-              alt="Locus Learning Centre" 
+              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+              alt={branding?.instituteName || "Institute"} 
               className="w-10 h-10 rounded-lg object-contain"
             />
             <div>

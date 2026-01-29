@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, TrendingUp, TrendingDown, Award } from "lucide-react";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 
 interface ReportData {
   studentName: string;
@@ -32,6 +33,8 @@ interface PerformanceReportCardProps {
 }
 
 export function PerformanceReportCard({ data }: PerformanceReportCardProps) {
+  const { data: branding } = useBrandingSettings();
+  
   const handlePrint = () => {
     window.print();
   };
@@ -56,7 +59,7 @@ export function PerformanceReportCard({ data }: PerformanceReportCardProps) {
       <Card className="print:shadow-none">
         <CardHeader className="text-center border-b">
           <div className="mb-4">
-            <h1 className="text-3xl font-bold">Locus Learning Centre</h1>
+            <h1 className="text-3xl font-bold">{branding?.instituteName || "Locus Learning Centre"}</h1>
             <p className="text-muted-foreground">Academic Performance Report</p>
           </div>
           <div className="grid grid-cols-2 gap-4 text-left">

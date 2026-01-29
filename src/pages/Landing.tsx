@@ -2,9 +2,11 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { GraduationCap, Users, UserCircle, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 
 const Landing = () => {
   const navigate = useNavigate();
+  const { data: branding } = useBrandingSettings();
 
   const roles = [
     {
@@ -44,12 +46,12 @@ const Landing = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img 
-              src="/images/logo-dark.jpg" 
-              alt="Locus Learning Centre" 
+              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+              alt={branding?.instituteName || "Institute"} 
               className="w-10 h-10 rounded-lg object-contain"
             />
             <div>
-              <h1 className="text-xl font-bold text-foreground">Locus Learning Centre</h1>
+              <h1 className="text-xl font-bold text-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
               <p className="text-xs text-muted-foreground">Tuition Management System</p>
             </div>
           </div>
@@ -68,7 +70,7 @@ const Landing = () => {
       <section className="container mx-auto px-4 py-16 text-center">
         <div className="max-w-3xl mx-auto space-y-6">
           <h2 className="text-5xl font-bold text-blue-500">
-            Welcome to Locus Learning Centre
+            Welcome to {branding?.instituteName || "Locus Learning Centre"}
           </h2>
           <p className="text-xl text-muted-foreground">
             A comprehensive tuition management platform for students, teachers, parents, and administrators
@@ -121,7 +123,7 @@ const Landing = () => {
       {/* Footer */}
       <footer className="border-t bg-card mt-16">
         <div className="container mx-auto px-4 py-6 text-center text-sm text-muted-foreground">
-          <p>&copy; 2025 Locus Learning Centre. All rights reserved.</p>
+          <p>&copy; 2025 {branding?.instituteName || "Locus Learning Centre"}. All rights reserved.</p>
         </div>
       </footer>
     </div>

@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useClearCacheOnUserChange } from "@/hooks/useClearCacheOnUserChange";
+import { BrandingHead } from "@/components/BrandingHead";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import StudentDashboard from "./pages/dashboard/StudentDashboard";
@@ -51,7 +52,9 @@ const AppContent = () => {
   useClearCacheOnUserChange();
   
   return (
-    <BrowserRouter>
+    <>
+      <BrandingHead />
+      <BrowserRouter>
       <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
@@ -92,10 +95,11 @@ const AppContent = () => {
           <Route path="/parent/homework" element={<ParentHomeworkTracking />} />
           <Route path="/parent/calendar" element={<ParentSchoolCalendar />} />
           <Route path="/parent/reports" element={<ParentReportCards />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </>
   );
 };
 

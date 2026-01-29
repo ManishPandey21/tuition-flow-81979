@@ -1,85 +1,308 @@
 
-## Plan: Add Locus Learning Centre Logo to Top Bars and Sidebars
+
+## Plan: Implement Dynamic Branding Assets Across All Pages
 
 ### Overview
-Replace the current GraduationCap icon with the official Locus Learning Centre logo across all login pages, dashboards, and navigation areas. Two versions of the logo will be used based on the background color.
+Replace hardcoded logo paths and institute names with dynamically fetched branding assets from the `settings` table. This includes:
+- Using `logo_light_url` and `logo_dark_url` from settings (uploaded via admin settings page)
+- Dynamically setting the favicon from `favicon_url`
+- Fetching `institute_name` from settings for all display locations
 
-### Logo Assets to Add
-The two uploaded logo images will be copied to the project:
+### Files to Create/Modify
 
-1. **Logo for Light Backgrounds** (grey/silver version)
-   - Source: `user-uploads://ffd99cf8-4d8b-4659-a395-a693d720d83d.jpg`
-   - Destination: `public/images/logo-light.jpg`
-   - Used on: Auth page top bar, Landing page header, login card headers
+| File | Action | Purpose |
+|------|--------|---------|
+| `src/hooks/useBrandingSettings.ts` | **Create** | Custom hook to fetch and cache branding settings |
+| `src/components/BrandingHead.tsx` | **Create** | Component to dynamically update favicon in document head |
+| `src/pages/Landing.tsx` | **Modify** | Use dynamic branding from settings |
+| `src/pages/Auth.tsx` | **Modify** | Use dynamic branding from settings |
+| `src/pages/student/StudentSignup.tsx` | **Modify** | Use dynamic branding from settings |
+| `src/components/dashboard/DashboardLayout.tsx` | **Modify** | Use dynamic branding from settings |
+| `src/components/student/PerformanceReportCard.tsx` | **Modify** | Use dynamic institute name |
+| `src/App.tsx` | **Modify** | Add BrandingHead component for favicon |
 
-2. **Logo for Dark Backgrounds** (blue version)  
-   - Source: `user-uploads://23d92d23-d162-45a4-9467-741acd03afe5.jpg`
-   - Destination: `public/images/logo-dark.jpg`
-   - Used on: Dashboard sidebar (has blue background), mobile header
+---
 
-### Files to Modify
+### Technical Implementation
 
-| File | Location | Logo Version |
-|------|----------|--------------|
-| `src/pages/Auth.tsx` | Top bar header | Light logo |
-| `src/pages/Auth.tsx` | Login card icon | Light logo |
-| `src/pages/Landing.tsx` | Header | Light logo |
-| `src/components/dashboard/DashboardLayout.tsx` | Desktop sidebar | Dark logo |
-| `src/components/dashboard/DashboardLayout.tsx` | Mobile header | Dark logo |
-| `src/pages/student/StudentSignup.tsx` | Header | Light logo |
+#### Step 1: Create Branding Settings Hook
+Create a reusable React Query hook to fetch branding settings from the database.
 
-### Implementation Details
+**New File:** `src/hooks/useBrandingSettings.ts`
 
-#### Step 1: Copy Logo Files to Public Directory
-Copy both logo images to `public/images/` so they can be referenced directly in the application.
+```typescript
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
-#### Step 2: Update Auth Page (`src/pages/Auth.tsx`)
-- **Top Bar**: Replace the `GraduationCap` icon inside the gradient div with an `<img>` tag showing the light logo
-- **Card Header**: Replace the icon with the same light logo
+interface BrandingSettings {
+  instituteName: string;
+  logoLightUrl: string;  // For dark backgrounds (sidebar)
+  logoDarkUrl: string;   // For light backgrounds (headers)
+  faviconUrl: string;
+}
 
-```text
-Before:
-┌─────────────────────────────────────────────┐
-│ [Icon] Locus Learning Centre    Back to Home│
-└─────────────────────────────────────────────┘
-
-After:
-┌─────────────────────────────────────────────┐
-│ [Logo] Locus Learning Centre    Back to Home│
-└─────────────────────────────────────────────┘
+export function useBrandingSettings() {
+  return useQuery({
+    queryKey: ["branding-settings"],
+    queryFn: async (): Promise<BrandingSettings> => {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("institute_name, logo_light_url, logo_dark_url, favicon_url")
+        .single();
+      
+      if (error) throw error;
+      
+      return {
+        instituteName: data?.institute_name || "Locus Learning Centre",
+        logoLightUrl: data?.logo_light_url || "/images/logo-light.jpg",
+        logoDarkUrl: data?.logo_dark_url || "/images/logo-dark.jpg",
+        faviconUrl: data?.favicon_url || "/favicon.ico",
+      };
+    },
+    staleTime: 1000 * 60 * 10, // Cache for 10 minutes
+  });
+}
 ```
 
-#### Step 3: Update Landing Page (`src/pages/Landing.tsx`)
-- Replace the header icon with the light logo image
-- Keep the text alongside it
+This hook:
+- Fetches branding from `settings` table
+- Provides fallback values (static logo files) if settings are not configured
+- Uses React Query caching to minimize database requests
 
-#### Step 4: Update Dashboard Layout (`src/components/dashboard/DashboardLayout.tsx`)
-- **Desktop Sidebar**: Replace `GraduationCap` icon with the dark logo (blue background)
-- **Mobile Header**: Replace `GraduationCap` icon with the dark logo
+#### Step 2: Create Dynamic Favicon Component
+Create a component that updates the browser's favicon dynamically.
 
-The sidebar currently uses a blue (`bg-sidebar-primary`) background, so the dark/blue logo variant will match well.
+**New File:** `src/components/BrandingHead.tsx`
 
-#### Step 5: Update Student Signup Page (`src/pages/student/StudentSignup.tsx`)
-- Add consistent branding header with the light logo
-- Match the style of the Auth page header
+```typescript
+import { useEffect } from "react";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 
-### Visual Change Summary
-
-```text
-Light Background Areas (use grey/silver logo):
-├── Landing Page Header
-├── Auth Page Top Bar  
-├── Auth Page Card Header
-└── Student Signup Header
-
-Dark Background Areas (use blue logo):
-├── Dashboard Sidebar (Desktop)
-└── Dashboard Mobile Header
+export function BrandingHead() {
+  const { data: branding } = useBrandingSettings();
+  
+  useEffect(() => {
+    if (branding?.faviconUrl) {
+      // Find or create favicon link element
+      let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.href = branding.faviconUrl;
+    }
+  }, [branding?.faviconUrl]);
+  
+  return null; // This component doesn't render anything
+}
 ```
 
-### Technical Notes
+#### Step 3: Update App.tsx to Include BrandingHead
+Add the BrandingHead component at the app level.
 
-1. **Image Sizing**: Logos will be displayed at 40x40px (top bars) or 32x32px (mobile) with `object-contain` to maintain aspect ratio
-2. **Rounded Styling**: Apply `rounded-lg` class to match current icon styling
-3. **No Icon Fallback Needed**: Static images will always load; no loading state required
-4. **Performance**: Using `public/` directory allows direct URL references without build-time processing
+**File:** `src/App.tsx`
+
+Changes:
+- Import and render `BrandingHead` inside `AppContent`
+
+```typescript
+import { BrandingHead } from "@/components/BrandingHead";
+
+const AppContent = () => {
+  useClearCacheOnUserChange();
+  
+  return (
+    <>
+      <BrandingHead />
+      <BrowserRouter>
+        {/* ... routes ... */}
+      </BrowserRouter>
+    </>
+  );
+};
+```
+
+#### Step 4: Update Landing Page
+Replace hardcoded values with dynamic branding.
+
+**File:** `src/pages/Landing.tsx`
+
+Changes:
+- Import and use `useBrandingSettings` hook
+- Replace static logo path with `branding.logoDarkUrl` (light background)
+- Replace "Locus Learning Centre" text with `branding.instituteName`
+
+```typescript
+const { data: branding } = useBrandingSettings();
+
+// In header:
+<img 
+  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+  alt={branding?.instituteName || "Institute"} 
+  className="w-10 h-10 rounded-lg object-contain"
+/>
+<h1 className="text-xl font-bold">{branding?.instituteName}</h1>
+
+// In hero section:
+<h2>Welcome to {branding?.instituteName}</h2>
+
+// In footer:
+<p>&copy; 2025 {branding?.instituteName}. All rights reserved.</p>
+```
+
+#### Step 5: Update Auth Page
+Replace hardcoded values with dynamic branding.
+
+**File:** `src/pages/Auth.tsx`
+
+Changes:
+- Import and use `useBrandingSettings` hook
+- Update top bar logo and name
+- Update card header logo
+
+```typescript
+const { data: branding } = useBrandingSettings();
+
+// Top bar:
+<img 
+  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+  alt={branding?.instituteName || "Institute"} 
+  className="w-10 h-10 rounded-xl object-contain"
+/>
+<h1>{branding?.instituteName}</h1>
+
+// Card header:
+<img 
+  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+  alt={branding?.instituteName || "Institute"} 
+  className="w-12 h-12 rounded-xl object-contain"
+/>
+```
+
+#### Step 6: Update Student Signup Page
+Replace hardcoded values with dynamic branding.
+
+**File:** `src/pages/student/StudentSignup.tsx`
+
+Changes:
+- Import and use `useBrandingSettings` hook
+- Update header logo
+
+```typescript
+const { data: branding } = useBrandingSettings();
+
+<img 
+  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+  alt={branding?.instituteName || "Institute"} 
+  className="w-10 h-10 rounded-lg object-contain"
+/>
+```
+
+#### Step 7: Update Dashboard Layout
+Replace hardcoded values with dynamic branding.
+
+**File:** `src/components/dashboard/DashboardLayout.tsx`
+
+Changes:
+- Import and use `useBrandingSettings` hook
+- Remove the local `useState` for `instituteName` and `fetchSettings` call
+- Update sidebar logo (uses `logoLightUrl` for dark sidebar background)
+- Update mobile header logo
+- Update institute name display
+
+```typescript
+const { data: branding } = useBrandingSettings();
+
+// In sidebar and mobile header - use light logo (for dark background):
+<img 
+  src={branding?.logoLightUrl || "/images/logo-light.jpg"} 
+  alt={branding?.instituteName || "Institute"} 
+  className="w-10 h-10 rounded-lg object-contain"
+/>
+<h1>{branding?.instituteName}</h1>
+```
+
+#### Step 8: Update Performance Report Card
+Update the hardcoded institute name.
+
+**File:** `src/components/student/PerformanceReportCard.tsx`
+
+Changes:
+- Import and use `useBrandingSettings` hook
+- Replace hardcoded "Locus Learning Centre" with dynamic name
+
+```typescript
+const { data: branding } = useBrandingSettings();
+
+<h1 className="text-3xl font-bold">
+  {branding?.instituteName || "Locus Learning Centre"}
+</h1>
+```
+
+---
+
+### Data Flow Diagram
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│              Admin Settings Page                            │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │  Upload Light Logo  │  Upload Dark Logo  │  Favicon │   │
+│  └─────────────────────────────────────────────────────┘   │
+│                          │                                  │
+│                          ▼                                  │
+│              Supabase Storage (institute-assets bucket)     │
+│                          │                                  │
+│                          ▼                                  │
+│              public.settings table                          │
+│              - logo_light_url                               │
+│              - logo_dark_url                                │
+│              - favicon_url                                  │
+│              - institute_name                               │
+└─────────────────────────────────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│              useBrandingSettings Hook                       │
+│              (React Query - cached 10 mins)                 │
+└─────────────────────────────────────────────────────────────┘
+                           │
+           ┌───────────────┼───────────────┐
+           ▼               ▼               ▼
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│ Landing Page │  │  Auth Page   │  │  Dashboard   │
+│ (dark logo)  │  │ (dark logo)  │  │ (light logo) │
+└──────────────┘  └──────────────┘  └──────────────┘
+           │
+           ▼
+┌──────────────────────────────────────────────────┐
+│              BrandingHead Component              │
+│              (Updates favicon dynamically)       │
+└──────────────────────────────────────────────────┘
+```
+
+---
+
+### Logo Usage Summary
+
+| Location | Background | Logo Used | Fallback |
+|----------|------------|-----------|----------|
+| Landing page header | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
+| Auth page top bar | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
+| Auth page card | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
+| Student signup header | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
+| Dashboard sidebar (all roles) | Dark/Blue | `logo_light_url` | `/images/logo-light.jpg` |
+| Dashboard mobile header | Dark/Blue | `logo_light_url` | `/images/logo-light.jpg` |
+
+---
+
+### Benefits
+
+1. **Centralized branding** - Update logos once in admin settings, applied everywhere
+2. **No code changes needed** - Admins can update branding without developer help
+3. **Graceful fallbacks** - Static files still work if database settings are missing
+4. **Optimized performance** - React Query caching prevents redundant API calls
+5. **Dynamic favicon** - Browser tab icon updates based on admin settings
+6. **Consistent naming** - Institute name pulled from single source of truth
+

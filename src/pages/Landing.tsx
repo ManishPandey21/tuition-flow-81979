@@ -71,7 +71,7 @@ const Landing = () => {
         <div className="max-w-3xl mx-auto space-y-6">
           {/* Promotional Video */}
           {branding?.promoVideoUrl && (
-            <div className="mb-8 rounded-xl overflow-hidden shadow-lg max-w-xl mx-auto">
+            <div className="mb-6 rounded-lg overflow-hidden shadow-md max-w-sm mx-auto">
               <video
                 src={branding.promoVideoUrl}
                 autoPlay

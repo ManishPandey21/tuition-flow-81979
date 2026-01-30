@@ -223,24 +223,17 @@ const Auth = () => {
           <CardHeader className="space-y-1">
             {/* Promotional Video */}
             {branding?.promoVideoUrl && (
-              <div className="mb-4 rounded-lg overflow-hidden">
+              <div className="mb-4 rounded-lg overflow-hidden max-w-[200px] mx-auto">
                 <video
                   src={branding.promoVideoUrl}
                   autoPlay
                   muted
                   loop
                   playsInline
-                  className="w-full max-h-32 object-cover"
+                  className="w-full"
                 />
               </div>
             )}
-            <div className="flex items-center justify-center mb-4">
-              <img 
-                src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
-                alt={branding?.instituteName || "Institute"} 
-                className="w-12 h-12 rounded-xl object-contain"
-              />
-            </div>
             <CardTitle className="text-2xl text-center">
               {getRoleTitle()} Portal
             </CardTitle>

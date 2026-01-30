@@ -2000,6 +2000,7 @@ export type Database = {
           logo_light_url: string | null
           logo_url: string | null
           phone_number: string | null
+          promo_video_url: string | null
           updated_at: string
           use_logo_in_watermark: boolean | null
           watermark_text: string | null
@@ -2018,6 +2019,7 @@ export type Database = {
           logo_light_url?: string | null
           logo_url?: string | null
           phone_number?: string | null
+          promo_video_url?: string | null
           updated_at?: string
           use_logo_in_watermark?: boolean | null
           watermark_text?: string | null
@@ -2036,6 +2038,7 @@ export type Database = {
           logo_light_url?: string | null
           logo_url?: string | null
           phone_number?: string | null
+          promo_video_url?: string | null
           updated_at?: string
           use_logo_in_watermark?: boolean | null
           watermark_text?: string | null

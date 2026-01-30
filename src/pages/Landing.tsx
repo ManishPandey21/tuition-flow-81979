@@ -69,6 +69,19 @@ const Landing = () => {
       {/* Hero Section */}
       <section className="container mx-auto px-4 py-16 text-center">
         <div className="max-w-3xl mx-auto space-y-6">
+          {/* Promotional Video */}
+          {branding?.promoVideoUrl && (
+            <div className="mb-8 rounded-xl overflow-hidden shadow-lg max-w-xl mx-auto">
+              <video
+                src={branding.promoVideoUrl}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full"
+              />
+            </div>
+          )}
           <h2 className="text-5xl font-bold text-blue-500">
             Welcome to {branding?.instituteName || "Locus Learning Centre"}
           </h2>

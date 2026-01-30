@@ -221,6 +221,19 @@ const Auth = () => {
         <div className="w-full max-w-md">
           <Card className="shadow-large">
           <CardHeader className="space-y-1">
+            {/* Promotional Video */}
+            {branding?.promoVideoUrl && (
+              <div className="mb-4 rounded-lg overflow-hidden">
+                <video
+                  src={branding.promoVideoUrl}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="w-full max-h-32 object-cover"
+                />
+              </div>
+            )}
             <div className="flex items-center justify-center mb-4">
               <img 
                 src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 

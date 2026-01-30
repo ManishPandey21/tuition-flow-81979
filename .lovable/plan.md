@@ -1,308 +1,310 @@
 
 
-## Plan: Implement Dynamic Branding Assets Across All Pages
+## Plan: Add Promotional Video to Landing & Login Pages with Admin Upload
 
 ### Overview
-Replace hardcoded logo paths and institute names with dynamically fetched branding assets from the `settings` table. This includes:
-- Using `logo_light_url` and `logo_dark_url` from settings (uploaded via admin settings page)
-- Dynamically setting the favicon from `favicon_url`
-- Fetching `institute_name` from settings for all display locations
+Add the uploaded MP4 promotional video to:
+1. The Landing page - above the "Welcome to..." heading
+2. The Auth page (login pages) - above the "{Role} Portal" title in the login card
+3. Create a new video upload option in the Admin Settings page
+
+The video will be stored in the backend storage and fetched dynamically like other branding assets.
+
+---
 
 ### Files to Create/Modify
 
 | File | Action | Purpose |
 |------|--------|---------|
-| `src/hooks/useBrandingSettings.ts` | **Create** | Custom hook to fetch and cache branding settings |
-| `src/components/BrandingHead.tsx` | **Create** | Component to dynamically update favicon in document head |
-| `src/pages/Landing.tsx` | **Modify** | Use dynamic branding from settings |
-| `src/pages/Auth.tsx` | **Modify** | Use dynamic branding from settings |
-| `src/pages/student/StudentSignup.tsx` | **Modify** | Use dynamic branding from settings |
-| `src/components/dashboard/DashboardLayout.tsx` | **Modify** | Use dynamic branding from settings |
-| `src/components/student/PerformanceReportCard.tsx` | **Modify** | Use dynamic institute name |
-| `src/App.tsx` | **Modify** | Add BrandingHead component for favicon |
+| Database Migration | **Create** | Add `promo_video_url` column to settings table |
+| `src/hooks/useBrandingSettings.ts` | **Modify** | Add `promoVideoUrl` to the returned branding settings |
+| `src/components/admin/settings/BrandingUpload.tsx` | **Modify** | Add video upload section |
+| `src/pages/Landing.tsx` | **Modify** | Display video above "Welcome to..." heading |
+| `src/pages/Auth.tsx` | **Modify** | Display video above "{Role} Portal" title in login card |
+| `public/videos/promo.mp4` | **Copy** | Add default promotional video file |
+
+---
+
+### Visual Layout Changes
+
+#### Landing Page - Current vs New
+
+```text
+CURRENT:
+┌──────────────────────────────────────────────┐
+│ [Header with logo and buttons]               │
+├──────────────────────────────────────────────┤
+│           Welcome to Locus Learning Centre   │
+│           A comprehensive tuition...         │
+├──────────────────────────────────────────────┤
+│           Choose Your Role                   │
+│  ┌────────────┐    ┌────────────┐           │
+│  │  Student   │    │  Teacher   │           │
+│  └────────────┘    └────────────┘           │
+└──────────────────────────────────────────────┘
+
+NEW:
+┌──────────────────────────────────────────────┐
+│ [Header with logo and buttons]               │
+├──────────────────────────────────────────────┤
+│         ┌─────────────────────┐              │
+│         │    Promo Video      │              │
+│         │     (autoplay,      │              │
+│         │     muted, loop)    │              │
+│         └─────────────────────┘              │
+│           Welcome to Locus Learning Centre   │
+│           A comprehensive tuition...         │
+├──────────────────────────────────────────────┤
+│           Choose Your Role                   │
+│  ┌────────────┐    ┌────────────┐           │
+│  │  Student   │    │  Teacher   │           │
+│  └────────────┘    └────────────┘           │
+└──────────────────────────────────────────────┘
+```
+
+#### Auth/Login Page - Current vs New
+
+```text
+CURRENT:
+┌────────────────────────────┐
+│           [Logo]           │
+│      Student Portal        │
+│   Sign in to access...     │
+│  ┌──────────────────────┐  │
+│  │ [Login Form]         │  │
+│  └──────────────────────┘  │
+└────────────────────────────┘
+
+NEW:
+┌────────────────────────────┐
+│    ┌────────────────┐      │
+│    │  Promo Video   │      │
+│    │  (small size)  │      │
+│    └────────────────┘      │
+│           [Logo]           │
+│      Student Portal        │
+│   Sign in to access...     │
+│  ┌──────────────────────┐  │
+│  │ [Login Form]         │  │
+│  └──────────────────────┘  │
+└────────────────────────────┘
+```
 
 ---
 
 ### Technical Implementation
 
-#### Step 1: Create Branding Settings Hook
-Create a reusable React Query hook to fetch branding settings from the database.
+#### Step 1: Database Migration
+Add a new column to the `settings` table for storing the promotional video URL.
 
-**New File:** `src/hooks/useBrandingSettings.ts`
+```sql
+ALTER TABLE public.settings 
+ADD COLUMN IF NOT EXISTS promo_video_url TEXT;
+```
+
+#### Step 2: Copy Video to Public Folder
+Copy the uploaded video file to `public/videos/promo.mp4` as the default fallback.
+
+#### Step 3: Update useBrandingSettings Hook
+Add `promoVideoUrl` to the branding settings interface and query.
+
+**Changes to `src/hooks/useBrandingSettings.ts`:**
 
 ```typescript
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-
 interface BrandingSettings {
   instituteName: string;
-  logoLightUrl: string;  // For dark backgrounds (sidebar)
-  logoDarkUrl: string;   // For light backgrounds (headers)
+  logoLightUrl: string;
+  logoDarkUrl: string;
   faviconUrl: string;
+  promoVideoUrl: string;  // NEW
 }
 
-export function useBrandingSettings() {
-  return useQuery({
-    queryKey: ["branding-settings"],
-    queryFn: async (): Promise<BrandingSettings> => {
-      const { data, error } = await supabase
-        .from("settings")
-        .select("institute_name, logo_light_url, logo_dark_url, favicon_url")
-        .single();
-      
-      if (error) throw error;
-      
-      return {
-        instituteName: data?.institute_name || "Locus Learning Centre",
-        logoLightUrl: data?.logo_light_url || "/images/logo-light.jpg",
-        logoDarkUrl: data?.logo_dark_url || "/images/logo-dark.jpg",
-        faviconUrl: data?.favicon_url || "/favicon.ico",
-      };
-    },
-    staleTime: 1000 * 60 * 10, // Cache for 10 minutes
-  });
-}
+// In queryFn, add to select:
+.select("institute_name, logo_light_url, logo_dark_url, favicon_url, promo_video_url")
+
+// Return:
+promoVideoUrl: data?.promo_video_url || "/videos/promo.mp4",
 ```
 
-This hook:
-- Fetches branding from `settings` table
-- Provides fallback values (static logo files) if settings are not configured
-- Uses React Query caching to minimize database requests
+#### Step 4: Update BrandingUpload Component
+Add a new video upload section similar to the logo uploads.
 
-#### Step 2: Create Dynamic Favicon Component
-Create a component that updates the browser's favicon dynamically.
+**Changes to `src/components/admin/settings/BrandingUpload.tsx`:**
 
-**New File:** `src/components/BrandingHead.tsx`
+- Add new state for video upload: `promoVideo`
+- Add file input accepting video formats (mp4, webm)
+- Set max file size to 50MB for videos
+- Add video preview player
+- Update the save function to upload video to storage
+- Update database update to include `promo_video_url`
 
 ```typescript
-import { useEffect } from "react";
-import { useBrandingSettings } from "@/hooks/useBrandingSettings";
+// New state
+const [promoVideo, setPromoVideo] = useState<UploadState>({
+  file: null,
+  preview: "",
+  isUploading: false,
+});
 
-export function BrandingHead() {
-  const { data: branding } = useBrandingSettings();
+// In the UI - new section
+<div className="space-y-3">
+  <Label className="flex items-center gap-2">
+    <Video className="w-4 h-4" />
+    Promotional Video
+  </Label>
+  <p className="text-xs text-muted-foreground">
+    Video shown on landing and login pages. Recommended: MP4 format, max 50MB.
+  </p>
+  <Input
+    type="file"
+    accept="video/mp4,video/webm"
+    onChange={(e) => handleFileChange(e, setPromoVideo, 50)}
+  />
+  {/* Video preview */}
+  {(promoVideo.preview || settings.promoVideoUrl) && (
+    <video 
+      src={promoVideo.preview || settings.promoVideoUrl}
+      className="w-full max-w-sm rounded-lg"
+      controls
+      muted
+    />
+  )}
+</div>
+```
+
+#### Step 5: Update Landing Page
+Add the video component above the "Welcome to..." section.
+
+**Changes to `src/pages/Landing.tsx`:**
+
+```tsx
+{/* Hero Section */}
+<section className="container mx-auto px-4 py-16 text-center">
+  <div className="max-w-3xl mx-auto space-y-6">
+    {/* NEW: Promotional Video */}
+    {branding?.promoVideoUrl && (
+      <div className="mb-8 rounded-xl overflow-hidden shadow-lg max-w-xl mx-auto">
+        <video
+          src={branding.promoVideoUrl}
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="w-full"
+        />
+      </div>
+    )}
+    
+    <h2 className="text-5xl font-bold text-blue-500">
+      Welcome to {branding?.instituteName || "Locus Learning Centre"}
+    </h2>
+    {/* ... rest */}
+  </div>
+</section>
+```
+
+#### Step 6: Update Auth Page (Login Pages)
+Add the video above the portal title inside the login card.
+
+**Changes to `src/pages/Auth.tsx`:**
+
+```tsx
+<CardHeader className="space-y-1">
+  {/* NEW: Promotional Video */}
+  {branding?.promoVideoUrl && (
+    <div className="mb-4 rounded-lg overflow-hidden">
+      <video
+        src={branding.promoVideoUrl}
+        autoPlay
+        muted
+        loop
+        playsInline
+        className="w-full max-h-32 object-cover"
+      />
+    </div>
+  )}
   
-  useEffect(() => {
-    if (branding?.faviconUrl) {
-      // Find or create favicon link element
-      let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.head.appendChild(link);
-      }
-      link.href = branding.faviconUrl;
-    }
-  }, [branding?.faviconUrl]);
-  
-  return null; // This component doesn't render anything
-}
-```
-
-#### Step 3: Update App.tsx to Include BrandingHead
-Add the BrandingHead component at the app level.
-
-**File:** `src/App.tsx`
-
-Changes:
-- Import and render `BrandingHead` inside `AppContent`
-
-```typescript
-import { BrandingHead } from "@/components/BrandingHead";
-
-const AppContent = () => {
-  useClearCacheOnUserChange();
-  
-  return (
-    <>
-      <BrandingHead />
-      <BrowserRouter>
-        {/* ... routes ... */}
-      </BrowserRouter>
-    </>
-  );
-};
-```
-
-#### Step 4: Update Landing Page
-Replace hardcoded values with dynamic branding.
-
-**File:** `src/pages/Landing.tsx`
-
-Changes:
-- Import and use `useBrandingSettings` hook
-- Replace static logo path with `branding.logoDarkUrl` (light background)
-- Replace "Locus Learning Centre" text with `branding.instituteName`
-
-```typescript
-const { data: branding } = useBrandingSettings();
-
-// In header:
-<img 
-  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
-  alt={branding?.instituteName || "Institute"} 
-  className="w-10 h-10 rounded-lg object-contain"
-/>
-<h1 className="text-xl font-bold">{branding?.instituteName}</h1>
-
-// In hero section:
-<h2>Welcome to {branding?.instituteName}</h2>
-
-// In footer:
-<p>&copy; 2025 {branding?.instituteName}. All rights reserved.</p>
-```
-
-#### Step 5: Update Auth Page
-Replace hardcoded values with dynamic branding.
-
-**File:** `src/pages/Auth.tsx`
-
-Changes:
-- Import and use `useBrandingSettings` hook
-- Update top bar logo and name
-- Update card header logo
-
-```typescript
-const { data: branding } = useBrandingSettings();
-
-// Top bar:
-<img 
-  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
-  alt={branding?.instituteName || "Institute"} 
-  className="w-10 h-10 rounded-xl object-contain"
-/>
-<h1>{branding?.instituteName}</h1>
-
-// Card header:
-<img 
-  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
-  alt={branding?.instituteName || "Institute"} 
-  className="w-12 h-12 rounded-xl object-contain"
-/>
-```
-
-#### Step 6: Update Student Signup Page
-Replace hardcoded values with dynamic branding.
-
-**File:** `src/pages/student/StudentSignup.tsx`
-
-Changes:
-- Import and use `useBrandingSettings` hook
-- Update header logo
-
-```typescript
-const { data: branding } = useBrandingSettings();
-
-<img 
-  src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
-  alt={branding?.instituteName || "Institute"} 
-  className="w-10 h-10 rounded-lg object-contain"
-/>
-```
-
-#### Step 7: Update Dashboard Layout
-Replace hardcoded values with dynamic branding.
-
-**File:** `src/components/dashboard/DashboardLayout.tsx`
-
-Changes:
-- Import and use `useBrandingSettings` hook
-- Remove the local `useState` for `instituteName` and `fetchSettings` call
-- Update sidebar logo (uses `logoLightUrl` for dark sidebar background)
-- Update mobile header logo
-- Update institute name display
-
-```typescript
-const { data: branding } = useBrandingSettings();
-
-// In sidebar and mobile header - use light logo (for dark background):
-<img 
-  src={branding?.logoLightUrl || "/images/logo-light.jpg"} 
-  alt={branding?.instituteName || "Institute"} 
-  className="w-10 h-10 rounded-lg object-contain"
-/>
-<h1>{branding?.instituteName}</h1>
-```
-
-#### Step 8: Update Performance Report Card
-Update the hardcoded institute name.
-
-**File:** `src/components/student/PerformanceReportCard.tsx`
-
-Changes:
-- Import and use `useBrandingSettings` hook
-- Replace hardcoded "Locus Learning Centre" with dynamic name
-
-```typescript
-const { data: branding } = useBrandingSettings();
-
-<h1 className="text-3xl font-bold">
-  {branding?.instituteName || "Locus Learning Centre"}
-</h1>
+  <div className="flex items-center justify-center mb-4">
+    <img 
+      src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+      alt={branding?.instituteName || "Institute"} 
+      className="w-12 h-12 rounded-xl object-contain"
+    />
+  </div>
+  <CardTitle className="text-2xl text-center">
+    {getRoleTitle()} Portal
+  </CardTitle>
+  {/* ... */}
+</CardHeader>
 ```
 
 ---
 
-### Data Flow Diagram
+### Video Behavior
+- **Autoplay**: Videos play automatically when the page loads
+- **Muted**: Videos are muted by default (required for autoplay in most browsers)
+- **Loop**: Videos loop continuously
+- **playsInline**: Prevents fullscreen on mobile devices
+- **Responsive**: Videos scale to fit their containers
+
+---
+
+### Settings Interface Update
+The video upload will be added to the existing "Branding Assets" card in Settings:
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│              Admin Settings Page                            │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  Upload Light Logo  │  Upload Dark Logo  │  Favicon │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                          │                                  │
-│                          ▼                                  │
-│              Supabase Storage (institute-assets bucket)     │
-│                          │                                  │
-│                          ▼                                  │
-│              public.settings table                          │
-│              - logo_light_url                               │
-│              - logo_dark_url                                │
-│              - favicon_url                                  │
-│              - institute_name                               │
-└─────────────────────────────────────────────────────────────┘
-                           │
-                           ▼
-┌─────────────────────────────────────────────────────────────┐
-│              useBrandingSettings Hook                       │
-│              (React Query - cached 10 mins)                 │
-└─────────────────────────────────────────────────────────────┘
-                           │
-           ┌───────────────┼───────────────┐
-           ▼               ▼               ▼
-┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│ Landing Page │  │  Auth Page   │  │  Dashboard   │
-│ (dark logo)  │  │ (dark logo)  │  │ (light logo) │
-└──────────────┘  └──────────────┘  └──────────────┘
-           │
-           ▼
-┌──────────────────────────────────────────────────┐
-│              BrandingHead Component              │
-│              (Updates favicon dynamically)       │
-└──────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│  Branding Assets                                │
+├─────────────────────────────────────────────────┤
+│  Light Logo (for dark backgrounds)              │
+│  [File input] [Preview on dark bg]              │
+│                                                 │
+│  Dark Logo (for light backgrounds)              │
+│  [File input] [Preview on light bg]             │
+│                                                 │
+│  Favicon                                        │
+│  [File input] [Preview]                         │
+│                                                 │
+│  Promotional Video  <-- NEW                     │
+│  [File input]                                   │
+│  [Video player preview]  <-- NEW                │
+│                                                 │
+│  [Save Branding Assets]                         │
+└─────────────────────────────────────────────────┘
 ```
 
 ---
 
-### Logo Usage Summary
+### Data Flow
 
-| Location | Background | Logo Used | Fallback |
-|----------|------------|-----------|----------|
-| Landing page header | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
-| Auth page top bar | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
-| Auth page card | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
-| Student signup header | Light | `logo_dark_url` | `/images/logo-dark.jpg` |
-| Dashboard sidebar (all roles) | Dark/Blue | `logo_light_url` | `/images/logo-light.jpg` |
-| Dashboard mobile header | Dark/Blue | `logo_light_url` | `/images/logo-light.jpg` |
+```text
+Admin uploads video in Settings
+           │
+           ▼
+Saved to Supabase Storage (institute-assets bucket)
+           │
+           ▼
+URL stored in settings.promo_video_url
+           │
+           ▼
+useBrandingSettings hook fetches URL
+           │
+           ├──────────────────┐
+           ▼                  ▼
+    Landing Page         Auth Page
+    (large video)      (compact video)
+```
 
 ---
 
-### Benefits
+### Files Summary
 
-1. **Centralized branding** - Update logos once in admin settings, applied everywhere
-2. **No code changes needed** - Admins can update branding without developer help
-3. **Graceful fallbacks** - Static files still work if database settings are missing
-4. **Optimized performance** - React Query caching prevents redundant API calls
-5. **Dynamic favicon** - Browser tab icon updates based on admin settings
-6. **Consistent naming** - Institute name pulled from single source of truth
+| File | Changes |
+|------|---------|
+| **Database** | Add `promo_video_url` column |
+| `public/videos/promo.mp4` | Copy default video file |
+| `src/hooks/useBrandingSettings.ts` | Add `promoVideoUrl` field |
+| `src/components/admin/settings/BrandingUpload.tsx` | Add video upload UI + save logic |
+| `src/pages/Landing.tsx` | Add video player above welcome text |
+| `src/pages/Auth.tsx` | Add compact video player in login card |
 

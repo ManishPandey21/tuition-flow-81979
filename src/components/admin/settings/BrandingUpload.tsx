@@ -5,12 +5,13 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Palette, Upload, Loader2, Image, FileImage } from "lucide-react";
+import { Palette, Upload, Loader2, Image, FileImage, Video } from "lucide-react";
 
 interface BrandingSettings {
   logoLightUrl: string;
   logoDarkUrl: string;
   faviconUrl: string;
+  promoVideoUrl: string;
 }
 
 interface BrandingUploadProps {
@@ -40,6 +41,12 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
   });
   
   const [favicon, setFavicon] = useState<UploadState>({
+    file: null,
+    preview: "",
+    isUploading: false,
+  });
+  
+  const [promoVideo, setPromoVideo] = useState<UploadState>({
     file: null,
     preview: "",
     isUploading: false,
@@ -106,10 +113,11 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
     setIsSaving(true);
     try {
       // Upload all files in parallel
-      const [lightUrl, darkUrl, faviconUrlResult] = await Promise.all([
+      const [lightUrl, darkUrl, faviconUrlResult, promoVideoUrlResult] = await Promise.all([
         uploadFile(lightLogo.file, settings.logoLightUrl, 'logo-light'),
         uploadFile(darkLogo.file, settings.logoDarkUrl, 'logo-dark'),
         uploadFile(favicon.file, settings.faviconUrl, 'favicon'),
+        uploadFile(promoVideo.file, settings.promoVideoUrl, 'promo-video'),
       ]);
 
       // Get settings ID
@@ -129,6 +137,7 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
           logo_light_url: lightUrl,
           logo_dark_url: darkUrl,
           favicon_url: faviconUrlResult,
+          promo_video_url: promoVideoUrlResult,
         })
         .eq("id", settingsData.id);
 
@@ -143,6 +152,7 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
       setLightLogo({ file: null, preview: "", isUploading: false });
       setDarkLogo({ file: null, preview: "", isUploading: false });
       setFavicon({ file: null, preview: "", isUploading: false });
+      setPromoVideo({ file: null, preview: "", isUploading: false });
 
       onUpdate();
     } catch (error: any) {
@@ -156,7 +166,7 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
     }
   };
 
-  const hasChanges = lightLogo.file || darkLogo.file || favicon.file;
+  const hasChanges = lightLogo.file || darkLogo.file || favicon.file || promoVideo.file;
 
   return (
     <Card className="shadow-soft">
@@ -257,7 +267,35 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
           </div>
         </div>
 
-        <Button 
+        {/* Promotional Video */}
+        <div className="space-y-3">
+          <Label className="flex items-center gap-2">
+            <Video className="w-4 h-4" />
+            Promotional Video
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Video shown on landing and login pages. Plays automatically (muted). Recommended: MP4 format, max 50MB.
+          </p>
+          <div className="flex items-start gap-4">
+            <div className="flex-1">
+              <Input
+                type="file"
+                accept="video/mp4,video/webm"
+                onChange={(e) => handleFileChange(e, setPromoVideo, 50)}
+              />
+            </div>
+          </div>
+          {(promoVideo.preview || settings.promoVideoUrl) && (
+            <video
+              src={promoVideo.preview || settings.promoVideoUrl}
+              className="w-full max-w-md rounded-lg border"
+              controls
+              muted
+            />
+          )}
+        </div>
+
+        <Button
           onClick={handleSave} 
           disabled={!hasChanges || isSaving}
           className="w-full sm:w-auto"

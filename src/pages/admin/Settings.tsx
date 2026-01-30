@@ -36,6 +36,7 @@ interface BrandingSettings {
   logoLightUrl: string;
   logoDarkUrl: string;
   faviconUrl: string;
+  promoVideoUrl: string;
 }
 
 const Settings = () => {
@@ -52,6 +53,7 @@ const Settings = () => {
     logoLightUrl: "",
     logoDarkUrl: "",
     faviconUrl: "",
+    promoVideoUrl: "",
   });
 
   const instituteForm = useForm<InstituteForm>({
@@ -103,7 +105,7 @@ const Settings = () => {
       const { data, error } = await supabase
         .from("settings")
         .select(
-          "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark, logo_light_url, logo_dark_url, favicon_url"
+          "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark, logo_light_url, logo_dark_url, favicon_url, promo_video_url"
         )
         .single();
       
@@ -126,6 +128,7 @@ const Settings = () => {
           logoLightUrl: data.logo_light_url || "",
           logoDarkUrl: data.logo_dark_url || "",
           faviconUrl: data.favicon_url || "",
+          promoVideoUrl: data.promo_video_url || "",
         });
       }
     } catch (error: any) {

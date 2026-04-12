@@ -12,7 +12,11 @@ import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useNavigate } from "react-router-dom";
 
-const AssignmentList = () => {
+interface AssignmentListProps {
+  onEdit?: (assignment: any) => void;
+}
+
+const AssignmentList = ({ onEdit }: AssignmentListProps) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -166,7 +170,7 @@ const AssignmentList = () => {
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="sm">
+                    <Button variant="ghost" size="sm" onClick={() => onEdit?.(assignment)}>
                       <Edit className="h-4 w-4" />
                     </Button>
                     <AlertDialog>

@@ -155,25 +155,44 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("assignments")
-        .insert([{
-          title: values.title,
-          description: values.description,
-          instructions: values.instructions,
-          subject: values.subject,
-          topic: values.topic,
-          class_id: values.class_id,
-          difficulty_level: values.difficulty_level,
-          due_date: values.due_date.toISOString(),
-          total_marks: values.total_marks,
-          status: values.status,
-          is_recurring: values.is_recurring,
-          created_by: user.id,
-          assign_to: assignTo,
-        }])
-        .select()
-        .single();
+      const assignmentPayload = {
+        title: values.title,
+        description: values.description,
+        instructions: values.instructions,
+        subject: values.subject,
+        topic: values.topic,
+        class_id: values.class_id,
+        difficulty_level: values.difficulty_level,
+        due_date: values.due_date.toISOString(),
+        total_marks: values.total_marks,
+        status: values.status,
+        is_recurring: values.is_recurring,
+        assign_to: assignTo,
+      };
+
+      let assignmentId: string;
+
+      if (editingAssignment) {
+        const { data, error } = await supabase
+          .from("assignments")
+          .update(assignmentPayload)
+          .eq("id", editingAssignment.id)
+          .select()
+          .single();
+        if (error) throw error;
+        assignmentId = data.id;
+
+        // Update assignment_students: delete old, insert new
+        await supabase.from("assignment_students").delete().eq("assignment_id", assignmentId);
+      } else {
+        const { data, error } = await supabase
+          .from("assignments")
+          .insert([{ ...assignmentPayload, created_by: user.id }])
+          .select()
+          .single();
+        if (error) throw error;
+        assignmentId = data.id;
+      }
 
       if (error) throw error;
 

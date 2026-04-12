@@ -194,30 +194,26 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         assignmentId = data.id;
       }
 
-      if (error) throw error;
-
       // Insert selected students if assign_to is "selected"
       if (assignTo === "selected" && selectedStudentIds.length > 0) {
         const { error: studentError } = await supabase
           .from("assignment_students")
           .insert(
             selectedStudentIds.map((studentId) => ({
-              assignment_id: data.id,
+              assignment_id: assignmentId,
               student_id: studentId,
             }))
           );
         if (studentError) throw studentError;
       }
 
-      if (error) throw error;
-
       if (uploadedFiles.length > 0) {
-        await uploadFiles(data.id);
+        await uploadFiles(assignmentId);
       }
 
       toast({
         title: "Success",
-        description: "Assignment created successfully",
+        description: editingAssignment ? "Assignment updated successfully" : "Assignment created successfully",
       });
 
       form.reset();

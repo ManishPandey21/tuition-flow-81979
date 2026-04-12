@@ -33,15 +33,35 @@ const formSchema = z.object({
   is_recurring: z.boolean().default(false),
 });
 
-interface AssignmentCreationProps {
-  onSuccess?: () => void;
+export interface AssignmentData {
+  id: string;
+  title: string;
+  description?: string | null;
+  instructions?: string | null;
+  subject: string;
+  topic?: string | null;
+  class_id?: string | null;
+  difficulty_level?: string | null;
+  due_date: string;
+  total_marks?: number | null;
+  status: string;
+  is_recurring?: boolean | null;
+  assign_to: string;
 }
 
-const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
+interface AssignmentCreationProps {
+  onSuccess?: () => void;
+  editingAssignment?: AssignmentData | null;
+  onCancelEdit?: () => void;
+}
+
+const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: AssignmentCreationProps) => {
   const { toast } = useToast();
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [assignTo, setAssignTo] = useState<"all" | "selected">("all");
+  const [assignTo, setAssignTo] = useState<"all" | "selected">(
+    (editingAssignment?.assign_to as "all" | "selected") || "all"
+  );
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const { data: classes } = useQuery({
@@ -55,10 +75,24 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      status: "draft",
-      is_recurring: false,
-    },
+    defaultValues: editingAssignment
+      ? {
+          title: editingAssignment.title,
+          description: editingAssignment.description || "",
+          instructions: editingAssignment.instructions || "",
+          subject: editingAssignment.subject,
+          topic: editingAssignment.topic || "",
+          class_id: editingAssignment.class_id || "",
+          difficulty_level: (editingAssignment.difficulty_level as "easy" | "medium" | "hard") || undefined,
+          due_date: new Date(editingAssignment.due_date),
+          total_marks: editingAssignment.total_marks || undefined,
+          status: editingAssignment.status as "draft" | "published",
+          is_recurring: editingAssignment.is_recurring || false,
+        }
+      : {
+          status: "draft",
+          is_recurring: false,
+        },
   });
 
   const selectedClassId = form.watch("class_id");

@@ -12,6 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { format } from "date-fns";
 import { CalendarIcon, Upload, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -38,6 +41,8 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
   const { toast } = useToast();
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [assignTo, setAssignTo] = useState<"all" | "selected">("all");
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const { data: classes } = useQuery({
     queryKey: ["classes"],
@@ -54,6 +59,22 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
       status: "draft",
       is_recurring: false,
     },
+  });
+
+  const selectedClassId = form.watch("class_id");
+
+  const { data: classStudents } = useQuery({
+    queryKey: ["class-students", selectedClassId],
+    queryFn: async () => {
+      if (!selectedClassId) return [];
+      const { data, error } = await supabase
+        .from("student_classes")
+        .select("student_id, students(id, full_name, student_id)")
+        .eq("class_id", selectedClassId);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedClassId && assignTo === "selected",
   });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -115,9 +136,25 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
           status: values.status,
           is_recurring: values.is_recurring,
           created_by: user.id,
+          assign_to: assignTo,
         }])
         .select()
         .single();
+
+      if (error) throw error;
+
+      // Insert selected students if assign_to is "selected"
+      if (assignTo === "selected" && selectedStudentIds.length > 0) {
+        const { error: studentError } = await supabase
+          .from("assignment_students")
+          .insert(
+            selectedStudentIds.map((studentId) => ({
+              assignment_id: data.id,
+              student_id: studentId,
+            }))
+          );
+        if (studentError) throw studentError;
+      }
 
       if (error) throw error;
 
@@ -132,6 +169,8 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
 
       form.reset();
       setUploadedFiles([]);
+      setAssignTo("all");
+      setSelectedStudentIds([]);
       onSuccess?.();
     } catch (error: any) {
       toast({
@@ -214,6 +253,62 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
               </FormItem>
             )}
           />
+
+          {/* Assign To Selection */}
+          {selectedClassId && (
+            <FormItem className="md:col-span-2">
+              <FormLabel>Assign To</FormLabel>
+              <RadioGroup
+                value={assignTo}
+                onValueChange={(val) => {
+                  setAssignTo(val as "all" | "selected");
+                  setSelectedStudentIds([]);
+                }}
+                className="flex gap-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="all" id="assign-all" />
+                  <Label htmlFor="assign-all">All Students in Class</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="selected" id="assign-selected" />
+                  <Label htmlFor="assign-selected">Selected Students</Label>
+                </div>
+              </RadioGroup>
+
+              {assignTo === "selected" && classStudents && classStudents.length > 0 && (
+                <div className="mt-3 border rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
+                  {classStudents.map((sc: any) => (
+                    <div key={sc.student_id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`student-${sc.student_id}`}
+                        checked={selectedStudentIds.includes(sc.student_id)}
+                        onCheckedChange={(checked) => {
+                          setSelectedStudentIds((prev) =>
+                            checked
+                              ? [...prev, sc.student_id]
+                              : prev.filter((id) => id !== sc.student_id)
+                          );
+                        }}
+                      />
+                      <Label htmlFor={`student-${sc.student_id}`} className="text-sm">
+                        {sc.students?.full_name || "Unknown"} ({sc.students?.student_id || ""})
+                      </Label>
+                    </div>
+                  ))}
+                  {selectedStudentIds.length > 0 && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {selectedStudentIds.length} student(s) selected
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {assignTo === "selected" && classStudents && classStudents.length === 0 && (
+                <p className="text-sm text-muted-foreground mt-2">No students enrolled in this class.</p>
+              )}
+            </FormItem>
+          )}
 
           <FormField
             control={form.control}

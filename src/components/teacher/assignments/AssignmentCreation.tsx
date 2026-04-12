@@ -169,6 +169,8 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
 
       form.reset();
       setUploadedFiles([]);
+      setAssignTo("all");
+      setSelectedStudentIds([]);
       onSuccess?.();
     } catch (error: any) {
       toast({

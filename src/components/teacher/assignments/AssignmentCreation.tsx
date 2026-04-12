@@ -33,15 +33,35 @@ const formSchema = z.object({
   is_recurring: z.boolean().default(false),
 });
 
-interface AssignmentCreationProps {
-  onSuccess?: () => void;
+export interface AssignmentData {
+  id: string;
+  title: string;
+  description?: string | null;
+  instructions?: string | null;
+  subject: string;
+  topic?: string | null;
+  class_id?: string | null;
+  difficulty_level?: string | null;
+  due_date: string;
+  total_marks?: number | null;
+  status: string;
+  is_recurring?: boolean | null;
+  assign_to: string;
 }
 
-const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
+interface AssignmentCreationProps {
+  onSuccess?: () => void;
+  editingAssignment?: AssignmentData | null;
+  onCancelEdit?: () => void;
+}
+
+const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: AssignmentCreationProps) => {
   const { toast } = useToast();
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [assignTo, setAssignTo] = useState<"all" | "selected">("all");
+  const [assignTo, setAssignTo] = useState<"all" | "selected">(
+    (editingAssignment?.assign_to as "all" | "selected") || "all"
+  );
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const { data: classes } = useQuery({
@@ -55,10 +75,24 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      status: "draft",
-      is_recurring: false,
-    },
+    defaultValues: editingAssignment
+      ? {
+          title: editingAssignment.title,
+          description: editingAssignment.description || "",
+          instructions: editingAssignment.instructions || "",
+          subject: editingAssignment.subject,
+          topic: editingAssignment.topic || "",
+          class_id: editingAssignment.class_id || "",
+          difficulty_level: (editingAssignment.difficulty_level as "easy" | "medium" | "hard") || undefined,
+          due_date: new Date(editingAssignment.due_date),
+          total_marks: editingAssignment.total_marks || undefined,
+          status: editingAssignment.status as "draft" | "published",
+          is_recurring: editingAssignment.is_recurring || false,
+        }
+      : {
+          status: "draft",
+          is_recurring: false,
+        },
   });
 
   const selectedClassId = form.watch("class_id");
@@ -121,27 +155,44 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("assignments")
-        .insert([{
-          title: values.title,
-          description: values.description,
-          instructions: values.instructions,
-          subject: values.subject,
-          topic: values.topic,
-          class_id: values.class_id,
-          difficulty_level: values.difficulty_level,
-          due_date: values.due_date.toISOString(),
-          total_marks: values.total_marks,
-          status: values.status,
-          is_recurring: values.is_recurring,
-          created_by: user.id,
-          assign_to: assignTo,
-        }])
-        .select()
-        .single();
+      const assignmentPayload = {
+        title: values.title,
+        description: values.description,
+        instructions: values.instructions,
+        subject: values.subject,
+        topic: values.topic,
+        class_id: values.class_id,
+        difficulty_level: values.difficulty_level,
+        due_date: values.due_date.toISOString(),
+        total_marks: values.total_marks,
+        status: values.status,
+        is_recurring: values.is_recurring,
+        assign_to: assignTo,
+      };
 
-      if (error) throw error;
+      let assignmentId: string;
+
+      if (editingAssignment) {
+        const { data, error } = await supabase
+          .from("assignments")
+          .update(assignmentPayload)
+          .eq("id", editingAssignment.id)
+          .select()
+          .single();
+        if (error) throw error;
+        assignmentId = data.id;
+
+        // Update assignment_students: delete old, insert new
+        await supabase.from("assignment_students").delete().eq("assignment_id", assignmentId);
+      } else {
+        const { data, error } = await supabase
+          .from("assignments")
+          .insert([{ ...assignmentPayload, created_by: user.id }])
+          .select()
+          .single();
+        if (error) throw error;
+        assignmentId = data.id;
+      }
 
       // Insert selected students if assign_to is "selected"
       if (assignTo === "selected" && selectedStudentIds.length > 0) {
@@ -149,22 +200,20 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
           .from("assignment_students")
           .insert(
             selectedStudentIds.map((studentId) => ({
-              assignment_id: data.id,
+              assignment_id: assignmentId,
               student_id: studentId,
             }))
           );
         if (studentError) throw studentError;
       }
 
-      if (error) throw error;
-
       if (uploadedFiles.length > 0) {
-        await uploadFiles(data.id);
+        await uploadFiles(assignmentId);
       }
 
       toast({
         title: "Success",
-        description: "Assignment created successfully",
+        description: editingAssignment ? "Assignment updated successfully" : "Assignment created successfully",
       });
 
       form.reset();

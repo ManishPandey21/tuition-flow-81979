@@ -5,14 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import AssignmentCreation from "@/components/teacher/assignments/AssignmentCreation";
+import type { AssignmentData } from "@/components/teacher/assignments/AssignmentCreation";
 import AssignmentList from "@/components/teacher/assignments/AssignmentList";
 import AssignmentCalendar from "@/components/teacher/assignments/AssignmentCalendar";
 import { Calendar, List, Plus } from "lucide-react";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
+import { Button } from "@/components/ui/button";
 
 const AssignmentManagement = () => {
   const [activeTab, setActiveTab] = useState("list");
   const [user, setUser] = useState<any>(null);
+  const [editingAssignment, setEditingAssignment] = useState<AssignmentData | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -28,6 +31,21 @@ const AssignmentManagement = () => {
     checkAuth();
   }, [navigate]);
 
+  const handleEdit = (assignment: any) => {
+    setEditingAssignment(assignment);
+    setActiveTab("create");
+  };
+
+  const handleCreateSuccess = () => {
+    setEditingAssignment(null);
+    setActiveTab("list");
+  };
+
+  const handleCancelEdit = () => {
+    setEditingAssignment(null);
+    setActiveTab("list");
+  };
+
   if (!user) {
     return <div>Loading...</div>;
   }
@@ -42,7 +60,7 @@ const AssignmentManagement = () => {
           </p>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); if (val !== "create") setEditingAssignment(null); }}>
           <TabsList>
             <TabsTrigger value="list" className="flex items-center gap-2">
               <List className="h-4 w-4" />
@@ -50,7 +68,7 @@ const AssignmentManagement = () => {
             </TabsTrigger>
             <TabsTrigger value="create" className="flex items-center gap-2">
               <Plus className="h-4 w-4" />
-              Create New
+              {editingAssignment ? "Edit Assignment" : "Create New"}
             </TabsTrigger>
             <TabsTrigger value="calendar" className="flex items-center gap-2">
               <Calendar className="h-4 w-4" />
@@ -59,16 +77,28 @@ const AssignmentManagement = () => {
           </TabsList>
 
           <TabsContent value="list" className="mt-6">
-            <AssignmentList />
+            <AssignmentList onEdit={handleEdit} />
           </TabsContent>
 
           <TabsContent value="create" className="mt-6">
             <Card>
               <CardHeader>
-                <CardTitle>Create Assignment</CardTitle>
+                <div className="flex items-center justify-between">
+                  <CardTitle>{editingAssignment ? "Edit Assignment" : "Create Assignment"}</CardTitle>
+                  {editingAssignment && (
+                    <Button variant="outline" size="sm" onClick={handleCancelEdit}>
+                      Cancel Edit
+                    </Button>
+                  )}
+                </div>
               </CardHeader>
               <CardContent>
-                <AssignmentCreation onSuccess={() => setActiveTab("list")} />
+                <AssignmentCreation
+                  key={editingAssignment?.id || "new"}
+                  onSuccess={handleCreateSuccess}
+                  editingAssignment={editingAssignment}
+                  onCancelEdit={handleCancelEdit}
+                />
               </CardContent>
             </Card>
           </TabsContent>

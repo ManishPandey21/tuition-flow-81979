@@ -136,9 +136,25 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
           status: values.status,
           is_recurring: values.is_recurring,
           created_by: user.id,
+          assign_to: assignTo,
         }])
         .select()
         .single();
+
+      if (error) throw error;
+
+      // Insert selected students if assign_to is "selected"
+      if (assignTo === "selected" && selectedStudentIds.length > 0) {
+        const { error: studentError } = await supabase
+          .from("assignment_students")
+          .insert(
+            selectedStudentIds.map((studentId) => ({
+              assignment_id: data.id,
+              student_id: studentId,
+            }))
+          );
+        if (studentError) throw studentError;
+      }
 
       if (error) throw error;
 

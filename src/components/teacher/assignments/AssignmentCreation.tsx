@@ -41,6 +41,8 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
   const { toast } = useToast();
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [assignTo, setAssignTo] = useState<"all" | "selected">("all");
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const { data: classes } = useQuery({
     queryKey: ["classes"],
@@ -57,6 +59,22 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
       status: "draft",
       is_recurring: false,
     },
+  });
+
+  const selectedClassId = form.watch("class_id");
+
+  const { data: classStudents } = useQuery({
+    queryKey: ["class-students", selectedClassId],
+    queryFn: async () => {
+      if (!selectedClassId) return [];
+      const { data, error } = await supabase
+        .from("student_classes")
+        .select("student_id, students(id, full_name, student_id)")
+        .eq("class_id", selectedClassId);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedClassId && assignTo === "selected",
   });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {

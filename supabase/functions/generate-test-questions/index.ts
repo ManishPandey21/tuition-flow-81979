@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,9 +12,67 @@ serve(async (req) => {
   }
 
   try {
+    // Authentication check
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabaseClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabaseClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const userId = claimsData.claims.sub;
+
+    // Role check: only teachers and admins
+    const { data: roleData } = await supabaseClient.rpc("has_role", {
+      _user_id: userId,
+      _role: "teacher",
+    });
+    const { data: adminData } = await supabaseClient.rpc("has_role", {
+      _user_id: userId,
+      _role: "admin",
+    });
+
+    if (!roleData && !adminData) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: only teachers and admins can generate questions" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const { subject, topic, grade, board, difficulty, numQuestions, questionTypes } = await req.json();
+
+    // Input validation
+    if (!subject || typeof subject !== "string" || subject.length > 200) {
+      return new Response(
+        JSON.stringify({ error: "Invalid subject parameter" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    if (!questionTypes || !Array.isArray(questionTypes) || questionTypes.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "questionTypes must be a non-empty array" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const safeNumQuestions = Math.min(Math.max(Number(numQuestions) || 5, 1), 50);
     
-    console.log("Generating questions with params:", { subject, topic, grade, board, difficulty, numQuestions, questionTypes });
+    console.log("Generating questions with params:", { subject, topic, grade, board, difficulty, numQuestions: safeNumQuestions, questionTypes, userId });
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
@@ -26,7 +85,7 @@ Ensure questions are clear, unambiguous, and age-appropriate.
 For MCQ questions, provide 4 options with only one correct answer.
 Include detailed explanations for all answers.`;
 
-    const userPrompt = `Create ${numQuestions} ${difficulty} difficulty ${questionTypes.join(" and ")} questions for:
+    const userPrompt = `Create ${safeNumQuestions} ${difficulty} difficulty ${questionTypes.join(" and ")} questions for:
 - Subject: ${subject}
 - Topic: ${topic}
 - Grade: ${grade}

@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
 const senderEmail = Deno.env.get("MAILEROO_SENDER_EMAIL") ?? "notifications@locuslearningcentre.com";
@@ -54,6 +55,14 @@ serve(async (req) => {
   }
 
   try {
+    // Validate the registration exists and tokens match before sending emails
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
+    if (!supabaseUrl || !serviceKey) {
+      throw new Error("Server configuration error");
+    }
+
     const {
       registrationId,
       studentEmail,
@@ -67,16 +76,80 @@ serve(async (req) => {
       isReminder = false,
     } = await req.json();
 
-    console.log("send-email-verification: Processing request", {
+    // Input validation
+    if (!registrationId || typeof registrationId !== "string") {
+      return new Response(
+        JSON.stringify({ error: "Invalid registrationId" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (studentEmail && !emailRegex.test(studentEmail)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid student email format" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    if (parentEmail && !emailRegex.test(parentEmail)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid parent email format" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Verify registration exists and tokens match using service role
+    const adminClient = createClient(supabaseUrl, serviceKey);
+    const { data: registration, error: regError } = await adminClient
+      .from("student_registrations")
+      .select("id, email, student_verification_token, parent_verification_token, parent_email")
+      .eq("id", registrationId)
+      .single();
+
+    if (regError || !registration) {
+      console.error("Registration not found:", registrationId);
+      return new Response(
+        JSON.stringify({ error: "Registration not found" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Verify tokens match the registration record
+    if (sendToStudent && studentToken && registration.student_verification_token !== studentToken) {
+      return new Response(
+        JSON.stringify({ error: "Invalid student verification token" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    if (sendToParent && parentToken && registration.parent_verification_token !== parentToken) {
+      return new Response(
+        JSON.stringify({ error: "Invalid parent verification token" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Verify email addresses match the registration
+    if (sendToStudent && studentEmail && registration.email !== studentEmail) {
+      return new Response(
+        JSON.stringify({ error: "Student email does not match registration" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    if (sendToParent && parentEmail && registration.parent_email !== parentEmail) {
+      return new Response(
+        JSON.stringify({ error: "Parent email does not match registration" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log("send-email-verification: Processing verified request", {
       registrationId,
-      studentEmail,
-      parentEmail,
       sendToStudent,
       sendToParent,
       isReminder,
     });
 
-    const verifyUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/verify-email`;
+    const verifyUrl = `${supabaseUrl}/functions/v1/verify-email`;
     const emailSubjectPrefix = isReminder ? "Reminder: " : "";
 
     // Send verification email to student
@@ -160,9 +233,8 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Error sending verification emails:", error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: "Failed to send verification emails" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

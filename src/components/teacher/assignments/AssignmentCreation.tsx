@@ -252,6 +252,62 @@ const AssignmentCreation = ({ onSuccess }: AssignmentCreationProps) => {
             )}
           />
 
+          {/* Assign To Selection */}
+          {selectedClassId && (
+            <FormItem className="md:col-span-2">
+              <FormLabel>Assign To</FormLabel>
+              <RadioGroup
+                value={assignTo}
+                onValueChange={(val) => {
+                  setAssignTo(val as "all" | "selected");
+                  setSelectedStudentIds([]);
+                }}
+                className="flex gap-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="all" id="assign-all" />
+                  <Label htmlFor="assign-all">All Students in Class</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="selected" id="assign-selected" />
+                  <Label htmlFor="assign-selected">Selected Students</Label>
+                </div>
+              </RadioGroup>
+
+              {assignTo === "selected" && classStudents && classStudents.length > 0 && (
+                <div className="mt-3 border rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
+                  {classStudents.map((sc: any) => (
+                    <div key={sc.student_id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`student-${sc.student_id}`}
+                        checked={selectedStudentIds.includes(sc.student_id)}
+                        onCheckedChange={(checked) => {
+                          setSelectedStudentIds((prev) =>
+                            checked
+                              ? [...prev, sc.student_id]
+                              : prev.filter((id) => id !== sc.student_id)
+                          );
+                        }}
+                      />
+                      <Label htmlFor={`student-${sc.student_id}`} className="text-sm">
+                        {sc.students?.full_name || "Unknown"} ({sc.students?.student_id || ""})
+                      </Label>
+                    </div>
+                  ))}
+                  {selectedStudentIds.length > 0 && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {selectedStudentIds.length} student(s) selected
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {assignTo === "selected" && classStudents && classStudents.length === 0 && (
+                <p className="text-sm text-muted-foreground mt-2">No students enrolled in this class.</p>
+              )}
+            </FormItem>
+          )}
+
           <FormField
             control={form.control}
             name="difficulty_level"

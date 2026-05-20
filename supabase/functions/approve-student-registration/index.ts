@@ -255,9 +255,9 @@ serve(async (req) => {
             studentName: studentFullName,
             studentUsername: registration.email,
             studentPassword,
-            parentEmail: registration.parent_email,
+            parentEmail: sameEmail ? null : registration.parent_email,
             parentName: registration.parent_name,
-            parentPassword,
+            parentPassword: sameEmail ? null : effectiveParentPassword,
           },
         })
         .then(({ error }) => {

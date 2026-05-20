@@ -9,6 +9,7 @@ import { StudentRegistrationForm } from "@/components/admin/StudentRegistrationF
 import { TeacherRegistrationForm } from "@/components/admin/TeacherRegistrationForm";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { PendingApprovalsPage } from "@/components/admin/pending/PendingApprovalsPage";
+import { ApprovedStudentsList } from "@/components/admin/pending/ApprovedStudentsList";
 import { useQuery } from "@tanstack/react-query";
 
 const UserManagement = () => {

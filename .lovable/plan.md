@@ -1,35 +1,44 @@
-## Plan: Send Welcome Email with Password to Student on Approval
+## Root cause found
 
-### Findings
-The approval flow already wires up a welcome email:
-- `ApprovalActions.tsx` → invokes `approve-student-registration`
-- `approve-student-registration` creates the student + parent auth accounts, generates secure random passwords, then invokes `notify-student-approval` with both sets of credentials.
-- `notify-student-approval` sends a student email (with username + password) and a parent email.
+The approval is still failing in `approve-student-registration` because the function tries to create a `students` row with these fields:
 
-So the feature exists, but the email is not being delivered. Root cause is in `notify-student-approval/index.ts`:
+- `blood_group`
+- `medical_conditions`
 
-1. It still uses the **old Maileroo v1 SMTP endpoint** (`https://smtp.maileroo.com/send`) with `X-API-Key` header and `FormData`. The rest of the project (e.g. `send-email-verification`) has moved to **Maileroo v2** (`https://smtp.maileroo.com/api/v2/emails`, `Authorization: Bearer`, JSON body, structured `from`/`to`).
-2. It reads `MAILEROO_FROM_EMAIL` and falls back to `notifications@maileroo.com`, which is not the verified domain. The project standard (per existing config) is `MAILEROO_SENDER_EMAIL` = `admin@locuslearningcentre.com`. Mismatched/unverified sender causes silent delivery failure.
-3. Email body is plain/unbranded compared to other transactional emails.
+But the live `students` table does not have those columns. The current backend log confirms the exact failure:
 
-### Changes
+```text
+Failed to create student record: Could not find the 'blood_group' column of 'students' in the schema cache
+```
 
-**Edit `supabase/functions/notify-student-approval/index.ts`:**
-- Replace the `sendMail` helper to use the Maileroo v2 API: `POST https://smtp.maileroo.com/api/v2/emails` with `Authorization: Bearer ${MAILEROO_API_KEY}`, `Content-Type: application/json`, and a JSON payload `{ from: { address, display_name }, to: [{ address, display_name }], subject, html }`.
-- Use `MAILEROO_SENDER_EMAIL` (fallback `admin@locuslearningcentre.com`) with display name `Locus Learning Centre`, matching `send-email-verification`.
-- Wrap student and parent emails in a branded HTML template (header, credentials box, login URL button, security note to change password on first login, footer). Include a link to the login page.
-- Add detailed `console.log` around each send + JSON error capture so future failures appear in edge function logs.
-- Keep the request contract (same JSON fields) so `approve-student-registration` does not need changes.
+I also found a second issue from the same logs: the student and parent email can be the same. In that case the function currently reuses the same auth account twice and may reset the password twice, which can make the emailed student password invalid or slow the approval process.
 
-**No changes needed to:**
-- `approve-student-registration` (already invokes notify with `studentEmail`, `studentName`, `studentUsername`, `studentPassword`, parent fields).
-- `ApprovalActions.tsx` / `EditableApprovalDialog.tsx` (UI flow already triggers approval correctly).
-- Database / RLS.
+## Plan to resolve
 
-### Verification
-After deploy: approve a test pending registration, then check `notify-student-approval` edge function logs for the v2 success response, and confirm both inboxes receive the welcome email with credentials.
+1. **Fix the schema mismatch**
+   - Add the missing student health fields to the `students` table so approved registration data is preserved instead of failing.
+   - Fields to add:
+     - `blood_group`
+     - `medical_conditions`
+     - `special_requirements`
+   - No public access changes; existing student table access rules remain in place.
 
-### Files
-| File | Action |
-|---|---|
-| `supabase/functions/notify-student-approval/index.ts` | Modify — switch to Maileroo v2, use verified sender, branded HTML |
+2. **Make approval safe when student and parent email are the same**
+   - Detect when `registration.email` and `registration.parent_email` match.
+   - Create/reuse only one auth account.
+   - Assign both `student` and `parent` roles to that account.
+   - Use one valid temporary password in the welcome email so the received password actually works.
+
+3. **Reduce approval time and partial-failure risk**
+   - Avoid duplicate auth lookup/reset work when both emails are the same.
+   - Keep the welcome email fire-and-forget so email provider delays do not block account approval.
+   - Keep rollback only for auth users created during the current approval attempt.
+
+4. **Improve error visibility for admins**
+   - Return the backend error message from the approval function so the UI toast shows the real cause instead of only “Edge Function returned a non-2xx status code”.
+   - Keep the existing audit log after successful approval.
+
+5. **Validate after implementation**
+   - Deploy the updated approval function.
+   - Check the latest function logs to confirm the previous `blood_group` schema error no longer appears.
+   - Verify the approval flow can complete for the stuck registration without waiting on welcome email delivery.

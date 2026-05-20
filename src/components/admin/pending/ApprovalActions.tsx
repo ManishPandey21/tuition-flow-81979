@@ -66,7 +66,12 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
         body: { registrationId: student.id },
       });
 
-      if (error) throw error;
+      if (error) {
+        // Surface the real backend error message from the edge function body
+        const backendMsg = (data as any)?.error;
+        throw new Error(backendMsg || error.message || "Approval failed");
+      }
+      if ((data as any)?.error) throw new Error((data as any).error);
 
       await logAudit("approve_student_registration", `Approved ${updatedData.email} - Created accounts`);
       toast({ 

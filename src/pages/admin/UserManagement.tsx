@@ -72,10 +72,11 @@ const UserManagement = () => {
         </div>
 
         <Tabs defaultValue="students" className="w-full">
-          <TabsList className="grid w-full max-w-xl grid-cols-3">
+          <TabsList className="grid w-full max-w-2xl grid-cols-4">
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="teachers">Teachers</TabsTrigger>
-            <TabsTrigger value="pending">Pending Approvals ({pendingCount ?? 0})</TabsTrigger>
+            <TabsTrigger value="pending">Pending ({pendingCount ?? 0})</TabsTrigger>
+            <TabsTrigger value="approved">Approved</TabsTrigger>
           </TabsList>
           <TabsContent value="students" className="mt-6">
             <StudentRegistrationForm />
@@ -85,6 +86,9 @@ const UserManagement = () => {
           </TabsContent>
           <TabsContent value="pending" className="mt-6">
             <PendingApprovalsPage adminId={user?.id} />
+          </TabsContent>
+          <TabsContent value="approved" className="mt-6">
+            <ApprovedStudentsList adminId={user?.id} />
           </TabsContent>
         </Tabs>
       </div>

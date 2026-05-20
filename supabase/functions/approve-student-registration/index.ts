@@ -17,15 +17,12 @@ serve(async (req) => {
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      throw new Error("No authorization header");
-    }
+    if (!authHeader) throw new Error("No authorization header");
 
     const supabase = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authHeader } },
     });
 
-    // Verify admin role
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Not authenticated");
 
@@ -33,7 +30,6 @@ serve(async (req) => {
       _user_id: user.id,
       _role: "admin",
     });
-
     if (!roleCheck) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 403,
@@ -44,18 +40,14 @@ serve(async (req) => {
     const { registrationId } = await req.json();
     console.log("Processing registration:", registrationId);
 
-    // Get registration data
     const { data: registration, error: regError } = await supabaseAdmin
       .from("student_registrations")
       .select("*")
       .eq("id", registrationId)
       .single();
 
-    if (regError || !registration) {
-      throw new Error("Registration not found");
-    }
+    if (regError || !registration) throw new Error("Registration not found");
 
-    // Generate secure random password
     const generatePassword = () => {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
       let password = "";
@@ -68,102 +60,164 @@ serve(async (req) => {
     const studentPassword = generatePassword();
     const parentPassword = generatePassword();
 
-    // Create student user account
-    const { data: studentUser, error: studentUserError } = await supabaseAdmin.auth.admin.createUser({
-      email: registration.email,
-      password: studentPassword,
-      email_confirm: true,
-      user_metadata: {
-        full_name: `${registration.first_name} ${registration.last_name}`,
-        role: "student",
-      },
-    });
-
-    if (studentUserError) {
-      console.error("Error creating student user:", studentUserError);
-      throw new Error(`Failed to create student account: ${studentUserError.message}`);
-    }
-
-    console.log("Created student user:", studentUser.user.id);
-
-    // Create parent user account
-    const { data: parentUser, error: parentUserError } = await supabaseAdmin.auth.admin.createUser({
-      email: registration.parent_email,
-      password: parentPassword,
-      email_confirm: true,
-      user_metadata: {
-        full_name: registration.parent_name,
-        role: "parent",
-      },
-    });
-
-    if (parentUserError) {
-      console.error("Error creating parent user:", parentUserError);
-      // Rollback student user
-      await supabaseAdmin.auth.admin.deleteUser(studentUser.user.id);
-      throw new Error(`Failed to create parent account: ${parentUserError.message}`);
-    }
-
-    console.log("Created parent user:", parentUser.user.id);
-
-    try {
-      // Create profiles
-      await supabaseAdmin.from("profiles").insert([
-        { id: studentUser.user.id, full_name: `${registration.first_name} ${registration.last_name}` },
-        { id: parentUser.user.id, full_name: registration.parent_name },
-      ]);
-
-      // Assign roles
-      await supabaseAdmin.from("user_roles").insert([
-        { user_id: studentUser.user.id, role: "student" },
-        { user_id: parentUser.user.id, role: "parent" },
-      ]);
-
-      // Create student record
-      const { data: studentRecord, error: studentError } = await supabaseAdmin
-        .from("students")
-        .insert({
-          user_id: studentUser.user.id,
-          full_name: `${registration.first_name} ${registration.last_name}`,
-          email: registration.email,
-          phone: registration.phone_number,
-          date_of_birth: registration.date_of_birth,
-          grade: registration.grade,
-          board: registration.board,
-          blood_group: registration.blood_group,
-          medical_conditions: registration.medical_conditions,
-          address: `${registration.address_line1}, ${registration.city}, ${registration.state}, ${registration.postal_code}`,
-        })
-        .select()
-        .single();
-
-      if (studentError) {
-        throw new Error(`Failed to create student record: ${studentError.message}`);
-      }
-
-      console.log("Created student record:", studentRecord.id);
-
-      // Create parent record
-      await supabaseAdmin.from("parents").insert({
-        user_id: parentUser.user.id,
-        student_id: studentRecord.id,
-        full_name: registration.parent_name,
-        email: registration.parent_email,
-        phone: registration.parent_phone,
+    // Idempotent get-or-create for auth users. Handles cases where the email
+    // was already verified during signup or a previous approval attempt
+    // partially succeeded.
+    const getOrCreateAuthUser = async (
+      email: string,
+      password: string,
+      metadata: Record<string, unknown>,
+    ): Promise<{ id: string; created: boolean }> => {
+      const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: metadata,
       });
 
-      // Create emergency contact if provided
-      if (registration.emergency_contact_name && registration.emergency_contact_number) {
-        await supabaseAdmin.from("emergency_contacts").insert({
-          student_id: studentRecord.id,
-          name: registration.emergency_contact_name,
-          phone: registration.emergency_contact_number,
-          relationship: "Emergency Contact",
-          is_primary: true,
+      if (!createErr && created?.user) {
+        return { id: created.user.id, created: true };
+      }
+
+      const code = (createErr as { code?: string } | null)?.code;
+      const msg = createErr?.message ?? "";
+      const isEmailExists = code === "email_exists" || /already been registered|already exists/i.test(msg);
+      if (!isEmailExists) {
+        throw new Error(`Failed to create account for ${email}: ${msg}`);
+      }
+
+      console.log(`Auth user already exists for ${email}, reusing.`);
+
+      let existingId: string | undefined;
+      for (let page = 1; page <= 20 && !existingId; page++) {
+        const { data: list, error: listErr } = await supabaseAdmin.auth.admin.listUsers({
+          page,
+          perPage: 200,
+        });
+        if (listErr) throw new Error(`Failed to list users: ${listErr.message}`);
+        existingId = list.users.find((u) => u.email?.toLowerCase() === email.toLowerCase())?.id;
+        if (!list.users.length || list.users.length < 200) break;
+      }
+      if (!existingId) {
+        throw new Error(`Email ${email} exists but user lookup failed`);
+      }
+
+      await supabaseAdmin.auth.admin.updateUserById(existingId, {
+        password,
+        email_confirm: true,
+        user_metadata: metadata,
+      });
+
+      return { id: existingId, created: false };
+    };
+
+    const studentFullName = `${registration.first_name} ${registration.last_name}`;
+    const studentAuth = await getOrCreateAuthUser(registration.email, studentPassword, {
+      full_name: studentFullName,
+      role: "student",
+    });
+    console.log("Student auth:", studentAuth.id, "created:", studentAuth.created);
+
+    let parentAuth: { id: string; created: boolean };
+    try {
+      parentAuth = await getOrCreateAuthUser(registration.parent_email, parentPassword, {
+        full_name: registration.parent_name,
+        role: "parent",
+      });
+    } catch (err) {
+      if (studentAuth.created) await supabaseAdmin.auth.admin.deleteUser(studentAuth.id);
+      throw err;
+    }
+    console.log("Parent auth:", parentAuth.id, "created:", parentAuth.created);
+
+    try {
+      // Profiles (upsert in case they exist)
+      await supabaseAdmin.from("profiles").upsert(
+        [
+          { id: studentAuth.id, full_name: studentFullName },
+          { id: parentAuth.id, full_name: registration.parent_name },
+        ],
+        { onConflict: "id" },
+      );
+
+      // Roles (ignore conflicts)
+      await supabaseAdmin.from("user_roles").upsert(
+        [
+          { user_id: studentAuth.id, role: "student" },
+          { user_id: parentAuth.id, role: "parent" },
+        ],
+        { onConflict: "user_id,role" },
+      );
+
+      // Student record (reuse if already exists for this user)
+      let studentRecord: { id: string } | null = null;
+      const { data: existingStudent } = await supabaseAdmin
+        .from("students")
+        .select("id")
+        .eq("user_id", studentAuth.id)
+        .maybeSingle();
+
+      if (existingStudent) {
+        studentRecord = existingStudent;
+      } else {
+        const { data: inserted, error: studentError } = await supabaseAdmin
+          .from("students")
+          .insert({
+            user_id: studentAuth.id,
+            full_name: studentFullName,
+            email: registration.email,
+            phone: registration.phone_number,
+            date_of_birth: registration.date_of_birth,
+            grade: registration.grade,
+            board: registration.board,
+            blood_group: registration.blood_group,
+            medical_conditions: registration.medical_conditions,
+            address: `${registration.address_line1}, ${registration.city}, ${registration.state}, ${registration.postal_code}`,
+          })
+          .select()
+          .single();
+        if (studentError) throw new Error(`Failed to create student record: ${studentError.message}`);
+        studentRecord = inserted;
+      }
+
+      console.log("Student record:", studentRecord!.id);
+
+      // Parent record (reuse if exists)
+      const { data: existingParent } = await supabaseAdmin
+        .from("parents")
+        .select("id")
+        .eq("user_id", parentAuth.id)
+        .eq("student_id", studentRecord!.id)
+        .maybeSingle();
+
+      if (!existingParent) {
+        await supabaseAdmin.from("parents").insert({
+          user_id: parentAuth.id,
+          student_id: studentRecord!.id,
+          full_name: registration.parent_name,
+          email: registration.parent_email,
+          phone: registration.parent_phone,
         });
       }
 
-      // Update registration status
+      if (registration.emergency_contact_name && registration.emergency_contact_number) {
+        const { data: existingEC } = await supabaseAdmin
+          .from("emergency_contacts")
+          .select("id")
+          .eq("student_id", studentRecord!.id)
+          .eq("phone", registration.emergency_contact_number)
+          .maybeSingle();
+        if (!existingEC) {
+          await supabaseAdmin.from("emergency_contacts").insert({
+            student_id: studentRecord!.id,
+            name: registration.emergency_contact_name,
+            phone: registration.emergency_contact_number,
+            relationship: "Emergency Contact",
+            is_primary: true,
+          });
+        }
+      }
+
       await supabaseAdmin
         .from("student_registrations")
         .update({
@@ -173,45 +227,50 @@ serve(async (req) => {
         })
         .eq("id", registrationId);
 
-      // Send approval email with credentials
-      await supabaseAdmin.functions.invoke("notify-student-approval", {
-        body: {
-          studentEmail: registration.email,
-          studentName: `${registration.first_name} ${registration.last_name}`,
-          studentUsername: registration.email,
-          studentPassword,
-          parentEmail: registration.parent_email,
-          parentName: registration.parent_name,
-          parentPassword,
-        },
-      });
+      // Fire-and-forget welcome email so a slow/failing mail provider doesn't
+      // make the approval request appear to fail.
+      supabaseAdmin.functions
+        .invoke("notify-student-approval", {
+          body: {
+            studentEmail: registration.email,
+            studentName: studentFullName,
+            studentUsername: registration.email,
+            studentPassword,
+            parentEmail: registration.parent_email,
+            parentName: registration.parent_name,
+            parentPassword,
+          },
+        })
+        .then(({ error }) => {
+          if (error) console.error("notify-student-approval failed:", error);
+        })
+        .catch((e) => console.error("notify-student-approval threw:", e));
 
       return new Response(
         JSON.stringify({
           success: true,
           message: "Student approved and accounts created successfully",
-          studentId: studentRecord.id,
+          studentId: studentRecord!.id,
         }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     } catch (error) {
       console.error("Error in account setup:", error);
-      // Rollback users
-      await supabaseAdmin.auth.admin.deleteUser(studentUser.user.id);
-      await supabaseAdmin.auth.admin.deleteUser(parentUser.user.id);
+      // Only roll back auth users we created in this run.
+      if (studentAuth.created) {
+        await supabaseAdmin.auth.admin.deleteUser(studentAuth.id).catch(() => {});
+      }
+      if (parentAuth.created) {
+        await supabaseAdmin.auth.admin.deleteUser(parentAuth.id).catch(() => {});
+      }
       throw error;
     }
   } catch (error) {
     console.error("Error in approve-student-registration:", error);
     const errorMessage = error instanceof Error ? error.message : String(error);
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    return new Response(JSON.stringify({ error: errorMessage }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });

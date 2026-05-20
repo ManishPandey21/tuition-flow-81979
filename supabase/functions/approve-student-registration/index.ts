@@ -112,6 +112,10 @@ serve(async (req) => {
     };
 
     const studentFullName = `${registration.first_name} ${registration.last_name}`;
+    const sameEmail =
+      (registration.email ?? "").trim().toLowerCase() ===
+      (registration.parent_email ?? "").trim().toLowerCase();
+
     const studentAuth = await getOrCreateAuthUser(registration.email, studentPassword, {
       full_name: studentFullName,
       role: "student",
@@ -119,28 +123,37 @@ serve(async (req) => {
     console.log("Student auth:", studentAuth.id, "created:", studentAuth.created);
 
     let parentAuth: { id: string; created: boolean };
-    try {
-      parentAuth = await getOrCreateAuthUser(registration.parent_email, parentPassword, {
-        full_name: registration.parent_name,
-        role: "parent",
-      });
-    } catch (err) {
-      if (studentAuth.created) await supabaseAdmin.auth.admin.deleteUser(studentAuth.id);
-      throw err;
+    let effectiveParentPassword = parentPassword;
+    if (sameEmail) {
+      // Same inbox for student & parent: reuse the same auth user and
+      // password so the credentials in the welcome email actually work.
+      parentAuth = { id: studentAuth.id, created: false };
+      effectiveParentPassword = studentPassword;
+      console.log("Parent email matches student email; reusing single auth account.");
+    } else {
+      try {
+        parentAuth = await getOrCreateAuthUser(registration.parent_email, parentPassword, {
+          full_name: registration.parent_name,
+          role: "parent",
+        });
+      } catch (err) {
+        if (studentAuth.created) await supabaseAdmin.auth.admin.deleteUser(studentAuth.id);
+        throw err;
+      }
+      console.log("Parent auth:", parentAuth.id, "created:", parentAuth.created);
     }
-    console.log("Parent auth:", parentAuth.id, "created:", parentAuth.created);
 
     try {
       // Profiles (upsert in case they exist)
-      await supabaseAdmin.from("profiles").upsert(
-        [
-          { id: studentAuth.id, full_name: studentFullName },
-          { id: parentAuth.id, full_name: registration.parent_name },
-        ],
-        { onConflict: "id" },
-      );
+      const profileRows = sameEmail
+        ? [{ id: studentAuth.id, full_name: studentFullName }]
+        : [
+            { id: studentAuth.id, full_name: studentFullName },
+            { id: parentAuth.id, full_name: registration.parent_name },
+          ];
+      await supabaseAdmin.from("profiles").upsert(profileRows, { onConflict: "id" });
 
-      // Roles (ignore conflicts)
+      // Roles — assign both student & parent roles when the auth account is shared
       await supabaseAdmin.from("user_roles").upsert(
         [
           { user_id: studentAuth.id, role: "student" },
@@ -172,7 +185,13 @@ serve(async (req) => {
             board: registration.board,
             blood_group: registration.blood_group,
             medical_conditions: registration.medical_conditions,
-            address: `${registration.address_line1}, ${registration.city}, ${registration.state}, ${registration.postal_code}`,
+            special_requirements: registration.special_requirements,
+            address: [
+              registration.address_line1,
+              registration.city,
+              registration.state,
+              registration.postal_code,
+            ].filter(Boolean).join(", "),
           })
           .select()
           .single();

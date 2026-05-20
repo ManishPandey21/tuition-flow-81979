@@ -2449,6 +2449,7 @@ export type Database = {
       students: {
         Row: {
           address: string | null
+          blood_group: string | null
           board: string | null
           created_at: string
           date_of_birth: string | null
@@ -2459,14 +2460,17 @@ export type Database = {
           full_name: string
           grade: string | null
           id: string
+          medical_conditions: string | null
           phone: string | null
           photo_url: string | null
+          special_requirements: string | null
           student_id: string | null
           updated_at: string
           user_id: string | null
         }
         Insert: {
           address?: string | null
+          blood_group?: string | null
           board?: string | null
           created_at?: string
           date_of_birth?: string | null
@@ -2477,14 +2481,17 @@ export type Database = {
           full_name: string
           grade?: string | null
           id?: string
+          medical_conditions?: string | null
           phone?: string | null
           photo_url?: string | null
+          special_requirements?: string | null
           student_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
           address?: string | null
+          blood_group?: string | null
           board?: string | null
           created_at?: string
           date_of_birth?: string | null
@@ -2495,8 +2502,10 @@ export type Database = {
           full_name?: string
           grade?: string | null
           id?: string
+          medical_conditions?: string | null
           phone?: string | null
           photo_url?: string | null
+          special_requirements?: string | null
           student_id?: string | null
           updated_at?: string
           user_id?: string | null

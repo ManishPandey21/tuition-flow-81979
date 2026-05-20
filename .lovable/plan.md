@@ -1,68 +1,35 @@
+## Plan: Send Welcome Email with Password to Student on Approval
 
+### Findings
+The approval flow already wires up a welcome email:
+- `ApprovalActions.tsx` → invokes `approve-student-registration`
+- `approve-student-registration` creates the student + parent auth accounts, generates secure random passwords, then invokes `notify-student-approval` with both sets of credentials.
+- `notify-student-approval` sends a student email (with username + password) and a parent email.
 
-## Plan: Add Student Assignment Targeting (All or Selected Students)
+So the feature exists, but the email is not being delivered. Root cause is in `notify-student-approval/index.ts`:
 
-### Overview
-Add the ability for teachers to assign assignments to either all students in a class or selected individual students. Currently, assignments are linked only to a `class_id` and all students in that class see the assignment via RLS. This plan adds a targeting mechanism.
+1. It still uses the **old Maileroo v1 SMTP endpoint** (`https://smtp.maileroo.com/send`) with `X-API-Key` header and `FormData`. The rest of the project (e.g. `send-email-verification`) has moved to **Maileroo v2** (`https://smtp.maileroo.com/api/v2/emails`, `Authorization: Bearer`, JSON body, structured `from`/`to`).
+2. It reads `MAILEROO_FROM_EMAIL` and falls back to `notifications@maileroo.com`, which is not the verified domain. The project standard (per existing config) is `MAILEROO_SENDER_EMAIL` = `admin@locuslearningcentre.com`. Mismatched/unverified sender causes silent delivery failure.
+3. Email body is plain/unbranded compared to other transactional emails.
 
-### Database Changes
+### Changes
 
-**New table: `assignment_students`** - Maps assignments to specific students when not assigned to the entire class.
+**Edit `supabase/functions/notify-student-approval/index.ts`:**
+- Replace the `sendMail` helper to use the Maileroo v2 API: `POST https://smtp.maileroo.com/api/v2/emails` with `Authorization: Bearer ${MAILEROO_API_KEY}`, `Content-Type: application/json`, and a JSON payload `{ from: { address, display_name }, to: [{ address, display_name }], subject, html }`.
+- Use `MAILEROO_SENDER_EMAIL` (fallback `admin@locuslearningcentre.com`) with display name `Locus Learning Centre`, matching `send-email-verification`.
+- Wrap student and parent emails in a branded HTML template (header, credentials box, login URL button, security note to change password on first login, footer). Include a link to the login page.
+- Add detailed `console.log` around each send + JSON error capture so future failures appear in edge function logs.
+- Keep the request contract (same JSON fields) so `approve-student-registration` does not need changes.
 
-```sql
-CREATE TABLE public.assignment_students (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  assignment_id UUID NOT NULL REFERENCES public.assignments(id) ON DELETE CASCADE,
-  student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  UNIQUE(assignment_id, student_id)
-);
-```
+**No changes needed to:**
+- `approve-student-registration` (already invokes notify with `studentEmail`, `studentName`, `studentUsername`, `studentPassword`, parent fields).
+- `ApprovalActions.tsx` / `EditableApprovalDialog.tsx` (UI flow already triggers approval correctly).
+- Database / RLS.
 
-**New column on `assignments`:**
-```sql
-ALTER TABLE public.assignments ADD COLUMN assign_to TEXT NOT NULL DEFAULT 'all';
--- 'all' = entire class, 'selected' = only students in assignment_students
-```
+### Verification
+After deploy: approve a test pending registration, then check `notify-student-approval` edge function logs for the v2 success response, and confirm both inboxes receive the welcome email with credentials.
 
-**RLS on `assignment_students`:**
-- Teachers can manage rows for their own assignments
-- Students can view their own rows
-- Admins full access
-
-**Update RLS on `assignments`** for student SELECT policy to also check `assignment_students` when `assign_to = 'selected'`.
-
-### UI Changes
-
-| File | Change |
-|------|--------|
-| `src/components/teacher/assignments/AssignmentCreation.tsx` | Add "Assign To" radio (All Students / Selected Students), student multi-select picker that loads students from selected class |
-| `src/pages/student/StudentAssignments.tsx` | Update query to respect `assign_to` and `assignment_students` filtering |
-| `src/pages/dashboard/ParentDashboard.tsx` | Update assignment query similarly |
-| `src/pages/dashboard/StudentDashboard.tsx` | Update assignment query similarly |
-
-### Implementation Details
-
-#### AssignmentCreation.tsx Changes
-1. Add `assign_to` field to form schema (`"all"` | `"selected"`)
-2. When a class is selected and `assign_to = "selected"`, fetch students in that class from `student_classes` joined with `students`
-3. Show a multi-select checkbox list of students
-4. On submit:
-   - Insert assignment with `assign_to` value
-   - If `"selected"`, insert rows into `assignment_students` for each chosen student
-
-#### Student-Facing Query Changes
-Update the student assignment visibility logic:
-- If `assign_to = 'all'`: visible to all students in the class (current behavior)
-- If `assign_to = 'selected'`: visible only if student is in `assignment_students`
-
-This will primarily be handled via updated RLS policies so no major frontend query changes are needed.
-
-### Files Summary
-
+### Files
 | File | Action |
-|------|--------|
-| Database migration | **Create** - new table + column + RLS |
-| `src/components/teacher/assignments/AssignmentCreation.tsx` | **Modify** - add assign-to UI and student picker |
-| RLS policies | **Create** - for `assignment_students` table and update `assignments` student SELECT policy |
-
+|---|---|
+| `supabase/functions/notify-student-approval/index.ts` | Modify — switch to Maileroo v2, use verified sender, branded HTML |

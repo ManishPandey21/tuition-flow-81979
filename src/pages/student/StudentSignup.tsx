@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StudentSignupForm } from "@/components/student/StudentSignupForm";
@@ -11,6 +12,15 @@ const StudentSignupPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
+      <Helmet>
+        <title>Student Registration — Locus Learning Centre</title>
+        <meta name="description" content="Register as a new student at Locus Learning Centre. Submit your details for admin approval and receive login credentials by email." />
+        <link rel="canonical" href="https://locuslearningcentre.com/student-signup" />
+        <meta property="og:title" content="Student Registration — Locus Learning Centre" />
+        <meta property="og:description" content="Register as a new student at Locus Learning Centre — admin reviews and emails login credentials." />
+        <meta property="og:url" content="https://locuslearningcentre.com/student-signup" />
+        <meta property="og:type" content="website" />
+      </Helmet>
       <header className="border-b bg-card">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">

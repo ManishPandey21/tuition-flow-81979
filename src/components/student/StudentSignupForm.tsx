@@ -243,8 +243,8 @@ export const StudentSignupForm = () => {
       });
 
       toast({
-        title: "Registration submitted",
-        description: "Please check your email and parent's email to verify addresses. Admin will review after verification.",
+        title: "Registration submitted successfully",
+        description: "After admin approval, login credentials will be automatically generated and sent to your registered email address.",
       });
       form.reset();
       setPhotoPreview(null);

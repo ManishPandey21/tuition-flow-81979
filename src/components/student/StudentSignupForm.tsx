@@ -163,7 +163,9 @@ export const StudentSignupForm = () => {
         return;
       }
 
-      // Generate verification tokens
+      // Generate verification tokens and registration id client-side
+      // (anon has no SELECT policy on student_registrations, so we can't use .select() after insert)
+      const registrationId = crypto.randomUUID();
       const studentToken = crypto.randomUUID();
       const parentToken = crypto.randomUUID();
 
@@ -185,6 +187,7 @@ export const StudentSignupForm = () => {
       }
 
       const payload = {
+        id: registrationId,
         first_name: values.firstName,
         middle_name: values.middleName || null,
         last_name: values.lastName,
@@ -222,13 +225,13 @@ export const StudentSignupForm = () => {
         parent_email_verified: false,
       };
 
-      const { data: registrationData, error } = await supabase.from("student_registrations").insert(payload).select().single();
+      const { error } = await supabase.from("student_registrations").insert(payload);
       if (error) throw error;
 
       // Send verification emails
       await supabase.functions.invoke("send-email-verification", {
         body: {
-          registrationId: registrationData.id,
+          registrationId,
           studentEmail: values.email,
           studentName: `${values.firstName} ${values.lastName}`,
           studentToken,

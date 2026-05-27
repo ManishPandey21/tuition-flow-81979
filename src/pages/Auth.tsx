@@ -193,6 +193,15 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-gradient-subtle flex flex-col">
+      <Helmet>
+        <title>Sign In — Locus Learning Centre</title>
+        <meta name="description" content="Sign in to Locus Learning Centre — secure portal for students, parents, teachers, and administrators to manage classes, fees, and reports." />
+        <link rel="canonical" href="https://locuslearningcentre.com/auth" />
+        <meta property="og:title" content="Sign In — Locus Learning Centre" />
+        <meta property="og:description" content="Sign in to the Locus Learning Centre tuition management portal." />
+        <meta property="og:url" content="https://locuslearningcentre.com/auth" />
+        <meta property="og:type" content="website" />
+      </Helmet>
       {/* Top Bar */}
       <header className="border-b bg-card shadow-sm">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">

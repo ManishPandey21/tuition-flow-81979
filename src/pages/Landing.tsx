@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { GraduationCap, Users, UserCircle, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 
 const Landing = () => {
@@ -41,6 +42,15 @@ const Landing = () => {
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
+      <Helmet>
+        <title>Locus Learning Centre — Tuition Management System</title>
+        <meta name="description" content="Locus Learning Centre's all-in-one tuition management platform for students, parents, teachers, and administrators — attendance, fees, tests, and reports." />
+        <link rel="canonical" href="https://locuslearningcentre.com/" />
+        <meta property="og:title" content="Locus Learning Centre — Tuition Management System" />
+        <meta property="og:description" content="All-in-one tuition management platform for students, parents, teachers, and administrators." />
+        <meta property="og:url" content="https://locuslearningcentre.com/" />
+        <meta property="og:type" content="website" />
+      </Helmet>
       {/* Header */}
       <header className="border-b bg-card shadow-soft">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">

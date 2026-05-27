@@ -1,0 +1,9 @@
+# Locus Learning Centre
+
+> Tuition management platform for Locus Learning Centre — students, parents, teachers, and administrators manage attendance, fees, tests, assignments, and report cards in one place.
+
+## Pages
+
+- [Home](/): Overview of Locus Learning Centre and role-based entry points.
+- [Sign In](/auth): Sign-in portal for students, parents, teachers, and admins.
+- [Student Registration](/student-signup): Self-registration form for new students, pending admin approval.

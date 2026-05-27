@@ -76,6 +76,7 @@ const Landing = () => {
         </div>
       </header>
 
+      <main>
       {/* Hero Section */}
       <section className="container mx-auto px-4 py-16 text-center">
         <div className="max-w-3xl mx-auto space-y-6">
@@ -142,6 +143,7 @@ const Landing = () => {
           </div>
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <footer className="border-t bg-card mt-16">

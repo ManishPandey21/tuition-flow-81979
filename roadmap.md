@@ -1,5 +1,5 @@
 # Fee structure editing
-- [ ] Add and verify fee template details and item editing from the Structures tab.
+- [x] Add fee template details and item editing from the Structures tab; verified prefilled form, validation, unchanged save, and reopening.
 
 # Public publishing and Google Search Console
 - [x] Publish the current landing page publicly with Google's ownership tag; confirmed on the public domain.

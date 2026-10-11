@@ -89,12 +89,13 @@ const Settings = () => {
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!session) {
         navigate("/auth?role=admin");
       } else {
-        await ensureUserRole(session.user, "admin");
         setUser(session.user);
+        // Auth operations must run after the auth callback releases its lock.
+        setTimeout(() => { void ensureUserRole(session.user, "admin"); }, 0);
       }
     });
 

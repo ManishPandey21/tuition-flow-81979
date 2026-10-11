@@ -736,6 +736,30 @@ export type Database = {
           },
         ]
       }
+      email_delivery_settings: {
+        Row: {
+          encrypted_api_key: string | null
+          id: boolean
+          sender_email: string
+          sender_name: string
+          updated_at: string
+        }
+        Insert: {
+          encrypted_api_key?: string | null
+          id?: boolean
+          sender_email?: string
+          sender_name?: string
+          updated_at?: string
+        }
+        Update: {
+          encrypted_api_key?: string | null
+          id?: boolean
+          sender_email?: string
+          sender_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       email_logs: {
         Row: {
           attachments: Json | null

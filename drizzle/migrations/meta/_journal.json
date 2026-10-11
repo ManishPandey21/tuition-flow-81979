@@ -29,6 +29,13 @@
       "when": 1791708303691,
       "tag": "0003_preserve_profile_contact_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791710595872,
+      "tag": "0004_administrator_email_configuration",
+      "breakpoints": true
     }
   ]
 }

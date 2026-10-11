@@ -117,11 +117,7 @@ const TeacherProfile = () => {
 
         if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
-          .from('profile-photos')
-          .getPublicUrl(filePath);
-
-        photoUrl = publicUrl;
+        photoUrl = filePath;
       }
 
       const { error } = await supabase

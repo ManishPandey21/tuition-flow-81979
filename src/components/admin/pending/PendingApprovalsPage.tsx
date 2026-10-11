@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isWithinInterval, parseISO, formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentRegistration } from "@/types/studentRegistration";
@@ -27,13 +27,15 @@ interface Filters {
 }
 
 export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
+  const cache = useQueryClient();
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detailStudent, setDetailStudent] = useState<StudentRegistration | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [filters, setFilters] = useState<Filters>({ board: "all", grade: "", startDate: "", endDate: "", search: "" });
   const [sendingReminder, setSendingReminder] = useState<string | null>(null);
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["pending-student-registrations"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -51,7 +53,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
         gender: record.gender,
         profilePhotoUrl: record.profile_photo_url ?? record.profilePhotoUrl,
         email: record.email,
-        phoneNumber: record.phone_number ?? record.phoneNumber,
+        phoneNumber: record.phone_number ?? record.phone ?? record.phoneNumber,
         alternatePhoneNumber: record.alternate_phone_number ?? record.alternatePhoneNumber,
         addressLine1: record.address_line1 ?? record.addressLine1,
         city: record.city,
@@ -125,24 +127,26 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
   };
 
   const bulkUpdate = async (status: "approved" | "rejected") => {
-    if (!selected.size) return;
-    const ids = Array.from(selected);
-    const payload: Record<string, any> = { approval_status: status };
-    if (status === "approved") payload.approved_by = adminId;
-    const { error } = await supabase.from("student_registrations").update(payload).in("id", ids);
-    if (error) {
-      toast({ title: "Bulk action failed", description: error.message, variant: "destructive" });
-      return;
+    if (!selected.size || bulkBusy) return;
+    if (!window.confirm(`${status === "approved" ? "Approve and create accounts for" : "Reject"} ${selected.size} selected registrations?`)) return;
+    setBulkBusy(true);
+    const failed = new Set<string>();
+    for (const id of selected) {
+      try {
+        if (status === "approved") {
+          const { data, error } = await supabase.functions.invoke("approve-student-registration", { body: { registrationId: id } });
+          if (error || data?.error || !data?.success) throw new Error("Approval failed");
+        } else {
+          const { error } = await supabase.from("student_registrations").update({ approval_status: "rejected" }).eq("id", id).eq("approval_status", "pending").select("id").single();
+          if (error) throw error;
+          await supabase.from("audit_logs").insert({ action: "reject_student_registration", performed_by: adminId, entity_id: id, entity_type: "student_registration", details: "Rejected through bulk review" });
+        }
+      } catch { failed.add(id); }
     }
-    if (status === "approved") {
-      await supabase.functions.invoke("notify-student-approval", { body: { ids } });
-    }
-    if (status === "rejected") {
-      await supabase.functions.invoke("notify-student-rejection", { body: { ids } });
-    }
-    toast({ title: `Bulk ${status} complete` });
-    setSelected(new Set());
-    refetch();
+    toast({ title: `${selected.size - failed.size} registrations ${status}`, description: failed.size ? `${failed.size} failed; these remain selected for review.` : undefined, variant: failed.size ? "destructive" : "default" });
+    setSelected(failed);
+    setBulkBusy(false);
+    await cache.invalidateQueries();
   };
 
   const sendVerificationReminder = async (student: StudentRegistration) => {
@@ -242,11 +246,11 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
           </div>
 
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => bulkUpdate("rejected")} disabled={!selected.size}>Bulk Reject</Button>
-            <Button onClick={() => bulkUpdate("approved")} disabled={!selected.size}>Bulk Approve</Button>
+            <Button variant="outline" onClick={() => bulkUpdate("rejected")} disabled={!selected.size || bulkBusy}>Bulk Reject</Button>
+            <Button onClick={() => bulkUpdate("approved")} disabled={!selected.size || bulkBusy}>{bulkBusy ? "Processing…" : "Bulk Approve"}</Button>
           </div>
 
-          {isLoading ? (
+          {isError ? <div role="alert" className="space-y-2 text-destructive">Unable to load pending registrations.<Button variant="outline" onClick={() => void refetch()}>Retry</Button></div> : isLoading ? (
             <div className="space-y-2">
               {[...Array(4)].map((_, idx) => <Skeleton key={idx} className="h-12 w-full" />)}
             </div>
@@ -340,7 +344,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                           ) : "-"}
                         </TableCell>
                         <TableCell className="text-right">
-                          <ApprovalActions student={student} adminId={adminId} onActionComplete={() => { setSelected(new Set()); refetch(); }} />
+                          <ApprovalActions student={student} adminId={adminId} onActionComplete={() => { setSelected(new Set()); void cache.invalidateQueries(); }} />
                         </TableCell>
                       </TableRow>
                     );

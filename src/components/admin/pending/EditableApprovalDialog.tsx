@@ -12,7 +12,7 @@ import { Loader2 } from "lucide-react";
 import { StudentRegistration } from "@/types/studentRegistration";
 import { Badge } from "@/components/ui/badge";
 
-const phoneRegex = /^\+91-\d{10}$/;
+const phoneRegex = /^(?:\+?[1-9][\d\s()-]{9,19})$/;
 
 const editSchema = z.object({
   firstName: z.string().min(1, "Required"),
@@ -21,7 +21,7 @@ const editSchema = z.object({
   dateOfBirth: z.string().min(1, "Required"),
   gender: z.string().optional(),
   email: z.string().email("Invalid email"),
-  phoneNumber: z.string().regex(phoneRegex, "Use format +91-XXXXXXXXXX"),
+  phoneNumber: z.string().regex(phoneRegex, "Enter a valid contact number"),
   addressLine1: z.string().min(3, "Required"),
   city: z.string().min(2, "Required"),
   state: z.string().min(2, "Required"),
@@ -31,9 +31,9 @@ const editSchema = z.object({
   academicYear: z.string().min(4, "Required"),
   parentName: z.string().min(2, "Required"),
   parentEmail: z.string().email("Invalid email"),
-  parentPhone: z.string().regex(phoneRegex, "Use format +91-XXXXXXXXXX"),
+  parentPhone: z.string().regex(phoneRegex, "Enter a valid contact number"),
   emergencyContactName: z.string().min(2, "Required"),
-  emergencyContactNumber: z.string().regex(phoneRegex, "Use format +91-XXXXXXXXXX"),
+  emergencyContactNumber: z.string().regex(phoneRegex, "Enter a valid contact number"),
 });
 
 type EditFormData = z.infer<typeof editSchema>;

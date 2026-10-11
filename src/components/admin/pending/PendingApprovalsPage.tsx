@@ -136,6 +136,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
         if (status === "approved") {
           const { data, error } = await supabase.functions.invoke("approve-student-registration", { body: { registrationId: id } });
           if (error || data?.error || !data?.success) throw new Error("Approval failed");
+          await supabase.from("audit_logs").insert({ action: "approve_student_registration", performed_by: adminId, entity_id: id, entity_type: "student_registration", details: "Approved and created accounts through bulk review" });
         } else {
           const { error } = await supabase.from("student_registrations").update({ approval_status: "rejected" }).eq("id", id).eq("approval_status", "pending").select("id").single();
           if (error) throw error;

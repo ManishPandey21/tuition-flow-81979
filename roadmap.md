@@ -14,6 +14,6 @@
 - [ ] Finish wiring generated identifiers to account sign-in and welcome-email workflows; database generation is in place.
 - [ ] Verify profile contact updates end-to-end with authorized student and parent sessions; validation and parent update permission are in place.
 # Administrator registration workspace
-- [ ] Show live pending approvals and student directory directly on the admin dashboard.
-- [ ] Add enrolled student and linked parent detail editing, preserving sign-in email IDs.
-- [ ] Validate administrator access and check review/edit flows with the selected admin account.
+- [x] Show live pending approvals and student directory directly on the admin dashboard.
+- [x] Add enrolled student and linked parent detail editing, preserving sign-in email IDs.
+- [x] Validate administrator access and check review/edit flows with the selected admin account; verified pending review dialog and unchanged student/parent saves. Final approval was not submitted to avoid approving a real pending registration during testing.

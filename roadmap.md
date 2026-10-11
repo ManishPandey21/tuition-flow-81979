@@ -1,4 +1,5 @@
 # Fee structure editing
+- [ ] Generate duplicate-safe monthly pending charges on the first of each month and verify administrator settlement.
 - [x] Allow student-specific assigned amounts without changing the shared fee template; verified saved monthly defaults, validation and create/edit payloads without issuing real charges; bulk skips existing assignments.
 - [x] Add fee template details and item editing from the Structures tab; verified prefilled form, validation, unchanged save, and reopening.
 

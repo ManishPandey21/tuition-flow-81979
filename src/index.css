@@ -259,6 +259,7 @@ All colors MUST be HSL.
 .landing-photo-caption { position: absolute; right: 42px; bottom: 30px; z-index: 1; display: flex; align-items: center; gap: 12px; background: hsl(var(--background) / .94); padding: 14px 20px; border-radius: 6px; font-size: 12px; color: hsl(var(--muted-foreground)); box-shadow: var(--brand-shadow); }
 .landing-photo-caption strong { color: hsl(var(--foreground)); font-weight: 500; }
 .landing-proof { background: hsl(var(--card)); padding-block: 29px; }
+.locus-landing .landing-proof h2 { font-size: 16px; line-height: 1.35; font-weight: 600; }
 .landing-section { padding-block: 86px; scroll-margin-top: 24px; }
 .locus-landing h2 { font-size: 38px; font-weight: 500; line-height: 1.2; }
 .landing-section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
@@ -298,12 +299,12 @@ All colors MUST be HSL.
  .landing-container { width: calc(100% - 40px); }
  .landing-brand { font-size: 16px; }
  .landing-header { padding-block: 14px; }
- .landing-hero { min-height: 0; display: block; padding-bottom: 220px; }
+ .landing-hero { min-height: 0; display: block; padding-bottom: 185px; }
  .landing-hero-image { object-position: 73% bottom; height: 290px; top: auto; bottom: 0; }
  .landing-hero::after { background: linear-gradient(180deg,hsl(var(--hero-veil)) 0%,hsl(var(--hero-veil)) 60%,hsl(var(--hero-veil) / 0) 78%); }
- .landing-hero-copy { width: 100%; padding-block: 40px 32px; }
- .landing-hero h1 { font-size: 40px; max-width: 400px; }
- .landing-hero-promise { font-size: 25px; }
+ .landing-hero-copy { width: 100%; padding-block: 30px 22px; }
+ .landing-hero h1 { font-size: 36px; max-width: 400px; margin-top: 18px; }
+ .landing-hero-promise { font-size: 23px; margin-top: 16px; }
  .landing-hero-description { font-size: 15px; }
  .landing-hero-copy .h-11 { padding-inline: 18px; font-size: 13px; }
  .landing-photo-caption { right: 20px; bottom: 16px; padding: 10px 13px; font-size: 11px; }

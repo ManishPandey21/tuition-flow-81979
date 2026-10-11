@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
@@ -124,7 +124,7 @@ export const FeeStructures = () => {
 
     setIsSaving(true);
     try {
-      const details = { ...newStructure, name: newStructure.name.trim(), academic_year: newStructure.academic_year.trim() };
+      const details = { ...newStructure, grade: newStructure.grade === "all" ? "" : newStructure.grade, name: newStructure.name.trim(), academic_year: newStructure.academic_year.trim() };
       const { data: structure, error: structureError } = selectedStructure
         ? await supabase.from("fee_structures").update(details).eq("id", selectedStructure.id).select().single()
         : await supabase
@@ -148,10 +148,14 @@ export const FeeStructures = () => {
 
         for (const [index, item] of items.entries()) {
           const id = validItems[index].id;
-          const { error: itemsError } = id
+          const { data: savedItem, error: itemsError } = id
             ? await supabase.from("fee_structure_items").update(item).eq("id", id).eq("fee_structure_id", structure.id).select().single()
             : await supabase.from("fee_structure_items").insert(item).select().single();
           if (itemsError) throw itemsError;
+          if (!id && savedItem) {
+            validItems[index].id = savedItem.id;
+            setFeeItems(current => current.map((entry, i) => i === index ? { ...entry, id: savedItem.id } : entry));
+          }
         }
       }
       const removedIds = originalItemIds.filter(id => !feeItems.some(item => item.id === id));

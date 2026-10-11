@@ -1,4 +1,3 @@
-# Public publishing and Google Search Console
 # Fee structure editing
 - [ ] Add and verify fee template details and item editing from the Structures tab.
 

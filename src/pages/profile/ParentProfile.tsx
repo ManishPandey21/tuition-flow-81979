@@ -12,6 +12,14 @@ import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { User, Bell, Mail, MessageSquare, Save } from "lucide-react";
+import { z } from "zod";
+
+const contactSchema = z.object({
+  full_name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(255),
+  phone: z.string().trim().max(25).refine(value => !value || /^(?:\+?[1-9]\d{9,14})$/.test(value.replace(/[\s()-]/g, "")), "Enter a valid phone number"),
+  whatsapp_number: z.string().trim().max(25).refine(value => !value || /^(?:\+?[1-9]\d{9,14})$/.test(value.replace(/[\s()-]/g, "")), "Enter a valid WhatsApp number"),
+});
 
 export default function ParentProfile() {
   const navigate = useNavigate();
@@ -70,7 +78,9 @@ export default function ParentProfile() {
           )
         `)
         .eq("user_id", userId)
-        .single();
+        .order("created_at")
+        .limit(1)
+        .maybeSingle();
 
       if (error) throw error;
 
@@ -95,13 +105,15 @@ export default function ParentProfile() {
     setError(null);
 
     try {
+      if (!user) throw new Error("Please sign in again");
+      const validated = contactSchema.parse(formData);
       const { error } = await supabase
         .from("parents")
         .update({
-          full_name: formData.full_name,
-          email: formData.email,
-          phone: formData.phone,
-          whatsapp_number: formData.whatsapp_number,
+          full_name: validated.full_name,
+          email: validated.email,
+          phone: validated.phone,
+          whatsapp_number: validated.whatsapp_number,
           updated_at: new Date().toISOString(),
         })
         .eq("user_id", user.id);
@@ -115,7 +127,7 @@ export default function ParentProfile() {
 
       await fetchParentProfile(user.id);
     } catch (err: any) {
-      setError(err.message || "Failed to update profile");
+      setError(err instanceof z.ZodError ? err.issues[0]?.message || "Check your contact details" : err.message || "Failed to update profile");
       toast({
         title: "Error",
         description: "Failed to update profile",

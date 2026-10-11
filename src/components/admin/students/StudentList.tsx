@@ -1,4 +1,5 @@
 import { StudentFamilyEditor } from "./StudentFamilyEditor";
+import { StudentStatusControl } from "./StudentStatusControl";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -213,7 +214,7 @@ export const StudentList = () => {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
+                      <div className="flex flex-wrap justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -223,6 +224,7 @@ export const StudentList = () => {
                           View
                         </Button>
                         <Button variant="outline" size="sm" onClick={() => setEditingId(student.id)}>Edit family</Button>
+                        <StudentStatusControl student={student} onSaved={() => void fetchStudents()} />
                         {student.grade && (
                           <ChangeStudentClass
                             studentId={student.id}

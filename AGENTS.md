@@ -1,4 +1,5 @@
 # Architecture rules
+- Store per-student charges in student_fees totals, default monthly-tuition assignments from saved student monthly fees, and skip existing assignments during bulk assignment so individual amounts survive.
 - Edit fee templates in the shared create/edit form and preserve existing fee-item IDs; do not recalculate assigned balances when changing a template.
 - Keep public landing styling scoped under `.locus-landing` and reuse semantic tokens so the authenticated application remains unchanged.
 - Keep public logos, institute name, and promotional video sourced from `useBrandingSettings` so administrator-managed branding stays authoritative.

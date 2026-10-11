@@ -1,5 +1,6 @@
 # Assignment release timing
-- [ ] Enforce IST release timing for Math Oct-15 Assignment at October 12, 2026, 00:05 IST and verify student visibility.
+- [x] Save Math Oct-15 Assignment release at October 12, 2026, 00:05 IST; server-enforced timestamp and IST display verified, build passed.
+- [ ] Make Math Oct-15 Assignment visible to its intended students; blocked on recipient choice because it is set to selected students but has no selected links. Existing due date is October 12 at 00:00 IST, before release.
 
 # Mathematics curriculum
 - [x] Update CBSE and ICSE (ISC for Grades 11–12) Mathematics for Grades 6–12 from the supplied comparison; preserved six existing subject IDs and saved 72 domains across 14 board/grade subjects, excluding the two not-applicable CBSE units.

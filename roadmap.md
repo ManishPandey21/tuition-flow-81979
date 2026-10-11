@@ -4,5 +4,5 @@
 - [x] Verify the page and its primary links at desktop and mobile widths.
 
 # Landing-page improvements
-- [ ] Clarify parent-focused copy, navigation, benefits, and registration steps without inventing centre facts.
-- [ ] Optimize the classroom image and verify layout and links at desktop and mobile widths.
+- [x] Clarify parent-focused copy, navigation, benefits, and registration steps without inventing centre facts.
+- [x] Optimize the classroom image and verify layout and links at desktop and mobile widths.

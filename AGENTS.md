@@ -1,4 +1,5 @@
 # Architecture rules
+- Generate monthly tuition as unique student/month student_fees rows from saved student fees using a monthly SQL job; start next month, preserve old charges, skip inactive students, and settle through an admin-validated row-locked payment function.
 - Store per-student charges in student_fees totals, default monthly-tuition assignments from saved student monthly fees, and skip existing assignments during bulk assignment so individual amounts survive.
 - Edit fee templates in the shared create/edit form and preserve existing fee-item IDs; do not recalculate assigned balances when changing a template.
 - Keep public landing styling scoped under `.locus-landing` and reuse semantic tokens so the authenticated application remains unchanged.

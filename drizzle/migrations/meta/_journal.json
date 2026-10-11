@@ -50,6 +50,13 @@
       "when": 1791713191561,
       "tag": "0006_student_contact_import_and_phone_challenge_binding",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791731326441,
+      "tag": "0007_monthly_student_billing",
+      "breakpoints": true
     }
   ]
 }

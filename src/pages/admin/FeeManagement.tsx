@@ -13,6 +13,7 @@ import { OnlinePaymentGateway } from "@/components/admin/fees/OnlinePaymentGatew
 import { PaymentLinkGenerator } from "@/components/admin/fees/PaymentLinkGenerator";
 import { OnlinePaymentAnalytics } from "@/components/admin/fees/OnlinePaymentAnalytics";
 import { RefundManagement } from "@/components/admin/fees/RefundManagement";
+import { MonthlyCharges } from "@/components/admin/fees/MonthlyCharges";
 
 const FeeManagement = () => {
   const { user, isLoading, accessError } = useAdminAccess();
@@ -38,6 +39,7 @@ const FeeManagement = () => {
         <Tabs defaultValue="dashboard" className="w-full">
           <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1 h-auto">
             <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="monthly">Monthly Fees</TabsTrigger>
             <TabsTrigger value="online-pay">Online Payment</TabsTrigger>
             <TabsTrigger value="payment-link">Payment Links</TabsTrigger>
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
@@ -52,6 +54,9 @@ const FeeManagement = () => {
           </TabsList>
           <TabsContent value="dashboard" className="mt-6">
             <PaymentDashboard />
+          </TabsContent>
+          <TabsContent value="monthly" className="mt-6">
+            <MonthlyCharges />
           </TabsContent>
           <TabsContent value="online-pay" className="mt-6">
             <OnlinePaymentGateway />

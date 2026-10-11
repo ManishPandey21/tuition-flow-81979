@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { format } from "date-fns";
 import { UserPlus, Users, Edit, Trash2, Search } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -44,6 +45,7 @@ type Class = {
 
 type StudentFee = {
   id: string;
+  billing_month: string | null;
   student_id: string;
   fee_structure_id: string;
   total_amount: number;
@@ -100,6 +102,7 @@ export const FeeAssignment = () => {
           total_amount,
           discount_amount,
           final_amount,
+          billing_month,
           academic_year,
           student:students(student_id, full_name, grade),
           fee_structure:fee_structures(name, academic_year)
@@ -554,6 +557,7 @@ export const FeeAssignment = () => {
                 <TableHead>Grade</TableHead>
                 <TableHead>Fee Structure</TableHead>
                 <TableHead>Academic Year</TableHead>
+                <TableHead>Billing Month</TableHead>
                 <TableHead>Total Amount</TableHead>
                 <TableHead>Discount</TableHead>
                 <TableHead>Final Amount</TableHead>
@@ -563,7 +567,7 @@ export const FeeAssignment = () => {
             <TableBody>
               {filteredStudentFees.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center text-muted-foreground">
+                  <TableCell colSpan={10} className="text-center text-muted-foreground">
                     {searchQuery ? "No fee assignments match your search" : "No fee assignments found"}
                   </TableCell>
                 </TableRow>
@@ -575,6 +579,7 @@ export const FeeAssignment = () => {
                     <TableCell>{fee.student.grade}</TableCell>
                     <TableCell>{fee.fee_structure.name}</TableCell>
                     <TableCell>{fee.academic_year}</TableCell>
+                    <TableCell>{fee.billing_month ? format(new Date(`${fee.billing_month}T12:00:00`), "MMMM yyyy") : "—"}</TableCell>
                     <TableCell>₹{fee.total_amount.toFixed(2)}</TableCell>
                     <TableCell>₹{fee.discount_amount.toFixed(2)}</TableCell>
                     <TableCell className="font-semibold">₹{fee.final_amount.toFixed(2)}</TableCell>

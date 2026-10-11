@@ -1,4 +1,5 @@
 # Fee structure editing
+- [x] Generate duplicate-safe monthly pending charges on the first of each month; begins November 1, 2026 at 5:30 a.m. India time. Verified generation, duplicate prevention, inactive exclusion and settlement in rolled-back tests; fee editing and simulated settlement passed in the portal without real charges or payments.
 - [x] Allow student-specific assigned amounts without changing the shared fee template; verified saved monthly defaults, validation and create/edit payloads without issuing real charges; bulk skips existing assignments.
 - [x] Add fee template details and item editing from the Structures tab; verified prefilled form, validation, unchanged save, and reopening.
 

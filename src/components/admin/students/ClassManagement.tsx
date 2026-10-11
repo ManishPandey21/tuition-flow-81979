@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus, Users, Trash2, Clock, Calendar, UserCog } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ClassStudentsDialog } from "./ClassStudentsDialog";
 
 type Class = {
   id: string;
@@ -44,6 +45,7 @@ export const ClassManagement = () => {
   const [students, setStudents] = useState<Student[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [selectedClass, setSelectedClass] = useState<Class | null>(null);
+  const [rosterClass, setRosterClass] = useState<Class | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isAssignTeacherOpen, setIsAssignTeacherOpen] = useState(false);
@@ -365,6 +367,7 @@ export const ClassManagement = () => {
 
   return (
     <Card>
+      {rosterClass && <ClassStudentsDialog schoolClass={rosterClass} onClose={() => setRosterClass(null)} />}
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Class Management</CardTitle>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -559,7 +562,7 @@ export const ClassManagement = () => {
                         : "Not set"}
                     </div>
                   </TableCell>
-                  <TableCell>{cls.student_count || 0}</TableCell>
+                  <TableCell><Button variant="link" size="sm" className="whitespace-nowrap" onClick={() => setRosterClass(cls)} aria-label={`View students in ${cls.name}`}><Users className="mr-1 h-4 w-4" />{cls.student_count || 0} students</Button></TableCell>
                   <TableCell className="text-right space-x-2">
                     <Dialog open={isAssignOpen && selectedClass?.id === cls.id} onOpenChange={(open) => {
                       setIsAssignOpen(open);

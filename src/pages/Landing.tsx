@@ -1,158 +1,121 @@
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { GraduationCap, Users, UserCircle, Shield } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarCheck, ChartNoAxesCombined, Check, CheckCircle2, GraduationCap, Menu, MessageSquare, ShieldCheck, Wallet, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useBrandingSettings } from "@/hooks/useBrandingSettings";
+import classroom from "@/assets/locus-classroom.jpg";
+
+const features = [
+  { icon: BookOpen, label: "LEARN WITH DIRECTION", title: "Every assignment. One clear next step.", text: "Keep lessons moving with assignments, online submissions, and feedback from your teachers.", tag: "Learning & assignments" },
+  { icon: ChartNoAxesCombined, label: "SEE YOUR PROGRESS", title: "Make progress visible.", text: "Bring test results, subject-wise performance, and report cards together for a clearer picture of learning.", tag: "Tests & performance" },
+  { icon: MessageSquare, label: "STAY CONNECTED", title: "Closer to your learning community.", text: "Stay in touch through teacher messages and centre announcements, without losing track of important updates.", tag: "Communication & updates" },
+];
+const faqs = [
+  ["How do I register a student?", "Select Register a student and complete the registration form with the student's and parent's details. Your application is reviewed by the centre before account access is enabled."],
+  ["When will I receive my login details?", "After admin approval, login credentials will be automatically generated and sent to your registered email address. Please check your inbox and spam folder."],
+  ["Can parents follow their child's progress?", "Yes. Linked parent accounts can view attendance, assignments, academic performance, report cards, and fee information. Parents with multiple enrolled children can switch between them."],
+  ["Where can I find the tuition fees?", "Fees depend on your student's class and assigned fee structure. Once your account is approved, you can view assigned fees and payment history in your portal. No prices or trial offers are listed here."],
+];
 
 const Landing = () => {
-  const navigate = useNavigate();
   const { data: branding } = useBrandingSettings();
-
-  const roles = [
-    {
-      id: "student",
-      title: "Student",
-      description: "Access courses, assignments, and track your progress",
-      icon: GraduationCap,
-      color: "from-blue-500 to-indigo-600",
-    },
-    {
-      id: "teacher",
-      title: "Teacher",
-      description: "Manage classes, create assignments, and monitor student performance",
-      icon: Users,
-      color: "from-purple-500 to-pink-600",
-    },
-    {
-      id: "parent",
-      title: "Parent",
-      description: "Monitor your child's academic progress and attendance",
-      icon: UserCircle,
-      color: "from-green-500 to-teal-600",
-    },
-    {
-      id: "admin",
-      title: "Admin",
-      description: "Full system access to manage users, courses, and settings",
-      icon: Shield,
-      color: "from-orange-500 to-red-600",
-    },
-  ];
-
+  const [menuOpen, setMenuOpen] = useState(false);
+  const name = branding?.instituteName || "Locus Learning Centre";
+  const nav = [{ label: "Learning experience", href: "#learning" }, { label: "For parents", href: "#parents" }, { label: "Getting started", href: "#getting-started" }];
   return (
-    <div className="min-h-screen bg-gradient-subtle">
+    <div className="locus-landing bg-background text-foreground">
       <Helmet>
-        <title>Locus Learning Centre — Tuition Management System</title>
-        <meta name="description" content="Locus Learning Centre's all-in-one tuition management platform for students, parents, teachers, and administrators — attendance, fees, tests, and reports." />
+        <title>{name} — Learning with clarity. Progress with confidence.</title>
+        <meta name="description" content="Connect learning, assignments, attendance, and academic progress at Locus Learning Centre. A clear, connected experience for students and parents." />
         <link rel="canonical" href="https://locuslearningcentre.com/" />
-        <meta property="og:title" content="Locus Learning Centre — Tuition Management System" />
-        <meta property="og:description" content="All-in-one tuition management platform for students, parents, teachers, and administrators." />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" />
+        <meta property="og:title" content={`${name} — Learning with clarity`} />
+        <meta property="og:description" content="A clear, connected learning experience for students and parents. Assignments, progress, attendance, and communication in one place." />
         <meta property="og:url" content="https://locuslearningcentre.com/" />
         <meta property="og:type" content="website" />
       </Helmet>
-      {/* Header */}
-      <header className="border-b bg-card shadow-soft">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+      <header className="landing-header">
+        <div className="landing-container flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-3 min-w-0" aria-label={`${name} home`}>
+            <img src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} alt="" width={44} height={44} className="h-11 w-11 rounded-md object-contain shrink-0" />
+            <span className="landing-brand">{name}<span>LEARNING. CONNECTED.</span></span>
+          </Link>
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7">
+            {nav.map(item => <Button key={item.href} variant="link" asChild className="px-0 text-foreground text-sm"><a href={item.href}>{item.label}</a></Button>)}
+          </nav>
           <div className="flex items-center gap-3">
-            <img 
-              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
-              alt={branding?.instituteName || "Institute"} 
-              className="w-10 h-10 rounded-lg object-contain"
-            />
-            <div>
-              <h1 className="text-xl font-bold text-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
-              <p className="text-xs text-muted-foreground">Tuition Management System</p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate("/student-signup")}>
-              Student Sign Up
-            </Button>
-            <Button onClick={() => navigate("/auth")} variant="secondary">
-              Sign In
-            </Button>
+            <Button variant="ghost" asChild className="hidden sm:inline-flex"><Link to="/auth">Sign in <ArrowUpRight /></Link></Button>
+            <Button asChild className="hidden sm:inline-flex"><Link to="/student-signup">Register a student <ArrowRight /></Link></Button>
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="mobile-navigation">{menuOpen ? <X /> : <Menu />}</Button>
           </div>
         </div>
+        {menuOpen && <nav id="mobile-navigation" aria-label="Mobile navigation" className="landing-container flex flex-col gap-2 py-5 border-t lg:hidden">
+          {nav.map(item => <Button key={item.href} variant="ghost" asChild className="justify-start" onClick={() => setMenuOpen(false)}><a href={item.href}>{item.label}</a></Button>)}
+          <Button variant="outline" asChild><Link to="/auth">Sign in <ArrowUpRight /></Link></Button>
+          <Button asChild><Link to="/student-signup">Register a student <ArrowRight /></Link></Button>
+        </nav>}
       </header>
-
       <main>
-      {/* Hero Section */}
-      <section className="container mx-auto px-4 py-16 text-center">
-        <div className="max-w-3xl mx-auto space-y-6">
-          {/* Promotional Video */}
-          {branding?.promoVideoUrl && (
-            <div className="mb-6 rounded-lg overflow-hidden shadow-md max-w-xs mx-auto">
-              <video
-                src={branding.promoVideoUrl}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full"
-              />
+        <section className="landing-hero">
+          <img src={classroom} alt="Illustrative classroom scene of a teacher helping two students with their studies" width={1920} height={1024} className="landing-hero-image" fetchPriority="high" />
+          <div className="landing-container relative">
+            <div className="landing-hero-copy">
+              <p className="landing-eyebrow"><span /> A CLEARER PATH TO LEARNING</p>
+              <h1>{name}</h1>
+              <p className="landing-hero-promise">Learning with clarity.<br /><span>Progress with confidence.</span></p>
+              <p className="landing-hero-description">A connected learning experience that keeps students focused, parents informed, and every next step in view.</p>
+              <div className="flex flex-wrap gap-3 mt-7">
+                <Button asChild size="lg"><Link to="/student-signup">Register a student <ArrowRight /></Link></Button>
+                <Button asChild variant="outline" size="lg"><a href="#learning">Explore the experience <ArrowUpRight /></a></Button>
+              </div>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground mt-5"><ShieldCheck className="h-4 w-4 text-primary shrink-0" /> Reviewed registration. Personal account access.</p>
             </div>
-          )}
-          <h2 className="text-5xl font-bold text-blue-500">
-            Welcome to {branding?.instituteName || "Locus Learning Centre"}
-          </h2>
-          <p className="text-xl text-muted-foreground">
-            A comprehensive tuition management platform for students, teachers, parents, and administrators
-          </p>
-        </div>
-      </section>
-
-      {/* Role Selection Cards */}
-      <section className="container mx-auto px-4 py-8 pb-16">
-        <div className="max-w-5xl mx-auto">
-          <h3 className="text-2xl font-semibold text-center mb-8 text-foreground">
-            Choose Your Role
-          </h3>
-          <div className="grid md:grid-cols-2 gap-6">
-            {roles.map((role) => {
-              const Icon = role.icon;
-              return (
-                <Card
-                  key={role.id}
-                  className="p-6 hover:shadow-large transition-smooth cursor-pointer group"
-                  onClick={() => navigate(`/auth?role=${role.id}`)}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${role.color} flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-smooth`}>
-                      <Icon className="w-7 h-7 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="text-xl font-semibold mb-2 text-foreground group-hover:text-primary transition-base">
-                        {role.title}
-                      </h4>
-                      <p className="text-muted-foreground text-sm leading-relaxed">
-                        {role.description}
-                      </p>
-                      <Button
-                        variant="ghost"
-                        className="mt-4 group-hover:bg-secondary transition-base"
-                        size="sm"
-                      >
-                        Continue as {role.title}
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
           </div>
-        </div>
-      </section>
+          <div className="landing-photo-caption"><BookOpen className="h-4 w-4" /><span>Focus on learning.<br /><strong>Stay connected to progress.</strong></span></div>
+        </section>
+        <section className="landing-proof border-b" aria-label="Connected learning benefits">
+          <div className="landing-container grid grid-cols-1 sm:grid-cols-3 gap-5">
+            {[{ icon: GraduationCap, title: "Student-focused learning", text: "Assignments, tests, and feedback" }, { icon: ChartNoAxesCombined, title: "Progress you can follow", text: "Subject insights and report cards" }, { icon: ShieldCheck, title: "Parents in the picture", text: "Attendance, fees, and updates" }].map(item => <div className="flex items-center gap-4" key={item.title}><item.icon className="h-6 w-6 text-primary shrink-0" strokeWidth={1.6} /><div><h2 className="text-base font-semibold">{item.title}</h2><p className="text-sm text-muted-foreground mt-1">{item.text}</p></div></div>)}
+          </div>
+        </section>
+        <section id="learning" className="landing-section">
+          <div className="landing-container">
+            <div className="landing-section-heading"><div><p className="landing-eyebrow">THE LEARNING EXPERIENCE</p><h2>More clarity.<br />More room to grow.</h2></div><p>From the next assignment to the bigger picture, keep the important parts of learning connected.</p></div>
+            <div className="grid md:grid-cols-3 gap-5 mt-10">
+              {features.map((feature, i) => <article className="landing-feature" key={feature.title}><div className="flex items-center justify-between"><div className="landing-feature-icon"><feature.icon className="h-6 w-6" strokeWidth={1.6} /></div><span className="text-sm text-muted-foreground">0{i + 1}</span></div><p className="landing-eyebrow mt-9">{feature.label}</p><h3>{feature.title}</h3><p className="landing-feature-description">{feature.text}</p><div className="landing-feature-tag"><CheckCircle2 className="h-4 w-4 text-primary" />{feature.tag}</div></article>)}
+            </div>
+          </div>
+        </section>
+        <section id="parents" className="landing-parent-section">
+          <div className="landing-container grid lg:grid-cols-2 gap-12 lg:gap-24 items-center">
+            <div><p className="landing-eyebrow">FOR PARENTS</p><h2>Stay involved.<br />Without the guesswork.</h2><p className="landing-body-copy mt-5">Be part of your child's learning journey with a clear view of the details that matter, all from your parent account.</p><ul className="space-y-4 mt-7">{["Follow attendance and academic performance", "Keep up with homework and report cards", "View assigned fees and payment history", "Switch between your enrolled children"].map(text => <li key={text} className="flex items-start gap-3"><Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />{text}</li>)}</ul><Button asChild variant="link" className="px-0 mt-7"><Link to="/auth?role=parent">Open the parent portal <ArrowRight /></Link></Button></div>
+            <div className="landing-parent-visual" aria-label="Parent portal overview illustration">
+              <div className="flex items-center justify-between border-b pb-5"><div className="flex items-center gap-3"><span className="landing-feature-icon"><GraduationCap className="h-5 w-5" /></span><div><strong className="block">Your child's learning</strong><span className="text-sm text-muted-foreground">Connected, in one place</span></div></div><ShieldCheck className="h-5 w-5 text-primary" /></div>
+              <div className="landing-portal-row"><ChartNoAxesCombined /><div><strong>Academic progress</strong><p>Subject performance & report cards</p></div><ArrowUpRight /></div>
+              <div className="landing-portal-row"><CalendarCheck /><div><strong>Attendance</strong><p>A clear view of every school month</p></div><ArrowUpRight /></div>
+              <div className="landing-portal-row"><BookOpen /><div><strong>Homework</strong><p>Assignments & submission status</p></div><ArrowUpRight /></div>
+              <div className="landing-portal-row"><Wallet /><div><strong>Fees & payments</strong><p>Assigned fees & payment history</p></div><ArrowUpRight /></div>
+              <p className="text-xs text-muted-foreground pt-4 border-t">Illustrative overview · Your account shows your child's records.</p>
+            </div>
+          </div>
+        </section>
+        <section id="getting-started" className="landing-section">
+          <div className="landing-container">
+            <div className="landing-section-heading"><div><p className="landing-eyebrow">GETTING STARTED</p><h2>A thoughtful start.<br />A simple next step.</h2></div><p>Registration is reviewed by the centre, so students and parents start with the right account access.</p></div>
+            <div className="grid md:grid-cols-3 gap-8 mt-12">
+              {[{ title: "Tell us about the student", text: "Complete the registration form with student, academic, and parent details." }, { title: "We review your registration", text: "The centre reviews your details before approving and creating your account." }, { title: "Your learning journey begins", text: "Receive your login credentials by email after approval, then sign in to your portal." }].map((step, i) => <div key={step.title} className="landing-step"><span>0{i + 1}</span><h3>{step.title}</h3><p>{step.text}</p></div>)}
+            </div>
+            <div className="landing-fees" id="fees"><div><p className="landing-eyebrow">FEES, WITH CLARITY</p><h3>The right fee structure for your class.</h3><p>After approval, view your assigned tuition fees and payment history in your account.</p></div><Button asChild variant="outline"><Link to="/student-signup">Start your registration <ArrowRight /></Link></Button></div>
+          </div>
+        </section>
+        {branding?.promoVideoUrl && <section id="centre" className="landing-centre-section"><div className="landing-container grid md:grid-cols-2 gap-10 items-center"><div><p className="landing-eyebrow">MEET LOCUS</p><h2>A closer look at<br />your learning centre.</h2><p className="landing-body-copy mt-5">Get to know {name} before taking your next step.</p><Button asChild variant="link" className="px-0 mt-5"><Link to="/student-signup">Join the learning community <ArrowRight /></Link></Button></div><div className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"><video src={branding.promoVideoUrl} autoPlay muted loop playsInline controls preload="metadata" className="w-full" aria-label={`${name} promotional video`} /></div></div></section>}
+        <section className="landing-section" id="questions"><div className="landing-container grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-20"><div><p className="landing-eyebrow">A LITTLE MORE CLARITY</p><h2>Your questions,<br />answered.</h2><p className="landing-body-copy mt-4">The essentials before you get started.</p></div><Accordion type="single" collapsible>{faqs.map(([question, answer], i) => <AccordionItem key={question} value={`faq-${i}`}><AccordionTrigger className="text-left text-base py-6 gap-4">{question}</AccordionTrigger><AccordionContent className="text-muted-foreground leading-relaxed">{answer}</AccordionContent></AccordionItem>)}</Accordion></div></section>
+        <section className="landing-cta"><div className="landing-container flex flex-col md:flex-row md:items-center justify-between gap-8"><div><p className="landing-eyebrow">YOUR NEXT CHAPTER</p><h2>Let's move learning forward.</h2><p>A clearer experience for students. A closer connection for parents.</p></div><Button asChild variant="secondary" size="lg" className="self-start shrink-0 md:self-center"><Link to="/student-signup">Register a student <ArrowRight /></Link></Button></div></section>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t bg-card mt-16">
-        <div className="container mx-auto px-4 py-6 text-center text-sm text-muted-foreground">
-          <p>&copy; 2025 {branding?.instituteName || "Locus Learning Centre"}. All rights reserved.</p>
-        </div>
-      </footer>
+      <footer className="landing-footer"><div className="landing-container"><div className="grid md:grid-cols-[2fr_1fr_1fr] gap-10 pb-10"><div><Link to="/" className="flex items-center gap-3"><img src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} alt="" width={40} height={40} className="h-10 w-10 rounded-md object-contain" /><span className="landing-brand">{name}</span></Link><p className="text-muted-foreground text-sm mt-4 max-w-xs leading-relaxed">Learning with clarity.<br />Progress with confidence.</p></div><div><h3 className="text-sm font-semibold mb-4">Explore</h3><div className="flex flex-col items-start gap-2">{[...nav, { label: "Fees", href: "#fees" }, { label: "Questions", href: "#questions" }].map(item => <Button asChild variant="link" key={item.href} className="text-muted-foreground p-0 h-auto font-normal"><a href={item.href}>{item.label}</a></Button>)}</div></div><div><h3 className="text-sm font-semibold mb-4">Your portal</h3><div className="flex flex-col items-start gap-2">{["student", "parent", "teacher", "admin"].map(role => <Button asChild variant="link" className="text-muted-foreground p-0 h-auto font-normal capitalize" key={role}><Link to={`/auth?role=${role}`}>{role} sign in <ArrowUpRight className="h-3 w-3" /></Link></Button>)}</div></div></div><div className="border-t pt-6 flex flex-col sm:flex-row gap-3 justify-between text-xs text-muted-foreground"><p>© {new Date().getFullYear()} {name}. All rights reserved.</p><p>Students. Parents. Teachers. Connected.</p></div></div></footer>
     </div>
   );
 };
-
 export default Landing;

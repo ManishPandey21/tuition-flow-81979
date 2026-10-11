@@ -1,3 +1,7 @@
+# Public publishing and Google Search Console
+- [ ] Publish the current landing page publicly with Google's ownership tag.
+- [ ] Verify the canonical domain in Google Search Console and submit its existing sitemap.
+
 # Brand identity and landing page
 - [x] Redesign the public page using the approved identity and existing portal links.
 - [x] Save brand positioning, voice, logo direction, copy, and pricing/demo guidance.

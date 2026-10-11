@@ -2,6 +2,11 @@
 - [x] Publish the current landing page publicly with Google's ownership tag; confirmed on the public domain.
 - [x] Verify the canonical domain in Google Search Console and submit its existing sitemap; Google confirmed site ownership and accepted submission.
 
+# Attached student and parent accounts
+- [ ] Import the attached list as linked student and parent accounts without overwriting existing accounts.
+- [ ] Deliver unique temporary email-login passwords privately.
+- [ ] Add shared-number OTP sign-in and administrator activation; verify configured-provider readiness.
+
 # Brand identity and landing page
 - [x] Redesign the public page using the approved identity and existing portal links.
 - [x] Save brand positioning, voice, logo direction, copy, and pricing/demo guidance.

@@ -6,3 +6,8 @@
 # Landing-page improvements
 - [x] Clarify parent-focused copy, navigation, benefits, and registration steps without inventing centre facts.
 - [x] Optimize the classroom image and verify layout and links at desktop and mobile widths.
+
+# Phone sign-in and student contact identities
+- [ ] Add OTP sign-in for registered student and parent contact numbers.
+- [ ] Generate unique missing student and parent email IDs while preserving existing emails.
+- [ ] Allow profile contact number updates and verify the affected flows.

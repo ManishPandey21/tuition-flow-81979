@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { getProfilePhotoUrl } from "@/lib/profilePhotos";
 import { User } from "@supabase/supabase-js";
 import { toast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
@@ -69,7 +70,7 @@ const TeacherProfile = () => {
         fullName: data.full_name || "",
         phone: data.phone || "",
       });
-      setPhotoPreview(data.photo_url);
+      setPhotoPreview(await getProfilePhotoUrl(data.photo_url));
     }
   };
 
@@ -95,7 +96,7 @@ const TeacherProfile = () => {
 
   const removePhoto = () => {
     setPhotoFile(null);
-    setPhotoPreview(teacherData?.photo_url || null);
+    void getProfilePhotoUrl(teacherData?.photo_url).then(setPhotoPreview);
   };
 
   const onSubmit = async (data: ProfileFormData) => {
@@ -116,11 +117,7 @@ const TeacherProfile = () => {
 
         if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
-          .from('profile-photos')
-          .getPublicUrl(filePath);
-
-        photoUrl = publicUrl;
+        photoUrl = filePath;
       }
 
       const { error } = await supabase

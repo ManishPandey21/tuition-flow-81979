@@ -8,6 +8,13 @@
       "when": 1791700629061,
       "tag": "0000_selected_registration_and_storage_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791701271701,
+      "tag": "0001_selected_privacy_access_rules",
+      "breakpoints": true
     }
   ]
 }

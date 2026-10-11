@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StudentRegistration } from "@/types/studentRegistration";
+import { useProfilePhoto } from "@/hooks/useProfilePhoto";
 
 interface StudentDetailModalProps {
   student: StudentRegistration | null;
@@ -10,6 +11,7 @@ interface StudentDetailModalProps {
 }
 
 export const StudentDetailModal = ({ student, open, onOpenChange }: StudentDetailModalProps) => {
+  const photoUrl = useProfilePhoto(open ? student?.profilePhotoUrl : null);
   if (!student) return null;
 
   return (
@@ -22,7 +24,7 @@ export const StudentDetailModal = ({ student, open, onOpenChange }: StudentDetai
 
         <div className="flex gap-4 items-center">
           <Avatar className="h-16 w-16">
-            <AvatarImage src={student.profilePhotoUrl || undefined} />
+            <AvatarImage src={photoUrl} />
             <AvatarFallback>{student.firstName?.[0]}{student.lastName?.[0]}</AvatarFallback>
           </Avatar>
           <div>

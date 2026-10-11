@@ -7,53 +7,28 @@ import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentRegistrationForm } from "@/components/admin/StudentRegistrationForm";
 import { TeacherRegistrationForm } from "@/components/admin/TeacherRegistrationForm";
-import { ensureUserRole } from "@/lib/auth/ensureUserRole";
+import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { PendingApprovalsPage } from "@/components/admin/pending/PendingApprovalsPage";
 import { ApprovedStudentsList } from "@/components/admin/pending/ApprovedStudentsList";
 import { useQuery } from "@tanstack/react-query";
 
 const UserManagement = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, isLoading, accessError } = useAdminAccess();
   const { data: pendingCount } = useQuery({
+    enabled: !!user,
     queryKey: ["pending-registration-count"],
     queryFn: async () => {
-      const { count } = await supabase
+      const { count, error } = await supabase
         .from("student_registrations")
         .select("id", { count: "exact", head: true })
         .eq("approval_status", "pending");
+      if (error) throw error;
       return count || 0;
     },
   });
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        navigate("/auth?role=admin");
-        return;
-      }
-      
-      await ensureUserRole(session.user, "admin");
-      setUser(session.user);
-      setIsLoading(false);
-    };
-
-    checkAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!session) {
-        navigate("/auth?role=admin");
-      } else {
-        await ensureUserRole(session.user, "admin");
-        setUser(session.user);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+  if (accessError) return <div role="alert" className="p-8 text-destructive">{accessError}</div>;
 
   if (isLoading) {
     return (

@@ -8,40 +8,14 @@ import { StudentList } from "@/components/admin/students/StudentList";
 import { ClassManagement } from "@/components/admin/students/ClassManagement";
 import { BulkImport } from "@/components/admin/students/BulkImport";
 import { TeacherManagement } from "@/components/admin/students/TeacherManagement";
-import { ensureUserRole } from "@/lib/auth/ensureUserRole";
+import { useAdminAccess } from "@/hooks/useAdminAccess";
 
 const StudentManagement = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, isLoading, accessError } = useAdminAccess();
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        navigate("/auth?role=admin");
-        return;
-      }
-      
-      await ensureUserRole(session.user, "admin");
-      setUser(session.user);
-      setIsLoading(false);
-    };
 
-    checkAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!session) {
-        navigate("/auth?role=admin");
-      } else {
-        await ensureUserRole(session.user, "admin");
-        setUser(session.user);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+  if (accessError) return <div role="alert" className="p-8 text-destructive">{accessError}</div>;
 
   if (isLoading) {
     return (

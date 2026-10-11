@@ -1,3 +1,4 @@
+import { AdminRegistrationWorkspace } from "@/components/admin/AdminRegistrationWorkspace";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,43 +9,15 @@ import { Users, BookOpen, GraduationCap, BarChart3, DollarSign, TrendingUp, Aler
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { ensureUserRole } from "@/lib/auth/ensureUserRole";
+import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { toast } from "sonner";
 import * as XLSX from 'xlsx';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, isLoading, accessError } = useAdminAccess();
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        navigate("/auth?role=admin");
-        return;
-      }
-      
-      await ensureUserRole(session.user, "admin");
-      setUser(session.user);
-      setIsLoading(false);
-    };
-
-    checkAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!session) {
-        navigate("/auth?role=admin");
-      } else {
-        await ensureUserRole(session.user, "admin");
-        setUser(session.user);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
 
   // Fetch total students
   const { data: totalStudents = 0 } = useQuery({
@@ -213,6 +186,8 @@ const AdminDashboard = () => {
     },
     enabled: !!user
   });
+
+  if (accessError) return <div role="alert" className="p-8 text-destructive">{accessError}</div>;
 
   if (isLoading) {
     return (
@@ -470,6 +445,8 @@ const AdminDashboard = () => {
             Announcements
           </Button>
         </div>
+
+        {user && <AdminRegistrationWorkspace adminId={user.id} />}
 
         {/* Stats Overview */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">

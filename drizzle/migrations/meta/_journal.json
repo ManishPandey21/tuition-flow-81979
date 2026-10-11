@@ -43,6 +43,13 @@
       "when": 1791710640163,
       "tag": "0005_messaging_connection_check_cooldown",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791713191561,
+      "tag": "0006_student_contact_import_and_phone_challenge_binding",
+      "breakpoints": true
     }
   ]
 }

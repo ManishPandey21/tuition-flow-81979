@@ -1424,6 +1424,7 @@ export type Database = {
           login_email: string | null
           notification_email: string | null
           phone: string | null
+          relationship: string | null
           student_id: string
           updated_at: string
           user_id: string | null
@@ -1437,6 +1438,7 @@ export type Database = {
           login_email?: string | null
           notification_email?: string | null
           phone?: string | null
+          relationship?: string | null
           student_id: string
           updated_at?: string
           user_id?: string | null
@@ -1450,6 +1452,7 @@ export type Database = {
           login_email?: string | null
           notification_email?: string | null
           phone?: string | null
+          relationship?: string | null
           student_id?: string
           updated_at?: string
           user_id?: string | null
@@ -1650,6 +1653,7 @@ export type Database = {
       phone_login_challenges: {
         Row: {
           attempts: number
+          client_secret_hash: string | null
           consumed: boolean
           created_at: string
           expires_at: string
@@ -1662,6 +1666,7 @@ export type Database = {
         }
         Insert: {
           attempts?: number
+          client_secret_hash?: string | null
           consumed?: boolean
           created_at?: string
           expires_at?: string
@@ -1674,6 +1679,7 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          client_secret_hash?: string | null
           consumed?: boolean
           created_at?: string
           expires_at?: string
@@ -2573,6 +2579,7 @@ export type Database = {
           id: string
           login_email: string | null
           medical_conditions: string | null
+          monthly_fee: number | null
           notification_email: string | null
           phone: string | null
           photo_url: string | null
@@ -2596,6 +2603,7 @@ export type Database = {
           id?: string
           login_email?: string | null
           medical_conditions?: string | null
+          monthly_fee?: number | null
           notification_email?: string | null
           phone?: string | null
           photo_url?: string | null
@@ -2619,6 +2627,7 @@ export type Database = {
           id?: string
           login_email?: string | null
           medical_conditions?: string | null
+          monthly_fee?: number | null
           notification_email?: string | null
           phone?: string | null
           photo_url?: string | null
@@ -2973,6 +2982,7 @@ export type Database = {
         Args: { p_consume?: boolean; p_id: string }
         Returns: {
           attempts: number
+          client_secret_hash: string | null
           consumed: boolean
           created_at: string
           expires_at: string

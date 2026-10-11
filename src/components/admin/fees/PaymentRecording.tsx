@@ -23,6 +23,7 @@ type StudentFee = {
   discount_amount: number;
   final_amount: number;
   academic_year: string;
+  billing_month: string | null;
   fee_structure: {
     name: string;
   };
@@ -78,6 +79,7 @@ export const PaymentRecording = () => {
         discount_amount,
         final_amount,
         academic_year,
+        billing_month,
         fee_structure:fee_structures(name)
       `)
       .eq("student_id", studentId);
@@ -123,6 +125,9 @@ export const PaymentRecording = () => {
       const outstanding = await calculateOutstandingBalance(selectedFee, selectedFeeData.final_amount);
       const paymentAmount = parseFloat(amount);
 
+      if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+        throw new Error("Enter a positive payment amount");
+      }
       if (paymentAmount > outstanding) {
         toast({
           title: "Validation Error",
@@ -133,14 +138,12 @@ export const PaymentRecording = () => {
         return;
       }
 
-      const { error } = await supabase.from("fee_payments").insert({
-        student_id: selectedStudent,
-        student_fee_id: selectedFee,
-        amount: paymentAmount,
-        payment_method: paymentMethod,
-        transaction_id: transactionId || null,
-        notes: notes || null,
-        payment_date: new Date().toISOString(),
+      const { error } = await supabase.rpc("record_student_fee_payment", {
+        p_student_fee_id: selectedFee,
+        p_amount: paymentAmount,
+        p_payment_method: paymentMethod,
+        p_transaction_id: transactionId || null,
+        p_notes: notes || null,
       });
 
       if (error) throw error;
@@ -220,7 +223,7 @@ export const PaymentRecording = () => {
                     <SelectContent>
                       {studentFees.map((fee) => (
                         <SelectItem key={fee.id} value={fee.id}>
-                          {fee.fee_structure?.name} - {fee.academic_year} (₹{fee.final_amount})
+                          {fee.fee_structure?.name} - {fee.billing_month ? format(new Date(`${fee.billing_month}T12:00:00`), "MMMM yyyy") : fee.academic_year} (₹{fee.final_amount})
                         </SelectItem>
                       ))}
                     </SelectContent>

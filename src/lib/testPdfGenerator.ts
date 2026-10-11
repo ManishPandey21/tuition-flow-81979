@@ -287,12 +287,8 @@ export const generateTestPDF = async (testId: string) => {
     if (questionsError) throw questionsError;
 
     // Fetch institute settings
-    const { data: settings, error: settingsError } = await supabase
-      .from("settings")
-      .select(
-        "institute_name, logo_url, contact_person, phone_number, watermark_text, institute_name_color, contact_info_color, institute_name_font_size, contact_info_font_size, use_logo_in_watermark",
-      )
-      .single();
+    const { data: settingsResult, error: settingsError } = await supabase.rpc("get_branding_settings");
+    const settings = settingsResult as unknown as InstituteSettings;
 
     if (settingsError) throw settingsError;
 

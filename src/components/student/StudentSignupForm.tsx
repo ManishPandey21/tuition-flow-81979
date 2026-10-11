@@ -165,25 +165,27 @@ export const StudentSignupForm = () => {
 
       // Generate verification tokens and registration id client-side
       // (anon has no SELECT policy on student_registrations, so we can't use .select() after insert)
-      const registrationId = crypto.randomUUID();
+      let registrationId = crypto.randomUUID();
       const studentToken = crypto.randomUUID();
       const parentToken = crypto.randomUUID();
 
       let uploadedPhotoUrl: string | null = null;
       if (values.profilePhoto) {
-        const ext = values.profilePhoto.name.split(".").pop();
-        const fileName = `${values.email}-${Date.now()}.${ext}`;
-        const path = `student-self/${fileName}`;
+        const { data: permission, error: permissionError } = await supabase.functions.invoke("registration-photo-upload", {
+          body: { contentType: values.profilePhoto.type, size: values.profilePhoto.size },
+        });
+        if (permissionError || !permission?.registrationId || !permission?.path || !permission?.token) {
+          throw new Error("Unable to prepare photo upload. Please try again.");
+        }
+        registrationId = permission.registrationId;
         const { error: uploadError } = await supabase.storage
           .from("profile-photos")
-          .upload(path, values.profilePhoto);
+          .uploadToSignedUrl(permission.path, permission.token, values.profilePhoto, { contentType: values.profilePhoto.type });
         if (uploadError) {
           throw uploadError;
         }
-        const { data: urlData } = supabase.storage
-          .from("profile-photos")
-          .getPublicUrl(path);
-        uploadedPhotoUrl = urlData.publicUrl;
+        // Persist a stable private object path, never a public or expiring download URL.
+        uploadedPhotoUrl = permission.path;
       }
 
       const payload = {

@@ -69,7 +69,7 @@ const TeacherProfile = () => {
         fullName: data.full_name || "",
         phone: data.phone || "",
       });
-      setPhotoPreview(data.photo_url);
+      setPhotoPreview(await getProfilePhotoUrl(data.photo_url));
     }
   };
 
@@ -95,7 +95,7 @@ const TeacherProfile = () => {
 
   const removePhoto = () => {
     setPhotoFile(null);
-    setPhotoPreview(teacherData?.photo_url || null);
+    void getProfilePhotoUrl(teacherData?.photo_url).then(setPhotoPreview);
   };
 
   const onSubmit = async (data: ProfileFormData) => {

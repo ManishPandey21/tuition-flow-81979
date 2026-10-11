@@ -73,7 +73,7 @@ const StudentProfile = () => {
         phone: data.phone || "",
         address: data.address || "",
       });
-      setPhotoPreview(data.photo_url);
+      setPhotoPreview(await getProfilePhotoUrl(data.photo_url));
     }
   };
 
@@ -99,7 +99,7 @@ const StudentProfile = () => {
 
   const removePhoto = () => {
     setPhotoFile(null);
-    setPhotoPreview(studentData?.photo_url || null);
+    void getProfilePhotoUrl(studentData?.photo_url).then(setPhotoPreview);
   };
 
   const onSubmit = async (data: ProfileFormData) => {

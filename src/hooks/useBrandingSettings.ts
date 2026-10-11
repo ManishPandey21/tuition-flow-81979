@@ -13,10 +13,8 @@ export function useBrandingSettings() {
   return useQuery({
     queryKey: ["branding-settings"],
     queryFn: async (): Promise<BrandingSettings> => {
-      const { data, error } = await supabase
-        .from("settings")
-        .select("institute_name, logo_light_url, logo_dark_url, favicon_url, promo_video_url")
-        .maybeSingle();
+      const { data: result, error } = await supabase.rpc("get_branding_settings");
+      const data = result as Record<string, string> | null;
       
       if (error) throw error;
       

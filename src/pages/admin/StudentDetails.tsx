@@ -13,6 +13,7 @@ import { EmergencyContacts } from "@/components/admin/students/EmergencyContacts
 import { ClassAssignments } from "@/components/admin/students/ClassAssignments";
 import { toast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
+import { useProfilePhoto } from "@/hooks/useProfilePhoto";
 
 type Student = {
   id: string;
@@ -33,6 +34,7 @@ const StudentDetails = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [student, setStudent] = useState<Student | null>(null);
+  const photoUrl = useProfilePhoto(student?.photo_url);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -116,7 +118,7 @@ const StudentDetails = () => {
               <div className="flex-shrink-0">
                 {student.photo_url ? (
                   <img
-                    src={student.photo_url}
+                    src={photoUrl}
                     alt={student.full_name}
                     className="w-32 h-32 rounded-lg object-cover"
                   />

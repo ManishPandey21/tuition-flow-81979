@@ -8,6 +8,7 @@
 - [x] Optimize the classroom image and verify layout and links at desktop and mobile widths.
 
 # Phone sign-in and student contact identities
-- [ ] Add OTP sign-in for registered student and parent contact numbers.
-- [ ] Generate unique missing student and parent email IDs while preserving existing emails.
-- [ ] Allow profile contact number updates and verify the affected flows.
+- [x] Add administrator-only SMS configuration in Admin Settings; activation remains deferred. Preview verified fields and denial for a non-admin account; an administrator session is required to verify saving.
+- [ ] Add and activate OTP sign-in after the deferred SMS setup; shared-number account selection and session exchange remain unfinished.
+- [ ] Finish wiring generated identifiers to account sign-in and welcome-email workflows; database generation is in place.
+- [ ] Verify profile contact updates end-to-end with authorized student and parent sessions; validation and parent update permission are in place.

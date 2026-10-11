@@ -1382,6 +1382,8 @@ export type Database = {
           email: string | null
           full_name: string
           id: string
+          login_email: string | null
+          notification_email: string | null
           phone: string | null
           student_id: string
           updated_at: string
@@ -1393,6 +1395,8 @@ export type Database = {
           email?: string | null
           full_name: string
           id?: string
+          login_email?: string | null
+          notification_email?: string | null
           phone?: string | null
           student_id: string
           updated_at?: string
@@ -1404,6 +1408,8 @@ export type Database = {
           email?: string | null
           full_name?: string
           id?: string
+          login_email?: string | null
+          notification_email?: string | null
           phone?: string | null
           student_id?: string
           updated_at?: string
@@ -1601,6 +1607,72 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      phone_login_challenges: {
+        Row: {
+          attempts: number
+          consumed: boolean
+          created_at: string
+          expires_at: string
+          id: string
+          ip_hash: string
+          owner_id: string | null
+          phone: string
+          purpose: string
+          verified: boolean
+        }
+        Insert: {
+          attempts?: number
+          consumed?: boolean
+          created_at?: string
+          expires_at?: string
+          id?: string
+          ip_hash: string
+          owner_id?: string | null
+          phone: string
+          purpose: string
+          verified?: boolean
+        }
+        Update: {
+          attempts?: number
+          consumed?: boolean
+          created_at?: string
+          expires_at?: string
+          id?: string
+          ip_hash?: string
+          owner_id?: string | null
+          phone?: string
+          purpose?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
+      phone_login_settings: {
+        Row: {
+          account_sid: string | null
+          enabled: boolean
+          encrypted_auth_token: string | null
+          id: boolean
+          updated_at: string
+          verify_service_sid: string | null
+        }
+        Insert: {
+          account_sid?: string | null
+          enabled?: boolean
+          encrypted_auth_token?: string | null
+          id?: boolean
+          updated_at?: string
+          verify_service_sid?: string | null
+        }
+        Update: {
+          account_sid?: string | null
+          enabled?: boolean
+          encrypted_auth_token?: string | null
+          id?: boolean
+          updated_at?: string
+          verify_service_sid?: string | null
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -2460,7 +2532,9 @@ export type Database = {
           full_name: string
           grade: string | null
           id: string
+          login_email: string | null
           medical_conditions: string | null
+          notification_email: string | null
           phone: string | null
           photo_url: string | null
           special_requirements: string | null
@@ -2481,7 +2555,9 @@ export type Database = {
           full_name: string
           grade?: string | null
           id?: string
+          login_email?: string | null
           medical_conditions?: string | null
+          notification_email?: string | null
           phone?: string | null
           photo_url?: string | null
           special_requirements?: string | null
@@ -2502,7 +2578,9 @@ export type Database = {
           full_name?: string
           grade?: string | null
           id?: string
+          login_email?: string | null
           medical_conditions?: string | null
+          notification_email?: string | null
           phone?: string | null
           photo_url?: string | null
           special_requirements?: string | null
@@ -2848,6 +2926,27 @@ export type Database = {
           has_overlap: boolean
         }[]
       }
+      claim_phone_challenge: {
+        Args: { p_consume?: boolean; p_id: string }
+        Returns: {
+          attempts: number
+          consumed: boolean
+          created_at: string
+          expires_at: string
+          id: string
+          ip_hash: string
+          owner_id: string | null
+          phone: string
+          purpose: string
+          verified: boolean
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "phone_login_challenges"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       generate_student_id: { Args: never; Returns: string }
       get_branding_settings: { Args: never; Returns: Json }
       has_role: {
@@ -2857,9 +2956,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      normalize_contact_phone: { Args: { p: string }; Returns: string }
       parent_has_access_to_student: {
         Args: { _student_id: string; _user_id: string }
         Returns: boolean
+      }
+      phone_login_accounts: {
+        Args: { p_phone: string }
+        Returns: {
+          label: string
+          record_id: string
+          role: string
+          user_id: string
+        }[]
       }
       profile_photo_path: { Args: { p_reference: string }; Returns: string }
       student_assigned_to_class: {

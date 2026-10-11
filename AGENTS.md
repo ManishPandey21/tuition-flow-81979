@@ -8,3 +8,5 @@
 - School-event reads use a security-definer audience, grade and class check against the signed-in family to avoid recursive relational policies.
 - Issue server-generated registration IDs and one-object signed upload permissions for pre-auth photos, and bind the inserted photo path to its registration ID to prevent unrestricted folder uploads.
 - Store private photo paths and resolve legacy paths through RLS-checked short-lived signed downloads; photo SELECT authorization follows record relationships.
+- Store SMS configuration in a service-role-only table through an administrator-validated function; encrypt provider tokens and never return them to the client, because SMS credentials must not be exposed.
+- Generate missing institute identifiers in database triggers with cross-table collision checks and a transaction lock; keep existing email addresses separate so updates do not disrupt notification delivery.

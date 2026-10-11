@@ -13,6 +13,7 @@ import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import BrandingUpload from "@/components/admin/settings/BrandingUpload";
+import PhoneLoginSettings from "@/components/admin/settings/PhoneLoginSettings";
 
 interface InstituteForm {
   instituteName: string;
@@ -88,12 +89,13 @@ const Settings = () => {
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!session) {
         navigate("/auth?role=admin");
       } else {
-        await ensureUserRole(session.user, "admin");
         setUser(session.user);
+        // Auth operations must run after the auth callback releases its lock.
+        setTimeout(() => { void ensureUserRole(session.user, "admin"); }, 0);
       }
     });
 
@@ -455,6 +457,8 @@ const Settings = () => {
             </form>
           </CardContent>
         </Card>
+
+        <PhoneLoginSettings />
 
         {/* Password Change */}
         <Card className="shadow-soft">

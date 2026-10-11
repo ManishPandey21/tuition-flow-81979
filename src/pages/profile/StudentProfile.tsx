@@ -19,7 +19,7 @@ import { Loader2, Upload, X } from "lucide-react";
 
 const profileSchema = z.object({
   fullName: z.string().min(2).max(100),
-  phone: z.string().min(10).max(20),
+  phone: z.string().trim().max(25).refine(value => !value || /^(?:\+?[1-9]\d{9,14})$/.test(value.replace(/[\s()-]/g, "")), "Enter a valid phone number"),
   address: z.string().min(5).max(500),
 });
 

@@ -3,9 +3,9 @@
 - [x] Verify the canonical domain in Google Search Console and submit its existing sitemap; Google confirmed site ownership and accepted submission.
 
 # Attached student and parent accounts
-- [ ] Import the attached list as linked student and parent accounts without overwriting existing accounts.
-- [ ] Deliver unique temporary email-login passwords privately.
-- [ ] Add shared-number OTP sign-in and administrator activation; verify configured-provider readiness.
+- [ ] Resolve two existing-account matches (Pratulya and Aisha) before importing those families; 29 students and 34 parents created, existing accounts preserved. Blocked on administrator duplicate resolution.
+- [x] Deliver 63 unique initial email-login passwords privately in an Excel file; student and linked-parent sign-in verified.
+- [ ] Shared-number OTP and administrator activation implemented; provider is unconfigured, so live SMS verification remains blocked on Twilio setup.
 
 # Brand identity and landing page
 - [x] Redesign the public page using the approved identity and existing portal links.

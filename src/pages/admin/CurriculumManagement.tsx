@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import SubjectManager from "@/components/admin/curriculum/SubjectManager";
+import TopicManager from "@/components/admin/curriculum/TopicManager";
 
 const CurriculumManagement = () => {
   const navigate = useNavigate();
@@ -42,15 +43,7 @@ const CurriculumManagement = () => {
           </TabsContent>
 
           <TabsContent value="topics" className="mt-6">
-            <div className="flex items-center justify-center h-96">
-              <div className="text-center space-y-2">
-                <BookOpen className="h-16 w-16 text-muted-foreground mx-auto" />
-                <h3 className="text-xl font-semibold">Topics Management Coming Soon</h3>
-                <p className="text-muted-foreground">
-                  Topic management will be available in the next phase
-                </p>
-              </div>
-            </div>
+            <TopicManager />
           </TabsContent>
         </Tabs>
       </div>

@@ -1,3 +1,7 @@
+# Mathematics curriculum
+- [ ] Update CBSE and ICSE (ISC for Grades 11–12) Mathematics for Grades 6–12 from the supplied comparison; preserve existing subjects and unrelated boards.
+- [ ] Replace the topics placeholder with a searchable board/grade curriculum view and verify saved content.
+
 # Fee structure editing
 - [x] Generate duplicate-safe monthly pending charges on the first of each month; begins November 1, 2026 at 5:30 a.m. India time. Verified generation, duplicate prevention, inactive exclusion and settlement in rolled-back tests; fee editing and simulated settlement passed in the portal without real charges or payments.
 - [x] Allow student-specific assigned amounts without changing the shared fee template; verified saved monthly defaults, validation and create/edit payloads without issuing real charges; bulk skips existing assignments.

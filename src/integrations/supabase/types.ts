@@ -342,6 +342,7 @@ export type Database = {
           id: string
           instructions: string | null
           is_recurring: boolean | null
+          publish_at: string | null
           recurrence_pattern: Json | null
           status: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -364,6 +365,7 @@ export type Database = {
           id?: string
           instructions?: string | null
           is_recurring?: boolean | null
+          publish_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -386,6 +388,7 @@ export type Database = {
           id?: string
           instructions?: string | null
           is_recurring?: boolean | null
+          publish_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject?: string

@@ -1,4 +1,5 @@
 # Architecture rules
+- Store assignment release instants as timestamptz and enforce them in student SELECT RLS against database now(); format assignment times through the shared timezone helper instead of changing the managed database clock or polling with cron.
 - Keep imported curriculum domains in curriculum_topics with verbatim chapter scope and comparison notes; represent ISC under the existing ICSE board key for senior grades so existing selectors stay compatible.
 - Generate monthly tuition as unique student/month student_fees rows from saved student fees using a monthly SQL job; start next month, preserve old charges, skip inactive students, and settle through an admin-validated row-locked payment function.
 - Store per-student charges in student_fees totals, default monthly-tuition assignments from saved student monthly fees, and skip existing assignments during bulk assignment so individual amounts survive.

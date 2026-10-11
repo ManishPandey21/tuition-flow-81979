@@ -57,6 +57,13 @@
       "when": 1791731326441,
       "tag": "0007_monthly_student_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791743710376,
+      "tag": "0008_assignment_release_time",
+      "breakpoints": true
     }
   ]
 }

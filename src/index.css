@@ -300,7 +300,7 @@ All colors MUST be HSL.
  .landing-brand { font-size: 16px; }
  .landing-header { padding-block: 14px; }
  .landing-hero { min-height: 0; display: block; padding-bottom: 185px; }
- .landing-hero-image { object-position: 73% bottom; height: 290px; top: auto; bottom: 0; }
+ .landing-hero-image { object-position: 73% 65%; height: 185px; top: auto; bottom: 0; }
  .landing-hero::after { background: linear-gradient(180deg,hsl(var(--hero-veil)) 0%,hsl(var(--hero-veil)) 60%,hsl(var(--hero-veil) / 0) 78%); }
  .landing-hero-copy { width: 100%; padding-block: 30px 22px; }
  .landing-hero h1 { font-size: 36px; max-width: 400px; margin-top: 18px; }

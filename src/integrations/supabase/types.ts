@@ -1310,6 +1310,21 @@ export type Database = {
           },
         ]
       }
+      messaging_settings_test_limits: {
+        Row: {
+          kind: string
+          last_test_at: string
+        }
+        Insert: {
+          kind: string
+          last_test_at?: string
+        }
+        Update: {
+          kind?: string
+          last_test_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -2949,6 +2964,10 @@ export type Database = {
           conflicting_weekdays: string[]
           has_overlap: boolean
         }[]
+      }
+      claim_messaging_settings_test: {
+        Args: { p_kind: string }
+        Returns: boolean
       }
       claim_phone_challenge: {
         Args: { p_consume?: boolean; p_id: string }

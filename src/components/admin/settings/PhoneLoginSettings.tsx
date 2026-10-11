@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Phone, Save, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Switch } from "@/components/ui/switch";
 
 const settingsSchema = z.object({
   accountSid: z.string().trim().regex(/^AC[0-9a-fA-F]{32}$/, "Enter a valid Twilio Account SID"),
@@ -19,6 +20,7 @@ const settingsSchema = z.object({
 export default function PhoneLoginSettings() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [enabled, setEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [available, setAvailable] = useState(false);
@@ -35,6 +37,7 @@ export default function PhoneLoginSettings() {
       else {
         setValues({ accountSid: data?.accountSid || "", serviceSid: data?.serviceSid || "", authToken: "" });
         setTokenConfigured(Boolean(data?.tokenConfigured));
+        setEnabled(Boolean(data?.enabled));
         setAvailable(true);
       }
       setLoading(false);
@@ -55,7 +58,7 @@ export default function PhoneLoginSettings() {
     setTesting(true); setError("");
     try {
       await invoke({ action: "test" });
-      toast({ title: "Twilio connection verified", description: "No SMS was sent. Phone sign-in remains inactive." });
+      toast({ title: "Twilio connection verified", description: "No SMS was sent." });
     } catch (error) { setError(error instanceof Error ? error.message : "Unable to check Twilio"); }
     finally { setTesting(false); }
   };
@@ -71,6 +74,7 @@ export default function PhoneLoginSettings() {
     try {
       await invoke({ action: "save", enabled: false, accountSid: parsed.data.accountSid, serviceSid: parsed.data.serviceSid, ...(parsed.data.authToken ? { authToken: parsed.data.authToken } : {}) });
       setTokenConfigured(true);
+      setEnabled(false);
       setValues(current => ({ ...current, authToken: "" }));
       setDirty(false);
       toast({ title: "SMS settings saved", description: "Credentials saved securely. Phone sign-in remains inactive." });
@@ -84,7 +88,8 @@ export default function PhoneLoginSettings() {
       <CardDescription>Twilio Verify SMS settings for student and parent phone verification.</CardDescription>
     </CardHeader>
     <CardContent>
-      <Alert className="mb-5"><AlertDescription>Phone sign-in is not active. Save your SMS credentials here for later setup; email sign-in remains available. Twilio charges apply when verification messages are enabled.</AlertDescription></Alert>
+      <Alert className="mb-5"><AlertDescription>Twilio charges apply for SMS verification. Enable SMS Pumping Protection and restrict SMS Geo Permissions to India in Twilio before activation.</AlertDescription></Alert>
+      <div className="flex items-center justify-between gap-4 mb-5"><Label htmlFor="sms-enabled">Phone OTP sign-in</Label><Switch id="sms-enabled" checked={enabled} disabled={!tokenConfigured || dirty || saving || testing} onCheckedChange={async value => {setSaving(true);setError('');try {await invoke({action:'activate',enabled:value});setEnabled(value);}catch(e){setError(e instanceof Error?e.message:'Unable to change activation');}finally{setSaving(false);}}} /></div>
       {error && <Alert variant="destructive" className="mb-4"><AlertDescription>{error}</AlertDescription></Alert>}
       {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading SMS settings" /> : !available ? <Button variant="outline" onClick={() => window.location.reload()}>Retry</Button> : <form onSubmit={save} className="space-y-4" autoComplete="off">
         <div className="space-y-2"><Label htmlFor="sms-account">Twilio Account SID</Label><Input id="sms-account" maxLength={34} value={values.accountSid} onChange={event => update("accountSid", event.target.value)} placeholder="AC…" required /></div>

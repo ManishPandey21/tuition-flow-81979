@@ -2823,6 +2823,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_view_profile_photo: {
+        Args: { p_owner: string; p_path: string }
+        Returns: boolean
+      }
+      can_view_school_event: {
+        Args: { p_audience: string; p_class_id: string; p_grade: string }
+        Returns: boolean
+      }
       check_class_time_overlap: {
         Args: {
           p_class_id?: string
@@ -2841,6 +2849,7 @@ export type Database = {
         }[]
       }
       generate_student_id: { Args: never; Returns: string }
+      get_branding_settings: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2852,6 +2861,7 @@ export type Database = {
         Args: { _student_id: string; _user_id: string }
         Returns: boolean
       }
+      profile_photo_path: { Args: { p_reference: string }; Returns: string }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }
         Returns: boolean

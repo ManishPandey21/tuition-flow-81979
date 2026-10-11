@@ -5,7 +5,8 @@ import { encryptCredential, decryptCredential } from '../_shared/messagingSettin
 const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('read')}),
  z.object({action:z.literal('test')}),
- z.object({action:z.literal('save'),enabled:z.literal(false).optional(),accountSid:z.string().trim().regex(/^AC[0-9a-fA-F]{32}$/),serviceSid:z.string().trim().regex(/^VA[0-9a-fA-F]{32}$/),authToken:z.string().trim().min(20).max(200).optional()})
+ z.object({action:z.literal('activate'),enabled:z.boolean()}),
+  z.object({action:z.literal('save'),enabled:z.literal(false).optional(),accountSid:z.string().trim().regex(/^AC[0-9a-fA-F]{32}$/),serviceSid:z.string().trim().regex(/^VA[0-9a-fA-F]{32}$/),authToken:z.string().trim().min(20).max(200).optional()})
 ]);
 Deno.serve(async req=>{
  if(req.method==='OPTIONS') return new Response('ok',{headers:corsHeaders});
@@ -18,7 +19,18 @@ Deno.serve(async req=>{
   const {data:allowed}=await admin.rpc('has_role',{_user_id:user.id,_role:'admin'});if(!allowed) return reply({error:'Administrator access required'},403);
   const body=schema.parse(await req.json());
   const {data:settings,error:readError}=await admin.from('phone_login_settings').select('*').eq('id',true).maybeSingle();if(readError) throw readError;
-  if(body.action==='read') return reply({enabled:false,accountSid:settings?.account_sid??'',serviceSid:settings?.verify_service_sid??'',tokenConfigured:!!settings?.encrypted_auth_token});
+  if(body.action==='read') return reply({enabled:Boolean(settings?.enabled),accountSid:settings?.account_sid??'',serviceSid:settings?.verify_service_sid??'',tokenConfigured:!!settings?.encrypted_auth_token});
+  if(body.action==='activate') {
+   if(body.enabled) {
+    if(!settings?.encrypted_auth_token||!settings.account_sid||!settings.verify_service_sid) return reply({error:'Save your Twilio credentials first'},400);
+    const token=await decryptCredential(settings.encrypted_auth_token);
+    const response=await fetch(`https://verify.twilio.com/v2/Services/${encodeURIComponent(settings.verify_service_sid)}`,{headers:{Authorization:`Basic ${btoa(`${settings.account_sid}:${token}`)}`},signal:AbortSignal.timeout(15000)});
+    if(!response.ok) return reply({error:'Twilio connection must be valid before activation'},400);
+   }
+   const {error}=await admin.from('phone_login_settings').update({enabled:body.enabled}).eq('id',true);if(error) throw error;
+   await admin.from('audit_logs').insert({action:'activate_phone_login',performed_by:user.id,entity_type:'settings',details:body.enabled?'Phone OTP activated':'Phone OTP deactivated'});
+   return reply({success:true});
+  }
    if(body.action==='test') {
     if(!settings?.encrypted_auth_token || !settings.account_sid || !settings.verify_service_sid) return reply({error:'Save your Twilio credentials first'},400);
     const {data:claimed,error:claimError}=await admin.rpc('claim_messaging_settings_test',{p_kind:'sms'});

@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { clearUserData } from "@/lib/auth/clearUserSession";
 import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 import { z } from "zod";
+import PhoneSignIn from "@/components/auth/PhoneSignIn";
 
 const authSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -34,24 +35,22 @@ const Auth = () => {
   const [fullName, setFullName] = useState("");
 
   useEffect(() => {
-    // Check if user is already logged in
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        const userRole = session.user.user_metadata?.role || "student";
-        navigate(`/dashboard/${userRole}`);
-      }
-    });
-
-    // Listen for auth changes
+    const redirectAuthorizedUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: roles } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
+      const selected = roles?.find(entry => entry.role === role)?.role || roles?.[0]?.role;
+      if (selected) navigate(`/dashboard/${selected}`);
+    };
+    void redirectAuthorizedUser();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && event === "SIGNED_IN") {
-        const userRole = session.user.user_metadata?.role || "student";
-        navigate(`/dashboard/${userRole}`);
+        setTimeout(() => { void redirectAuthorizedUser(); }, 0);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate]);
+  }, [navigate, role]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +132,7 @@ const Auth = () => {
     try {
       const validated = authSchema.parse({ email, password, fullName });
       
-      const redirectUrl = `${window.location.origin}/dashboard/${role}`;
+      const redirectUrl = window.location.origin;
       
       const { error } = await supabase.auth.signUp({
         email: validated.email,
@@ -164,7 +163,7 @@ const Auth = () => {
       } else {
         toast({
           title: "Success",
-          description: "Account created successfully! You can now sign in.",
+          description: "Check your email to confirm your account before signing in.",
         });
       }
     } catch (error) {
@@ -263,6 +262,9 @@ const Auth = () => {
               </TabsList>
               
               <TabsContent value="signin">
+                <Tabs defaultValue="email">
+                  {(role === 'student' || role === 'parent') && <TabsList className="grid w-full grid-cols-2 mt-2"><TabsTrigger value="email">Email</TabsTrigger><TabsTrigger value="phone">Phone OTP</TabsTrigger></TabsList>}
+                  <TabsContent value="email">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="signin-email">Email</Label>
@@ -293,6 +295,9 @@ const Auth = () => {
                     {isLoading ? "Signing in..." : "Sign In"}
                   </Button>
                 </form>
+                  </TabsContent>
+                  <TabsContent value="phone"><PhoneSignIn onSignedIn={selectedRole => navigate(`/dashboard/${selectedRole}`)} /></TabsContent>
+                </Tabs>
               </TabsContent>
               
               <TabsContent value="signup">

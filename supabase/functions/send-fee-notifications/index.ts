@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -62,7 +63,7 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
+    const { apiKey: mailerooApiKey, senderEmail: senderAddress, senderName } = await getEmailConfiguration();
 
     if (!supabaseUrl || !supabaseServiceKey) {
       throw new Error("Missing Supabase environment variables");
@@ -95,8 +96,7 @@ serve(async (req) => {
       paymentLink,
     } = payload;
 
-    const senderEmail = Deno.env.get("MAILEROO_FROM_EMAIL") ||
-      "Locus Learning Centre <no-reply@example.com>";
+    const senderEmail = `${senderName} <${senderAddress}>`;
 
     let subject = "";
     let emailHtml = "";
@@ -235,9 +235,7 @@ serve(async (req) => {
     });
 
     if (!emailResponse.ok) {
-      const errorText = await emailResponse.text();
-      console.error("Failed to send email:", errorText);
-      throw new Error(`Email delivery failed: ${errorText}`);
+      throw new Error('Email provider rejected delivery. Check saved email settings.');
     }
 
     const emailData = await emailResponse.json();

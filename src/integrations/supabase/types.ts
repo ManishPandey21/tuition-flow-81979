@@ -736,6 +736,30 @@ export type Database = {
           },
         ]
       }
+      email_delivery_settings: {
+        Row: {
+          encrypted_api_key: string | null
+          id: boolean
+          sender_email: string
+          sender_name: string
+          updated_at: string
+        }
+        Insert: {
+          encrypted_api_key?: string | null
+          id?: boolean
+          sender_email?: string
+          sender_name?: string
+          updated_at?: string
+        }
+        Update: {
+          encrypted_api_key?: string | null
+          id?: boolean
+          sender_email?: string
+          sender_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       email_logs: {
         Row: {
           attachments: Json | null
@@ -1285,6 +1309,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      messaging_settings_test_limits: {
+        Row: {
+          kind: string
+          last_test_at: string
+        }
+        Insert: {
+          kind: string
+          last_test_at?: string
+        }
+        Update: {
+          kind?: string
+          last_test_at?: string
+        }
+        Relationships: []
       }
       notifications: {
         Row: {
@@ -2925,6 +2964,10 @@ export type Database = {
           conflicting_weekdays: string[]
           has_overlap: boolean
         }[]
+      }
+      claim_messaging_settings_test: {
+        Args: { p_kind: string }
+        Returns: boolean
       }
       claim_phone_challenge: {
         Args: { p_consume?: boolean; p_id: string }

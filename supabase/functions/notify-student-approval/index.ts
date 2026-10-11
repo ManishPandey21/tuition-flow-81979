@@ -1,8 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
-const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
-const senderEmail = Deno.env.get("MAILEROO_SENDER_EMAIL") ?? "admin@locuslearningcentre.com";
-const senderName = "Locus Learning Centre";
+import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 const loginUrl = "https://locuslearningcentre.com/auth";
 
 const corsHeaders = {
@@ -17,6 +15,7 @@ interface EmailPayload {
 }
 
 const sendMail = async ({ to, subject, html }: EmailPayload) => {
+  const { apiKey: mailerooApiKey, senderEmail, senderName } = await getEmailConfiguration();
   if (!mailerooApiKey) {
     throw new Error("MAILEROO_API_KEY not configured");
   }
@@ -38,9 +37,7 @@ const sendMail = async ({ to, subject, html }: EmailPayload) => {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Maileroo error response:", errorText);
-    throw new Error(`Maileroo error: ${errorText}`);
+    throw new Error('Email provider rejected delivery. Check saved email settings.');
   }
 
   const result = await response.json();

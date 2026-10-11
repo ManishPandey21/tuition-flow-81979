@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
+import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,7 +53,6 @@ serve(async (req) => {
     }
 
     const token = authHeader.replace("Bearer ", "");
-    console.log("send-bulk-email: Token extracted, length:", token.length);
     
     const { data: { user }, error: userError } = await supabase.auth.getUser(token);
     
@@ -121,12 +121,11 @@ serve(async (req) => {
     console.log("Email log created:", emailLog.id);
 
     // Send emails via Maileroo v2 API
-    const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
+    const { apiKey: mailerooApiKey, senderEmail: mailerooSenderEmail, senderName } = await getEmailConfiguration();
     if (!mailerooApiKey) {
       throw new Error("MAILEROO_API_KEY not configured");
     }
 
-    const mailerooSenderEmail = Deno.env.get("MAILEROO_SENDER_EMAIL");
     if (!mailerooSenderEmail) {
       throw new Error("MAILEROO_SENDER_EMAIL not configured");
     }
@@ -158,7 +157,7 @@ serve(async (req) => {
           } = {
             from: {
               address: mailerooSenderEmail,
-              display_name: "Locus Learning Centre"
+              display_name: senderName
             },
             to: [{
               address: recipient.email,
@@ -192,7 +191,6 @@ serve(async (req) => {
 
           const responseText = await response.text();
           console.log(`Maileroo response status: ${response.status}`);
-          console.log(`Maileroo response body: ${responseText}`);
 
           let result: any;
           try {

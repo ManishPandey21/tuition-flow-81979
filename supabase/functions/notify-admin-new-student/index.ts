@@ -1,7 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
-const senderEmail = Deno.env.get("MAILEROO_FROM_EMAIL")
-  ?? "School Management <notifications@maileroo.com>";
+import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,12 +11,13 @@ const sendMail = async (payload: {
   subject: string;
   html: string;
 }) => {
+  const { apiKey: mailerooApiKey, senderEmail, senderName } = await getEmailConfiguration();
   if (!mailerooApiKey) {
     throw new Error("MAILEROO_API_KEY not configured");
   }
 
   const formData = new FormData();
-  formData.append("from", senderEmail);
+  formData.append("from", `${senderName} <${senderEmail}>`);
   formData.append("to", payload.to.join(", "));
   formData.append("subject", payload.subject);
   formData.append("html", payload.html);
@@ -32,8 +31,7 @@ const sendMail = async (payload: {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Maileroo error: ${errorText}`);
+    throw new Error('Email provider rejected delivery. Check saved email settings.');
   }
 
   return response.json();

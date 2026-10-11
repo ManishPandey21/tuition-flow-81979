@@ -8,6 +8,7 @@
 - [x] Optimize the classroom image and verify layout and links at desktop and mobile widths.
 
 # Phone sign-in and student contact identities
+- [x] Add dedicated SMS and email credential settings with encrypted saving and connection checks; deployed and build passed. Non-admin access is blocked; administrator saving and provider checks remain unverified.
 - [x] Add administrator-only SMS configuration in Admin Settings; activation remains deferred. Preview verified fields and denial for a non-admin account; an administrator session is required to verify saving.
 - [ ] Add and activate OTP sign-in after the deferred SMS setup; shared-number account selection and session exchange remain unfinished.
 - [ ] Finish wiring generated identifiers to account sign-in and welcome-email workflows; database generation is in place.

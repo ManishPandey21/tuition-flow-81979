@@ -14,6 +14,9 @@ import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import BrandingUpload from "@/components/admin/settings/BrandingUpload";
 import PhoneLoginSettings from "@/components/admin/settings/PhoneLoginSettings";
+import EmailDeliverySettings from "@/components/admin/settings/EmailDeliverySettings";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSearchParams } from "react-router-dom";
 
 interface InstituteForm {
   instituteName: string;
@@ -42,6 +45,8 @@ interface BrandingSettings {
 
 const Settings = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedTab = ["general", "sms", "email"].includes(searchParams.get("tab") || "") ? searchParams.get("tab") || "general" : "general";
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -293,6 +298,15 @@ const Settings = () => {
           <p className="text-muted-foreground mt-1">Manage institute settings and account preferences</p>
         </div>
 
+        <Tabs value={selectedTab} onValueChange={tab => setSearchParams({ tab })}>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="sms">SMS Settings</TabsTrigger>
+          <TabsTrigger value="email">Email Settings</TabsTrigger>
+        </TabsList>
+        <TabsContent value="sms"><PhoneLoginSettings /></TabsContent>
+        <TabsContent value="email"><EmailDeliverySettings /></TabsContent>
+        <TabsContent value="general" className="space-y-6">
         {/* Branding Assets */}
         <BrandingUpload 
           settings={brandingSettings} 
@@ -458,8 +472,6 @@ const Settings = () => {
           </CardContent>
         </Card>
 
-        <PhoneLoginSettings />
-
         {/* Password Change */}
         <Card className="shadow-soft">
           <CardHeader>
@@ -526,6 +538,8 @@ const Settings = () => {
             </form>
           </CardContent>
         </Card>
+        </TabsContent>
+        </Tabs>
       </div>
     </DashboardLayout>
   );

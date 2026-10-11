@@ -12,3 +12,5 @@
 - Store administrator email credentials encrypted in a service-role-only table; all portal senders resolve shared saved configuration with existing environment fallback, so changes apply consistently without exposing keys.
 - Messaging settings checks require administrator validation and a shared database cooldown, so credential tests cannot become an unrestricted send endpoint.
 - Generate missing institute identifiers in database triggers with cross-table collision checks and a transaction lock; keep existing email addresses separate so updates do not disrupt notification delivery.
+- Validate administrator workspace access through has_role before rendering or fetching protected content; metadata and requested portal roles are not authorization.
+- Edit enrolled student and parent contact records independently with confirmed affected rows, preserving email and login_email identifiers so profile updates cannot disrupt sign-in.

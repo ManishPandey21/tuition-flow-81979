@@ -12,7 +12,8 @@ import { AcademicHistory } from "@/components/admin/students/AcademicHistory";
 import { EmergencyContacts } from "@/components/admin/students/EmergencyContacts";
 import { ClassAssignments } from "@/components/admin/students/ClassAssignments";
 import { toast } from "@/hooks/use-toast";
-import { ensureUserRole } from "@/lib/auth/ensureUserRole";
+import { useAdminAccess } from "@/hooks/useAdminAccess";
+import { StudentFamilyEditor } from "@/components/admin/students/StudentFamilyEditor";
 import { useProfilePhoto } from "@/hooks/useProfilePhoto";
 
 type Student = {
@@ -32,27 +33,13 @@ type Student = {
 const StudentDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, isLoading: authLoading, accessError } = useAdminAccess();
+  const [editing, setEditing] = useState(false);
   const [student, setStudent] = useState<Student | null>(null);
   const photoUrl = useProfilePhoto(student?.photo_url);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        navigate("/auth?role=admin");
-        return;
-      }
-      
-      await ensureUserRole(session.user, "admin");
-      setUser(session.user);
-      fetchStudent();
-    };
-
-    checkAuth();
-  }, [id, navigate]);
+  useEffect(() => { if (user && id) void fetchStudent(); }, [user, id]);
 
   const fetchStudent = async () => {
     try {
@@ -76,7 +63,9 @@ const StudentDetails = () => {
     }
   };
 
-  if (isLoading) {
+  if (accessError) return <div role="alert" className="p-8 text-destructive">{accessError}</div>;
+
+  if (isLoading || authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
@@ -111,6 +100,9 @@ const StudentDetails = () => {
             <p className="text-muted-foreground mt-1">Complete student information and records</p>
           </div>
         </div>
+
+        <Button onClick={() => setEditing(true)}>Edit Student & Parents</Button>
+        {editing && <StudentFamilyEditor studentId={student.id} onClose={() => setEditing(false)} onSaved={() => void fetchStudent()} />}
 
         <Card>
           <CardContent className="pt-6">

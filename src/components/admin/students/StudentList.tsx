@@ -1,3 +1,4 @@
+import { StudentFamilyEditor } from "./StudentFamilyEditor";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +25,7 @@ type Student = {
 
 export const StudentList = () => {
   const navigate = useNavigate();
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -67,7 +69,7 @@ export const StudentList = () => {
         (s) =>
           s.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
           s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          s.student_id.toLowerCase().includes(searchTerm.toLowerCase())
+          (s.student_id ?? "").toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -134,6 +136,7 @@ export const StudentList = () => {
 
   return (
     <Card>
+      {editingId && <StudentFamilyEditor studentId={editingId} onClose={() => setEditingId(null)} onSaved={() => void fetchStudents()} />}
       <CardHeader>
         <CardTitle>Student Directory</CardTitle>
       </CardHeader>
@@ -219,6 +222,7 @@ export const StudentList = () => {
                           <Eye className="w-4 h-4 mr-1" />
                           View
                         </Button>
+                        <Button variant="outline" size="sm" onClick={() => setEditingId(student.id)}>Edit family</Button>
                         {student.grade && (
                           <ChangeStudentClass
                             studentId={student.id}

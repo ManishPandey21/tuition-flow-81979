@@ -67,8 +67,9 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
       });
 
       if (error) {
-        // Surface the real backend error message from the edge function body
-        const backendMsg = (data as any)?.error;
+        const response = "context" in error ? error.context : undefined;
+        const result = response instanceof Response ? await response.json().catch(() => null) : null;
+        const backendMsg = result?.error || (data as any)?.error;
         throw new Error(backendMsg || error.message || "Approval failed");
       }
       if ((data as any)?.error) throw new Error((data as any).error);
@@ -76,7 +77,7 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
       await logAudit("approve_student_registration", `Approved ${updatedData.email} - Created accounts`);
       toast({ 
         title: "Student approved successfully",
-        description: "User accounts created and credentials sent via email"
+        description: "User accounts created. Welcome email delivery has been requested."
       });
       setEditApproveOpen(false);
       onActionComplete();

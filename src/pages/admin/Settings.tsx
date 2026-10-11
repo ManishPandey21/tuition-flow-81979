@@ -13,6 +13,7 @@ import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import BrandingUpload from "@/components/admin/settings/BrandingUpload";
+import PhoneLoginSettings from "@/components/admin/settings/PhoneLoginSettings";
 
 interface InstituteForm {
   instituteName: string;
@@ -455,6 +456,8 @@ const Settings = () => {
             </form>
           </CardContent>
         </Card>
+
+        <PhoneLoginSettings />
 
         {/* Password Change */}
         <Card className="shadow-soft">

@@ -19,6 +19,12 @@ type FeeStructure = {
   grade: string;
   academic_year: string;
   is_active: boolean;
+  fee_structure_items: {
+    id: string;
+    fee_type: string;
+    amount: number;
+    frequency: string;
+  }[];
 };
 
 type FeeItem = {
@@ -61,7 +67,7 @@ export const FeeStructures = () => {
     try {
       const { data, error } = await supabase
         .from("fee_structures")
-        .select("*")
+        .select("*, fee_structure_items(id, fee_type, amount, frequency)")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -428,6 +434,8 @@ export const FeeStructures = () => {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Grade</TableHead>
+              <TableHead>Fee Type</TableHead>
+              <TableHead className="text-right">Fee Amount</TableHead>
               <TableHead>Academic Year</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -436,7 +444,7 @@ export const FeeStructures = () => {
           <TableBody>
             {structures.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                   No fee structures found. Create your first fee structure.
                 </TableCell>
               </TableRow>
@@ -445,6 +453,23 @@ export const FeeStructures = () => {
                 <TableRow key={structure.id}>
                   <TableCell className="font-medium">{structure.name}</TableCell>
                   <TableCell>{structure.grade ? `Grade ${structure.grade}` : "All"}</TableCell>
+                  <TableCell>
+                    <div className="space-y-1">
+                      {structure.fee_structure_items.length > 0 ? structure.fee_structure_items.map(item => (
+                        <div key={item.id} className="capitalize whitespace-nowrap">{item.fee_type}</div>
+                      )) : "—"}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="space-y-1">
+                      {structure.fee_structure_items.length > 0 ? structure.fee_structure_items.map(item => (
+                        <div key={item.id} className="whitespace-nowrap">
+                          {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(item.amount)}
+                          <span className="text-muted-foreground"> / {item.frequency.replace(/_/g, " ")}</span>
+                        </div>
+                      )) : "—"}
+                    </div>
+                  </TableCell>
                   <TableCell>{structure.academic_year}</TableCell>
                   <TableCell>
                     <Badge

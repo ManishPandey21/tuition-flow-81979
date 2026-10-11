@@ -1,7 +1,4 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { User } from "@supabase/supabase-js";
+import { useAdminAccess } from "@/hooks/useAdminAccess";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FeeStructures } from "@/components/admin/fees/FeeStructures";
@@ -16,40 +13,9 @@ import { OnlinePaymentGateway } from "@/components/admin/fees/OnlinePaymentGatew
 import { PaymentLinkGenerator } from "@/components/admin/fees/PaymentLinkGenerator";
 import { OnlinePaymentAnalytics } from "@/components/admin/fees/OnlinePaymentAnalytics";
 import { RefundManagement } from "@/components/admin/fees/RefundManagement";
-import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 
 const FeeManagement = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        navigate("/auth?role=admin");
-        return;
-      }
-      
-      await ensureUserRole(session.user, "admin");
-      setUser(session.user);
-      setIsLoading(false);
-    };
-
-    checkAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!session) {
-        navigate("/auth?role=admin");
-      } else {
-        await ensureUserRole(session.user, "admin");
-        setUser(session.user);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+  const { user, isLoading, accessError } = useAdminAccess();
 
   if (isLoading) {
     return (
@@ -58,6 +24,8 @@ const FeeManagement = () => {
       </div>
     );
   }
+
+  if (accessError || !user) return <div className="p-6 text-destructive" role="alert">{accessError || "Administrator access required."}</div>;
 
   return (
     <DashboardLayout role="admin" user={user}>

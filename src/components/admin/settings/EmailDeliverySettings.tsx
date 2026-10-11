@@ -62,7 +62,7 @@ export default function EmailDeliverySettings() {
       await request({ action: "save", senderEmail: parsed.data.senderEmail, senderName: parsed.data.senderName, ...(parsed.data.apiKey ? { apiKey: parsed.data.apiKey } : {}) });
       setConfigured(true);
       if (parsed.data.apiKey) setSource("admin");
-      setValues({ ...parsed.data, apiKey: "" });
+      setValues({ senderEmail: parsed.data.senderEmail || "", senderName: parsed.data.senderName || "", apiKey: "" });
       setDirty(false);
       toast({ title: "Email settings saved" });
     } catch (error) { setError(error instanceof Error ? error.message : "Unable to save email settings"); }

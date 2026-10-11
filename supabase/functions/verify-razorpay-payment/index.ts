@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -134,8 +135,8 @@ serve(async (req) => {
         console.error('Failed to queue payment confirmation email', notificationError);
       }
       
-      const mailerooApiKey = Deno.env.get('MAILEROO_API_KEY');
-      const mailerooFrom = Deno.env.get('MAILEROO_FROM_EMAIL') ?? 'Locus Learning Centre <no-reply@example.com>';
+      const { apiKey: mailerooApiKey, senderEmail, senderName } = await getEmailConfiguration();
+      const mailerooFrom = `${senderName} <${senderEmail}>`;
 
       if (!mailerooApiKey) {
         console.warn('MAILEROO_API_KEY not configured; skipping payment confirmation email');
@@ -189,8 +190,7 @@ serve(async (req) => {
           });
 
           if (!emailResponse.ok) {
-            const errorText = await emailResponse.text();
-            console.error('Failed to send payment confirmation email', errorText);
+            console.error('Email provider rejected payment confirmation delivery');
           }
         } else {
           console.warn('No parent email found for payment receipt notification');

@@ -1,8 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const mailerooApiKey = Deno.env.get("MAILEROO_API_KEY");
-const senderEmail = Deno.env.get("MAILEROO_SENDER_EMAIL") ?? "notifications@locuslearningcentre.com";
+import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,6 +22,7 @@ interface EmailPayload {
 }
 
 const sendMail = async (payload: EmailPayload) => {
+  const { apiKey: mailerooApiKey, senderEmail, senderName } = await getEmailConfiguration();
   if (!mailerooApiKey) {
     throw new Error("MAILEROO_API_KEY not configured");
   }
@@ -35,13 +35,11 @@ const sendMail = async (payload: EmailPayload) => {
       "Authorization": `Bearer ${mailerooApiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, from: { address: senderEmail, display_name: senderName } }),
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Maileroo error response:", errorText);
-    throw new Error(`Maileroo error: ${errorText}`);
+    throw new Error('Email provider rejected delivery. Check saved email settings.');
   }
 
   const result = await response.json();
@@ -150,6 +148,7 @@ serve(async (req) => {
     });
 
     const verifyUrl = `${supabaseUrl}/functions/v1/verify-email`;
+    const { senderEmail } = await getEmailConfiguration();
     const emailSubjectPrefix = isReminder ? "Reminder: " : "";
 
     // Send verification email to student

@@ -1,4 +1,5 @@
 # Architecture rules
+- Edit fee templates in the shared create/edit form and preserve existing fee-item IDs; do not recalculate assigned balances when changing a template.
 - Keep public landing styling scoped under `.locus-landing` and reuse semantic tokens so the authenticated application remains unchanged.
 - Keep public logos, institute name, and promotional video sourced from `useBrandingSettings` so administrator-managed branding stays authoritative.
 - Registration inserts must enforce pending/unverified state for non-admin callers in RLS, because client payloads are not trusted.

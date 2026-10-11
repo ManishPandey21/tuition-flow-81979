@@ -7,9 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, DollarSign } from "lucide-react";
+import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 type FeeStructure = {
@@ -37,7 +37,9 @@ export const FeeStructures = () => {
   const [structures, setStructures] = useState<FeeStructure[]>([]);
   const [selectedStructure, setSelectedStructure] = useState<FeeStructure | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isEditItemsOpen, setIsEditItemsOpen] = useState(false);
+  const [originalItemIds, setOriginalItemIds] = useState<string[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [loadingStructureId, setLoadingStructureId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const [newStructure, setNewStructure] = useState({
@@ -75,8 +77,38 @@ export const FeeStructures = () => {
     }
   };
 
+  const openCreate = () => {
+    setSelectedStructure(null);
+    setOriginalItemIds([]);
+    setNewStructure({ name: "", description: "", grade: "", academic_year: new Date().getFullYear().toString() });
+    setFeeItems([{ fee_type: "tuition", fee_name: "Tuition Fee", amount: "", frequency: "monthly", is_mandatory: true }]);
+    setIsCreateOpen(true);
+  };
+
+  const editStructure = async (structure: FeeStructure) => {
+    setLoadingStructureId(structure.id);
+    try {
+      const { data, error } = await supabase.from("fee_structure_items")
+        .select("*").eq("fee_structure_id", structure.id).order("created_at");
+      if (error) throw error;
+      setSelectedStructure(structure);
+      setNewStructure({ name: structure.name, description: structure.description || "", grade: structure.grade || "", academic_year: structure.academic_year });
+      setOriginalItemIds((data || []).map(item => item.id));
+      setFeeItems((data || []).map(item => ({
+        id: item.id, fee_type: item.fee_type, fee_name: item.fee_name,
+        amount: String(item.amount), frequency: item.frequency, is_mandatory: item.is_mandatory ?? false,
+      })));
+      setIsCreateOpen(true);
+    } catch {
+      toast({ title: "Error", description: "Failed to load fee structure items", variant: "destructive" });
+    } finally {
+      setLoadingStructureId(null);
+    }
+  };
+
   const createStructure = async () => {
-    if (!newStructure.name || !newStructure.academic_year) {
+    if (isSaving) return;
+    if (!newStructure.name.trim() || !newStructure.academic_year.trim()) {
       toast({
         title: "Validation Error",
         description: "Name and academic year are required",
@@ -85,36 +117,58 @@ export const FeeStructures = () => {
       return;
     }
 
+    if (feeItems.some(item => !item.fee_name.trim() || item.amount.trim() === "" || !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) {
+      toast({ title: "Validation Error", description: "Each fee item needs a name and a valid non-negative amount", variant: "destructive" });
+      return;
+    }
+
+    setIsSaving(true);
     try {
-      const { data: structure, error: structureError } = await supabase
+      const details = { ...newStructure, grade: newStructure.grade === "all" ? "" : newStructure.grade, name: newStructure.name.trim(), academic_year: newStructure.academic_year.trim() };
+      const { data: structure, error: structureError } = selectedStructure
+        ? await supabase.from("fee_structures").update(details).eq("id", selectedStructure.id).select().single()
+        : await supabase
         .from("fee_structures")
-        .insert([newStructure])
+        .insert([details])
         .select()
         .single();
 
       if (structureError) throw structureError;
 
-      const validItems = feeItems.filter(item => item.fee_name && item.amount);
+      const validItems = feeItems;
       if (validItems.length > 0) {
         const items = validItems.map(item => ({
           fee_structure_id: structure.id,
           fee_type: item.fee_type as "tuition" | "exam" | "library" | "transport" | "sports" | "laboratory" | "other",
-          fee_name: item.fee_name,
+          fee_name: item.fee_name.trim(),
           amount: parseFloat(item.amount),
           frequency: item.frequency as "monthly" | "quarterly" | "annual" | "one_time",
           is_mandatory: item.is_mandatory,
         }));
 
-        const { error: itemsError } = await supabase
-          .from("fee_structure_items")
-          .insert(items);
-
-        if (itemsError) throw itemsError;
+        for (const [index, item] of items.entries()) {
+          const id = validItems[index].id;
+          const { data: savedItem, error: itemsError } = id
+            ? await supabase.from("fee_structure_items").update(item).eq("id", id).eq("fee_structure_id", structure.id).select().single()
+            : await supabase.from("fee_structure_items").insert(item).select().single();
+          if (itemsError) throw itemsError;
+          if (!id && savedItem) {
+            validItems[index].id = savedItem.id;
+            setFeeItems(current => current.map((entry, i) => i === index ? { ...entry, id: savedItem.id } : entry));
+          }
+        }
+      }
+      const removedIds = originalItemIds.filter(id => !feeItems.some(item => item.id === id));
+      if (removedIds.length > 0) {
+        const { data: deleted, error } = await supabase.from("fee_structure_items").delete()
+          .eq("fee_structure_id", structure.id).in("id", removedIds).select("id");
+        if (error) throw error;
+        if (deleted?.length !== removedIds.length) throw new Error("Some fee items could not be removed. Please reload and try again.");
       }
 
       toast({
         title: "Success",
-        description: "Fee structure created successfully",
+        description: selectedStructure ? "Fee structure updated successfully" : "Fee structure created successfully",
       });
 
       setIsCreateOpen(false);
@@ -124,9 +178,11 @@ export const FeeStructures = () => {
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to create fee structure",
+        description: error.message || "Failed to save fee structure",
         variant: "destructive",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -199,30 +255,30 @@ export const FeeStructures = () => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Fee Structure Templates</CardTitle>
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger asChild>
-            <Button>
+        <Dialog open={isCreateOpen} onOpenChange={(open) => { if (!isSaving) setIsCreateOpen(open); }}>
+            <Button onClick={openCreate}>
               <Plus className="w-4 h-4 mr-2" />
               Create Fee Structure
             </Button>
-          </DialogTrigger>
           <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Create Fee Structure</DialogTitle>
+              <DialogTitle>{selectedStructure ? "Edit Fee Structure" : "Create Fee Structure"}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-6">
+            <fieldset disabled={isSaving} className="space-y-6">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label>Structure Name</Label>
+                  <Label htmlFor="fee-structure-name">Structure Name</Label>
                   <Input
+                    id="fee-structure-name"
                     value={newStructure.name}
                     onChange={(e) => setNewStructure({ ...newStructure, name: e.target.value })}
                     placeholder="e.g., Grade 10 - Science Stream"
                   />
                 </div>
                 <div>
-                  <Label>Academic Year</Label>
+                  <Label htmlFor="fee-structure-year">Academic Year</Label>
                   <Input
+                    id="fee-structure-year"
                     value={newStructure.academic_year}
                     onChange={(e) => setNewStructure({ ...newStructure, academic_year: e.target.value })}
                     placeholder="e.g., 2024"
@@ -237,6 +293,7 @@ export const FeeStructures = () => {
                     <SelectValue placeholder="Select grade" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="all">All grades</SelectItem>
                     {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map((g) => (
                       <SelectItem key={g} value={g}>
                         Grade {g}
@@ -248,7 +305,7 @@ export const FeeStructures = () => {
 
               <div>
                 <Label>Description</Label>
-                <Textarea
+                <Textarea aria-label="Description"
                   value={newStructure.description}
                   onChange={(e) => setNewStructure({ ...newStructure, description: e.target.value })}
                   placeholder="Optional description"
@@ -266,7 +323,7 @@ export const FeeStructures = () => {
 
                 <div className="space-y-3">
                   {feeItems.map((item, index) => (
-                    <div key={index} className="grid grid-cols-12 gap-2 items-end p-3 rounded-lg bg-muted">
+                    <div key={item.id || index} className="grid grid-cols-12 gap-2 items-end p-3 rounded-lg bg-muted">
                       <div className="col-span-3">
                         <Label className="text-xs">Type</Label>
                         <Select
@@ -347,6 +404,7 @@ export const FeeStructures = () => {
                           variant="ghost"
                           size="icon"
                           className="h-9 w-9"
+                          aria-label={`Remove fee item ${index + 1}`}
                           onClick={() => removeFeeItem(index)}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -357,10 +415,10 @@ export const FeeStructures = () => {
                 </div>
               </div>
 
-              <Button onClick={createStructure} className="w-full">
-                Create Fee Structure
+              <Button onClick={createStructure} disabled={isSaving} className="w-full">
+                {isSaving ? "Saving…" : selectedStructure ? "Save Changes" : "Create Fee Structure"}
               </Button>
-            </div>
+            </fieldset>
           </DialogContent>
         </Dialog>
       </CardHeader>
@@ -396,6 +454,10 @@ export const FeeStructures = () => {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right space-x-2">
+                    <Button variant="outline" size="sm" disabled={loadingStructureId !== null} onClick={() => editStructure(structure)} aria-label={`Edit ${structure.name}`}>
+                      <Edit className="w-4 h-4 mr-1" />
+                      {loadingStructureId === structure.id ? "Loading…" : "Edit"}
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => toggleActive(structure)}>
                       {structure.is_active ? "Deactivate" : "Activate"}
                     </Button>

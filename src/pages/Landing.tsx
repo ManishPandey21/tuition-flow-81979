@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowRight, ArrowUpRight, BookOpen, CalendarCheck, ChartNoAxesCombined, Check, CheckCircle2, GraduationCap, Menu, MessageSquare, ShieldCheck, Wallet, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarCheck, ChartNoAxesCombined, Check, CheckCircle2, GraduationCap, Mail, MapPin, Menu, MessageSquare, Phone, ShieldCheck, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useBrandingSettings } from "@/hooks/useBrandingSettings";
@@ -24,7 +24,7 @@ const Landing = () => {
   const { data: branding } = useBrandingSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const name = branding?.instituteName || "Locus Learning Centre";
-  const nav = [{ label: "Benefits", href: "#learning" }, { label: "For parents", href: "#parents" }, { label: "How it works", href: "#getting-started" }, { label: "Fees", href: "#fees" }];
+  const nav = [{ label: "Benefits", href: "#learning" }, { label: "For parents", href: "#parents" }, { label: "How it works", href: "#getting-started" }, { label: "Fees", href: "#fees" }, { label: "Contact", href: "#contact" }];
   return (
     <div className="locus-landing bg-background text-foreground">
       <Helmet>
@@ -113,6 +113,29 @@ const Landing = () => {
         </section>
         {branding?.promoVideoUrl && <section id="centre" className="landing-centre-section"><div className="landing-container grid md:grid-cols-2 gap-10 items-center"><div><p className="landing-eyebrow">MEET LOCUS</p><h2>A closer look at<br />your learning centre.</h2><p className="landing-body-copy mt-5">Get to know {name} before taking your next step.</p><Button asChild variant="link" className="px-0 mt-5"><Link to="/student-signup">Join the learning community <ArrowRight /></Link></Button></div><div className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"><video src={branding.promoVideoUrl} autoPlay muted loop playsInline controls preload="metadata" className="w-full" aria-label={`${name} promotional video`} /></div></div></section>}
         <section className="landing-section" id="questions"><div className="landing-container grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-20"><div><p className="landing-eyebrow">A LITTLE MORE CLARITY</p><h2>Your questions,<br />answered.</h2><p className="landing-body-copy mt-4">The essentials before you get started.</p></div><Accordion type="single" collapsible>{faqs.map(([question, answer], i) => <AccordionItem key={question} value={`faq-${i}`}><AccordionTrigger className="text-left text-base py-6 gap-4">{question}</AccordionTrigger><AccordionContent className="text-muted-foreground leading-relaxed">{answer}</AccordionContent></AccordionItem>)}</Accordion></div></section>
+        <section id="contact" aria-labelledby="contact-heading" className="landing-section border-t bg-muted/30">
+          <div className="landing-container grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-20">
+            <div>
+              <p className="landing-eyebrow">CONTACT</p>
+              <h2 id="contact-heading" className="mt-3">Get in touch.</h2>
+              <p className="landing-body-copy mt-4">Anita Nale</p>
+            </div>
+            <address className="not-italic min-w-0 space-y-6">
+              <div className="flex items-start gap-4">
+                <span className="landing-feature-icon"><Phone className="h-5 w-5" /></span>
+                <div className="min-w-0"><h3 className="text-sm font-semibold text-muted-foreground">Phone</h3><Button asChild variant="link" className="px-0 h-auto mt-2 text-base"><a href="tel:+919886024988">+91 98860 24988 <ArrowUpRight className="h-4 w-4" /></a></Button></div>
+              </div>
+              <div className="flex items-start gap-4">
+                <span className="landing-feature-icon"><Mail className="h-5 w-5" /></span>
+                <div className="min-w-0"><h3 className="text-sm font-semibold text-muted-foreground">Email</h3><Button asChild variant="link" className="px-0 h-auto mt-2 text-base max-w-full whitespace-normal break-all text-left"><a href="mailto:Support@locuslearningcentre.com">Support@locuslearningcentre.com</a></Button></div>
+              </div>
+              <div className="flex items-start gap-4">
+                <span className="landing-feature-icon"><MapPin className="h-5 w-5" /></span>
+                <div className="min-w-0"><h3 className="text-sm font-semibold text-muted-foreground">Address</h3><p className="mt-2 leading-relaxed">#805, Block 10, Cluster D,<br />Suncity Appartment, Sarjapura outer ring road,<br />PO Agara, Bangalore 560102</p></div>
+              </div>
+            </address>
+          </div>
+        </section>
         <section className="landing-cta"><div className="landing-container flex flex-col md:flex-row md:items-center justify-between gap-8"><div><p className="landing-eyebrow">YOUR NEXT CHAPTER</p><h2>Let's move learning forward.</h2><p>A clearer experience for students. A closer connection for parents.</p></div><Button asChild variant="secondary" size="lg" className="self-start shrink-0 md:self-center"><Link to="/student-signup">Enroll your child <ArrowRight /></Link></Button></div></section>
       </main>
       <footer className="landing-footer"><div className="landing-container"><div className="grid md:grid-cols-[2fr_1fr_1fr] gap-10 pb-10"><div><Link to="/" className="flex items-center gap-3"><img src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} alt="" width={40} height={40} className="h-10 w-10 rounded-md object-contain" /><span className="landing-brand">{name}</span></Link><p className="text-muted-foreground text-sm mt-4 max-w-xs leading-relaxed">Learning with clarity.<br />Progress with confidence.</p></div><div><h3 className="text-sm font-semibold mb-4">Explore</h3><div className="flex flex-col items-start gap-2">{[...nav, ...(branding?.promoVideoUrl ? [{ label: "About the centre", href: "#centre" }] : []), { label: "Questions", href: "#questions" }].map(item => <Button asChild variant="link" key={item.href} className="text-muted-foreground p-0 h-auto font-normal"><a href={item.href}>{item.label}</a></Button>)}</div></div><div><h3 className="text-sm font-semibold mb-4">Your portal</h3><div className="flex flex-col items-start gap-2">{["student", "parent", "teacher", "admin"].map(role => <Button asChild variant="link" className="text-muted-foreground p-0 h-auto font-normal capitalize" key={role}><Link to={`/auth?role=${role}`}>{role} sign in <ArrowUpRight className="h-3 w-3" /></Link></Button>)}</div></div></div><div className="border-t pt-6 flex flex-col sm:flex-row gap-3 justify-between text-xs text-muted-foreground"><p>© {new Date().getFullYear()} {name}. All rights reserved.</p><p>Students. Parents. Teachers. Connected.</p></div></div></footer>

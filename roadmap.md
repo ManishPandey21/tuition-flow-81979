@@ -1,4 +1,5 @@
 # Fee structure editing
+- [ ] Allow student-specific assigned amounts without changing the shared fee template; verify create/edit and bulk preservation.
 - [x] Add fee template details and item editing from the Structures tab; verified prefilled form, validation, unchanged save, and reopening.
 
 # Public publishing and Google Search Console

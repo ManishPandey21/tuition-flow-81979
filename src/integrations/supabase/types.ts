@@ -2337,6 +2337,7 @@ export type Database = {
         Row: {
           academic_year: string
           assigned_date: string
+          billing_month: string | null
           created_at: string
           discount_amount: number | null
           fee_structure_id: string
@@ -2349,6 +2350,7 @@ export type Database = {
         Insert: {
           academic_year: string
           assigned_date?: string
+          billing_month?: string | null
           created_at?: string
           discount_amount?: number | null
           fee_structure_id: string
@@ -2361,6 +2363,7 @@ export type Database = {
         Update: {
           academic_year?: string
           assigned_date?: string
+          billing_month?: string | null
           created_at?: string
           discount_amount?: number | null
           fee_structure_id?: string
@@ -2579,7 +2582,9 @@ export type Database = {
           id: string
           login_email: string | null
           medical_conditions: string | null
+          monthly_billing_start: string | null
           monthly_fee: number | null
+          monthly_fee_structure_id: string | null
           notification_email: string | null
           phone: string | null
           photo_url: string | null
@@ -2603,7 +2608,9 @@ export type Database = {
           id?: string
           login_email?: string | null
           medical_conditions?: string | null
+          monthly_billing_start?: string | null
           monthly_fee?: number | null
+          monthly_fee_structure_id?: string | null
           notification_email?: string | null
           phone?: string | null
           photo_url?: string | null
@@ -2627,7 +2634,9 @@ export type Database = {
           id?: string
           login_email?: string | null
           medical_conditions?: string | null
+          monthly_billing_start?: string | null
           monthly_fee?: number | null
+          monthly_fee_structure_id?: string | null
           notification_email?: string | null
           phone?: string | null
           photo_url?: string | null
@@ -2636,7 +2645,15 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "students_monthly_fee_structure_id_fkey"
+            columns: ["monthly_fee_structure_id"]
+            isOneToOne: false
+            referencedRelation: "fee_structures"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       submission_attachments: {
         Row: {
@@ -3000,6 +3017,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      generate_monthly_student_charges: { Args: never; Returns: number }
       generate_student_id: { Args: never; Returns: string }
       get_branding_settings: { Args: never; Returns: Json }
       has_role: {
@@ -3024,6 +3042,16 @@ export type Database = {
         }[]
       }
       profile_photo_path: { Args: { p_reference: string }; Returns: string }
+      record_student_fee_payment: {
+        Args: {
+          p_amount: number
+          p_notes?: string
+          p_payment_method: string
+          p_student_fee_id: string
+          p_transaction_id?: string
+        }
+        Returns: string
+      }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }
         Returns: boolean

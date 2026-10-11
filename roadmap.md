@@ -1,3 +1,6 @@
+# Assignment release timing
+- [ ] Enforce IST release timing for Math Oct-15 Assignment at October 12, 2026, 00:05 IST and verify student visibility.
+
 # Mathematics curriculum
 - [x] Update CBSE and ICSE (ISC for Grades 11–12) Mathematics for Grades 6–12 from the supplied comparison; preserved six existing subject IDs and saved 72 domains across 14 board/grade subjects, excluding the two not-applicable CBSE units.
 - [x] Replace the topics placeholder with a searchable board/grade curriculum view; verified all 72 domains load and ISC Grade 12 filtering and chapter search work.

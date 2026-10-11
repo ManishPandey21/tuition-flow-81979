@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FileText, Calendar, Clock, Eye, Edit, Trash2, Search } from "lucide-react";
-import { format } from "date-fns";
+import { formatAssignmentTime } from "@/lib/assignmentTime";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useNavigate } from "react-router-dom";
@@ -149,7 +149,7 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
                     <CardTitle className="text-xl">{assignment.title}</CardTitle>
                     <div className="flex flex-wrap gap-2 mt-2">
                       <Badge className={getStatusColor(assignment.status)}>
-                        {assignment.status}
+                        {assignment.status === "published" && assignment.publish_at && new Date(assignment.publish_at) > new Date() ? "scheduled" : assignment.status}
                       </Badge>
                       {assignment.difficulty_level && (
                         <Badge className={getDifficultyColor(assignment.difficulty_level)}>
@@ -210,8 +210,14 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
                   </div>
                   <div className="flex items-center gap-1">
                     <Calendar className="h-4 w-4" />
-                    Due: {format(new Date(assignment.due_date), "PPP")}
+                     Due: {formatAssignmentTime(assignment.due_date)}
                   </div>
+                   {assignment.publish_at && (
+                     <div className="flex items-center gap-1">
+                       <Clock className="h-4 w-4" />
+                       Student release: {formatAssignmentTime(assignment.publish_at)}
+                     </div>
+                   )}
                   {assignment.total_marks && (
                     <div className="flex items-center gap-1">
                       <Clock className="h-4 w-4" />

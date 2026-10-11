@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar, FileText, Clock, CheckCircle, AlertCircle } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
+import { formatAssignmentTime } from "@/lib/assignmentTime";
 
 const StudentAssignments = () => {
   const navigate = useNavigate();
@@ -75,6 +76,7 @@ const StudentAssignments = () => {
       return data;
     },
     enabled: !!studentData?.id,
+     refetchInterval: 30_000,
   });
 
   const pendingAssignments = assignments?.filter(a => 
@@ -137,7 +139,7 @@ const StudentAssignments = () => {
         <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-4">
           <div className="flex items-center gap-1">
             <Calendar className="h-4 w-4" />
-            Due: {format(new Date(assignment.due_date), "PPP")}
+             Due: {formatAssignmentTime(assignment.due_date)}
           </div>
           {assignment.total_marks && (
             <div className="flex items-center gap-1">

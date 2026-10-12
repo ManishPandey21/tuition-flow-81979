@@ -182,8 +182,7 @@ const StudentDashboard = () => {
         `)
         .eq("status", "published")
         .eq("assignment_submissions.student_id", studentData.id)
-        .order("due_date")
-        ;
+        .order("due_date");
       
       if (error) throw error;
       

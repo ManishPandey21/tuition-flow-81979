@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, isPast } from "date-fns";
 import { Calendar, FileText, Upload, X, CheckCircle, AlertCircle, Download } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { formatAssignmentTime } from "@/lib/assignmentTime";
 
 const AssignmentSubmission = () => {
   const { assignmentId } = useParams();
@@ -37,7 +38,7 @@ const AssignmentSubmission = () => {
   }, [navigate]);
 
   const { data: studentData } = useQuery({
-    queryKey: ["student-profile"],
+    queryKey: ["student-assignment-profile", user?.id],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
@@ -51,6 +52,7 @@ const AssignmentSubmission = () => {
       if (error) throw error;
       return data;
     },
+    enabled: !!user?.id,
   });
 
   const { data: assignment } = useQuery({
@@ -72,7 +74,7 @@ const AssignmentSubmission = () => {
     enabled: !!assignmentId,
   });
 
-  const { data: existingSubmission, refetch: refetchSubmission } = useQuery({
+  const { data: existingSubmission, isLoading: submissionLoading, error: submissionError, refetch: refetchSubmission } = useQuery({
     queryKey: ["submission", assignmentId, studentData?.id],
     queryFn: async () => {
       if (!studentData?.id || !assignmentId) return null;
@@ -113,25 +115,24 @@ const AssignmentSubmission = () => {
   const uploadFiles = async (submissionId: string) => {
     let uploaded = 0;
     for (const file of uploadedFiles) {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${submissionId}/${Date.now()}_${file.name}`;
+      const fileName = `${submissionId}/${crypto.randomUUID()}_${file.name}`;
       
       const { error: uploadError } = await supabase.storage
         .from('assignment-files')
         .upload(fileName, file);
 
       if (uploadError) {
-        console.error("Error uploading file:", uploadError);
-        continue;
+        throw new Error(`Could not upload ${file.name}: ${uploadError.message}`);
       }
 
-      await supabase.from('submission_attachments').insert({
+      const { error: attachmentError } = await supabase.from('submission_attachments').insert({
         submission_id: submissionId,
         file_name: file.name,
         file_path: fileName,
         file_size: file.size,
         file_type: file.type,
       });
+      if (attachmentError) throw new Error(`Could not save ${file.name}: ${attachmentError.message}`);
 
       uploaded++;
       setUploadProgress((uploaded / uploadedFiles.length) * 100);
@@ -140,7 +141,9 @@ const AssignmentSubmission = () => {
 
   const submitMutation = useMutation({
     mutationFn: async () => {
-      if (!studentData?.id || !assignmentId) throw new Error("Missing data");
+      if (!studentData?.id || !assignmentId || !assignment) throw new Error("Assignment is still loading");
+      if (submissionLoading || submissionError) throw new Error("Please reload your submission before saving");
+      if (existingSubmission?.marks_obtained != null) throw new Error("Graded submissions cannot be changed");
 
       setUploading(true);
       setUploadProgress(0);
@@ -154,9 +157,11 @@ const AssignmentSubmission = () => {
           .update({
             submission_text: submissionText,
             submission_date: new Date().toISOString(),
-            status: isPast(new Date(assignment?.due_date)) ? "late" : "submitted",
+            status: isPast(new Date(assignment.due_date)) ? "late" : "submitted",
           })
-          .eq("id", existingSubmission.id);
+          .eq("id", existingSubmission.id)
+          .select("id")
+          .single();
 
         if (error) throw error;
       } else {
@@ -167,7 +172,7 @@ const AssignmentSubmission = () => {
             assignment_id: assignmentId,
             student_id: studentData.id,
             submission_text: submissionText,
-            status: isPast(new Date(assignment?.due_date)) ? "late" : "submitted",
+            status: isPast(new Date(assignment.due_date)) ? "late" : "submitted",
           })
           .select()
           .single();
@@ -188,6 +193,8 @@ const AssignmentSubmission = () => {
         description: "Assignment submitted successfully",
       });
       queryClient.invalidateQueries({ queryKey: ["submission"] });
+      queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["pending-assignments"] });
       setUploadedFiles([]);
       setUploading(false);
       refetchSubmission();
@@ -237,6 +244,7 @@ const AssignmentSubmission = () => {
 
   const isLate = isPast(new Date(assignment.due_date));
   const isSubmitted = !!existingSubmission;
+  const isGraded = existingSubmission?.marks_obtained != null;
 
   return (
     <DashboardLayout role="student" user={user}>
@@ -348,25 +356,27 @@ const AssignmentSubmission = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium">Submission Text</label>
+                  <label htmlFor="submission-text" className="text-sm font-medium">Submission Text</label>
                   <Textarea
+                    id="submission-text"
                     value={submissionText}
                     onChange={(e) => setSubmissionText(e.target.value)}
                     placeholder="Enter your submission here..."
                     rows={8}
-                    disabled={existingSubmission?.marks_obtained !== null}
+                    disabled={uploading || submissionLoading || !!submissionError || isGraded}
                     className="mt-2"
                   />
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium">Attach Files</label>
+                  <label htmlFor="submission-files" className="text-sm font-medium">Attach Files</label>
                   <div className="mt-2 border-2 border-dashed rounded-lg p-4">
                     <Input
+                      id="submission-files"
                       type="file"
                       multiple
                       onChange={handleFileSelect}
-                      disabled={uploading || existingSubmission?.marks_obtained !== null}
+                      disabled={uploading || submissionLoading || !!submissionError || isGraded}
                       className="cursor-pointer"
                     />
                     {uploadedFiles.length > 0 && (
@@ -425,10 +435,11 @@ const AssignmentSubmission = () => {
                   </div>
                 )}
 
-                {existingSubmission?.marks_obtained === null && (
+                {submissionError && <p role="alert" className="text-destructive">Unable to load your submission. Please reload this page.</p>}
+                {!isGraded && (
                   <Button
                     onClick={() => submitMutation.mutate()}
-                    disabled={uploading || (!submissionText && uploadedFiles.length === 0)}
+                    disabled={uploading || submissionLoading || !!submissionError || (!submissionText.trim() && uploadedFiles.length === 0)}
                     className="w-full"
                   >
                     <Upload className="h-4 w-4 mr-2" />
@@ -450,7 +461,7 @@ const AssignmentSubmission = () => {
                   <div>
                     <div className="font-medium">Due Date</div>
                     <div className="text-muted-foreground">
-                      {format(new Date(assignment.due_date), "PPP p")}
+                      {formatAssignmentTime(assignment.due_date)}
                     </div>
                   </div>
                 </div>

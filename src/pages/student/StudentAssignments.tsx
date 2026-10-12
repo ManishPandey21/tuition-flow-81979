@@ -28,8 +28,8 @@ const StudentAssignments = () => {
     checkAuth();
   }, [navigate]);
 
-  const { data: studentData } = useQuery({
-    queryKey: ["student-profile"],
+  const { data: studentData, isLoading: profileLoading, error: profileError } = useQuery({
+    queryKey: ["student-assignment-profile", user?.id],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
@@ -43,19 +43,13 @@ const StudentAssignments = () => {
       if (error) throw error;
       return data;
     },
+    enabled: !!user?.id,
   });
 
-  const { data: assignments, isLoading } = useQuery({
+  const { data: assignments, isLoading, error: assignmentsError, refetch } = useQuery({
     queryKey: ["student-assignments", studentData?.id],
     queryFn: async () => {
       if (!studentData?.id) return [];
-
-      const { data: classData } = await supabase
-        .from("student_classes")
-        .select("class_id")
-        .eq("student_id", studentData.id);
-
-      const classIds = classData?.map(c => c.class_id) || [];
 
       const { data, error } = await supabase
         .from("assignments")
@@ -64,12 +58,12 @@ const StudentAssignments = () => {
           assignment_submissions!left(
             id,
             status,
-            submitted_at,
+            submission_date,
             marks_obtained
           )
         `)
-        .in("class_id", classIds)
         .eq("status", "published")
+        .eq("assignment_submissions.student_id", studentData.id)
         .order("due_date");
 
       if (error) throw error;
@@ -160,10 +154,22 @@ const StudentAssignments = () => {
     </Card>
   );
 
-  if (isLoading || !user) {
+  if (isLoading || profileLoading || !user) {
     return (
       <DashboardLayout role="student" user={user}>
         <div>Loading assignments...</div>
+      </DashboardLayout>
+    );
+  }
+
+  if (profileError || assignmentsError) {
+    return (
+      <DashboardLayout role="student" user={user}>
+        <div className="space-y-4" role="alert">
+          <h1 className="text-3xl font-bold">My Assignments</h1>
+          <p className="text-destructive">Unable to load assignments. Please try again.</p>
+          <Button variant="outline" onClick={() => refetch()}>Try again</Button>
+        </div>
       </DashboardLayout>
     );
   }

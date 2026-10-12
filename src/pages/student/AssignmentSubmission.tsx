@@ -194,7 +194,7 @@ const AssignmentSubmission = () => {
       });
       queryClient.invalidateQueries({ queryKey: ["submission"] });
       queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
-      queryClient.invalidateQueries({ queryKey: ["pending-assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["student-pending-assignments"] });
       setUploadedFiles([]);
       setUploading(false);
       refetchSubmission();
@@ -500,7 +500,7 @@ const AssignmentSubmission = () => {
                   <div>
                     <div className="text-sm font-medium">Submitted On</div>
                     <div className="text-sm text-muted-foreground mt-1">
-                      {format(new Date(existingSubmission.submission_date), "PPP p")}
+                      {formatAssignmentTime(existingSubmission.submission_date)}
                     </div>
                   </div>
 
@@ -508,7 +508,7 @@ const AssignmentSubmission = () => {
                     <div>
                       <div className="text-sm font-medium">Graded On</div>
                       <div className="text-sm text-muted-foreground mt-1">
-                        {format(new Date(existingSubmission.graded_at), "PPP p")}
+                        {formatAssignmentTime(existingSubmission.graded_at)}
                       </div>
                     </div>
                   )}

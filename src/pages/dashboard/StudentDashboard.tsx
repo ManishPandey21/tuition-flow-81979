@@ -147,13 +147,6 @@ const StudentDashboard = () => {
     queryFn: async () => {
       if (!studentData) return [];
       
-      const { data: classes } = await supabase
-        .from("student_classes")
-        .select("class_id")
-        .eq("student_id", studentData.id);
-      
-      const classIds = classes?.map(c => c.class_id) || [];
-      
       const { data, error } = await supabase
         .from("tests")
         .select("*")
@@ -188,8 +181,8 @@ const StudentDashboard = () => {
           *,
           assignment_submissions!left(id, status)
         `)
-        .in("class_id", classIds)
         .eq("status", "published")
+        .eq("assignment_submissions.student_id", studentData.id)
         .gte("due_date", new Date().toISOString())
         .order("due_date")
         .limit(5);

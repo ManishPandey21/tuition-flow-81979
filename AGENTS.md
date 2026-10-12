@@ -1,4 +1,5 @@
 # Architecture rules
+- Student assignment lists rely on assignment SELECT RLS for recipient filtering, use submission_date, and treat only non-null marks as graded; upload failures must prevent success confirmations.
 - Store assignment release instants as timestamptz and enforce them in student SELECT RLS against database now(); format assignment times through the shared timezone helper instead of changing the managed database clock or polling with cron.
 - Keep imported curriculum domains in curriculum_topics with verbatim chapter scope and comparison notes; represent ISC under the existing ICSE board key for senior grades so existing selectors stay compatible.
 - Generate monthly tuition as unique student/month student_fees rows from saved student fees using a monthly SQL job; start next month, preserve old charges, skip inactive students, and settle through an admin-validated row-locked payment function.

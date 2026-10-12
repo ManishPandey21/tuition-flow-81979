@@ -146,6 +146,12 @@ const StudentDashboard = () => {
     queryKey: ["student-upcoming-tests", studentData?.id],
     queryFn: async () => {
       if (!studentData) return [];
+      const { data: classes, error: classError } = await supabase
+        .from("student_classes")
+        .select("class_id")
+        .eq("student_id", studentData.id);
+      if (classError) throw classError;
+      const classIds = classes?.map(c => c.class_id) || [];
       
       const { data, error } = await supabase
         .from("tests")
@@ -168,13 +174,6 @@ const StudentDashboard = () => {
     queryFn: async () => {
       if (!studentData) return [];
       
-      const { data: classes } = await supabase
-        .from("student_classes")
-        .select("class_id")
-        .eq("student_id", studentData.id);
-      
-      const classIds = classes?.map(c => c.class_id) || [];
-      
       const { data, error } = await supabase
         .from("assignments")
         .select(`
@@ -183,14 +182,13 @@ const StudentDashboard = () => {
         `)
         .eq("status", "published")
         .eq("assignment_submissions.student_id", studentData.id)
-        .gte("due_date", new Date().toISOString())
         .order("due_date")
-        .limit(5);
+        ;
       
       if (error) throw error;
       
       // Filter out submitted assignments
-      return data?.filter(a => !a.assignment_submissions || a.assignment_submissions.length === 0) || [];
+      return data?.filter(a => !a.assignment_submissions || a.assignment_submissions.length === 0).slice(0, 5) || [];
     },
     enabled: !!studentData,
   });

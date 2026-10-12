@@ -1,4 +1,5 @@
 # Assignment release timing
+- [ ] Fix student assignment listing and first-submission controls; verify Aanya can open the assignment and submit a file.
 - [x] Save Math Oct-15 Assignment release at October 12, 2026, 00:05 IST; server-enforced timestamp and IST display verified, build passed.
 - [x] Set Math Oct-15 Assignment deadline to October 15, 2026 at 23:59 IST; confirmed saved timestamp and preserved selected-student mode.
 - [x] Assign Math Oct-15 Assignment to Aanya only; verified one recipient, class enrollment, matching student access rule and elapsed release time; deadline remains October 15 at 23:59 IST.

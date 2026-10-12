@@ -64,6 +64,13 @@
       "when": 1791743710376,
       "tag": "0008_assignment_release_time",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791820331543,
+      "tag": "0009_fix_submission_file_read_access",
+      "breakpoints": true
     }
   ]
 }

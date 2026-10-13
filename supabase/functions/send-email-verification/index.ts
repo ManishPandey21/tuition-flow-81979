@@ -27,7 +27,7 @@ const sendMail = async (payload: EmailPayload) => {
     throw new Error("MAILEROO_API_KEY not configured");
   }
 
-  console.log("Sending email via Maileroo v2 API to:", payload.to.map(t => t.address).join(", "));
+  console.log("send-email-verification: operation processed");
 
   const response = await fetch("https://smtp.maileroo.com/api/v2/emails", {
     method: "POST",
@@ -43,7 +43,7 @@ const sendMail = async (payload: EmailPayload) => {
   }
 
   const result = await response.json();
-  console.log("Maileroo send success:", result);
+  console.log("send-email-verification: operation processed");
   return result;
 };
 
@@ -105,7 +105,7 @@ serve(async (req) => {
       .single();
 
     if (regError || !registration) {
-      console.error("Registration not found:", registrationId);
+      console.error("send-email-verification: operation failed");
       return new Response(
         JSON.stringify({ error: "Registration not found" }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -140,12 +140,7 @@ serve(async (req) => {
       );
     }
 
-    console.log("send-email-verification: Processing verified request", {
-      registrationId,
-      sendToStudent,
-      sendToParent,
-      isReminder,
-    });
+    console.log("send-email-verification: operation processed");
 
     const verifyUrl = `${supabaseUrl}/functions/v1/verify-email`;
     const { senderEmail } = await getEmailConfiguration();
@@ -153,7 +148,7 @@ serve(async (req) => {
 
     // Send verification email to student
     if (sendToStudent && studentEmail && studentToken) {
-      console.log("Sending verification email to student:", studentEmail);
+      console.log("send-email-verification: operation processed");
       await sendMail({
         from: {
           address: senderEmail,
@@ -185,12 +180,12 @@ serve(async (req) => {
           </div>
         `,
       });
-      console.log("Student verification email sent successfully");
+      console.log("send-email-verification: operation processed");
     }
 
     // Send verification email to parent
     if (sendToParent && parentEmail && parentToken) {
-      console.log("Sending verification email to parent:", parentEmail);
+      console.log("send-email-verification: operation processed");
       await sendMail({
         from: {
           address: senderEmail,
@@ -222,16 +217,16 @@ serve(async (req) => {
           </div>
         `,
       });
-      console.log("Parent verification email sent successfully");
+      console.log("send-email-verification: operation processed");
     }
 
-    console.log("Verification emails sent successfully");
+    console.log("send-email-verification: operation processed");
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("Error sending verification emails:", error);
+    console.error("send-email-verification: operation failed");
     return new Response(
       JSON.stringify({ error: "Failed to send verification emails" }),
       {

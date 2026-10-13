@@ -21,7 +21,7 @@ const sendMail = async ({ to, subject, html }: EmailPayload) => {
     throw new Error("MAILEROO_API_KEY not configured");
   }
 
-  console.log("Sending approval email via Maileroo v2 to:", to.address);
+  console.log("notify-student-approval: operation processed");
 
   const response = await fetch("https://smtp.maileroo.com/api/v2/emails", {
     method: "POST",
@@ -42,7 +42,7 @@ const sendMail = async ({ to, subject, html }: EmailPayload) => {
   }
 
   const result = await response.json();
-  console.log("Maileroo send success:", result);
+  console.log("notify-student-approval: operation processed");
   return result;
 };
 
@@ -133,7 +133,7 @@ export const handler = async (req: Request): Promise<Response> => {
     const parentEmail = registration.parent_email;
     const parentName = registration.parent_name;
 
-    console.log("notify-student-approval invoked for:", { studentEmail, parentEmail });
+    console.log("notify-student-approval: operation processed");
 
     // Welcome email to student with credentials
     if (studentEmail && studentPassword) {
@@ -177,13 +177,13 @@ export const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    console.log("Approval emails sent successfully");
+    console.log("notify-student-approval: operation processed");
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("Error sending approval emails:", error);
+    console.error("notify-student-approval: operation failed");
     const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(JSON.stringify({ error: errorMessage }), {
       status: 500,

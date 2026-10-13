@@ -70,7 +70,7 @@ serve(async (req) => {
     }
 
     if (!mailerooApiKey) {
-      console.warn("MAILEROO_API_KEY not configured");
+      console.warn("send-fee-notifications: operation processed");
       return new Response(
         JSON.stringify({
           skipped: true,
@@ -213,11 +213,7 @@ serve(async (req) => {
         }\nStatus: PAID\n\nThank you for your timely payment.\n\nView payment history: ${portalUrl}`;
     }
 
-    console.log("Sending email notification:", {
-      to: parentEmail,
-      subject,
-      eventType,
-    });
+    console.log("send-fee-notifications: operation processed");
 
     const formData = new FormData();
     formData.append("from", senderEmail);
@@ -239,7 +235,7 @@ serve(async (req) => {
     }
 
     const emailData = await emailResponse.json();
-    console.log("Email sent successfully:", emailData);
+    console.log("send-fee-notifications: operation processed");
 
     // Log the notification to prevent spam
     const { error: logError } = await supabaseAdmin
@@ -252,7 +248,7 @@ serve(async (req) => {
       });
 
     if (logError) {
-      console.error("Error logging notification:", logError);
+      console.error("send-fee-notifications: operation failed");
     }
 
     return new Response(
@@ -267,7 +263,7 @@ serve(async (req) => {
       }
     );
   } catch (error: any) {
-    console.error("Error in send-fee-notifications:", error);
+    console.error("send-fee-notifications: operation failed");
     const message = error instanceof z.ZodError
       ? `Validation error: ${error.errors.map((err) => err.message).join(", ")}`
       : error.message || "Unknown error";

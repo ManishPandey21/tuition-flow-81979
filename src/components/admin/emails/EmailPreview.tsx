@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -63,7 +64,7 @@ export const EmailPreview = ({ emailData, recipients, onClose, onSend, sending }
               <div className="text-xl font-semibold mb-4">{emailData.subject}</div>
               <div
                 className="prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: emailData.body }}
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(emailData.body, { USE_PROFILES: { html: true } }) }}
               />
             </div>
 

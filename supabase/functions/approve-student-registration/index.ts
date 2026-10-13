@@ -38,7 +38,7 @@ serve(async (req) => {
     }
 
     const { registrationId } = await req.json();
-    console.log("Processing registration:", registrationId);
+    console.log("approve-student-registration: operation processed");
 
     const { data: registration, error: regError } = await supabaseAdmin
       .from("student_registrations")
@@ -86,7 +86,7 @@ serve(async (req) => {
         throw new Error(`Failed to create account for ${email}: ${msg}`);
       }
 
-      console.log(`Auth user already exists for ${email}, reusing.`);
+      console.log("approve-student-registration: operation processed");
 
       let existingId: string | undefined;
       for (let page = 1; page <= 20 && !existingId; page++) {
@@ -120,7 +120,7 @@ serve(async (req) => {
       full_name: studentFullName,
       role: "student",
     });
-    console.log("Student auth:", studentAuth.id, "created:", studentAuth.created);
+    console.log("approve-student-registration: operation processed");
 
     let parentAuth: { id: string; created: boolean };
     let effectiveParentPassword = parentPassword;
@@ -129,7 +129,7 @@ serve(async (req) => {
       // password so the credentials in the welcome email actually work.
       parentAuth = { id: studentAuth.id, created: false };
       effectiveParentPassword = studentPassword;
-      console.log("Parent email matches student email; reusing single auth account.");
+      console.log("approve-student-registration: operation processed");
     } else {
       try {
         parentAuth = await getOrCreateAuthUser(registration.parent_email, parentPassword, {
@@ -140,7 +140,7 @@ serve(async (req) => {
         if (studentAuth.created) await supabaseAdmin.auth.admin.deleteUser(studentAuth.id);
         throw err;
       }
-      console.log("Parent auth:", parentAuth.id, "created:", parentAuth.created);
+      console.log("approve-student-registration: operation processed");
     }
 
     try {
@@ -199,7 +199,7 @@ serve(async (req) => {
         studentRecord = inserted;
       }
 
-      console.log("Student record:", studentRecord!.id);
+      console.log("approve-student-registration: operation processed");
 
       // Parent record (reuse if exists)
       const { data: existingParent } = await supabaseAdmin
@@ -257,9 +257,9 @@ serve(async (req) => {
           },
         })
         .then(({ error }) => {
-          if (error) console.error("notify-student-approval failed:", error);
+          if (error) console.error("approve-student-registration: operation failed");
         })
-        .catch((e) => console.error("notify-student-approval threw:", e));
+        .catch((e) => console.error("approve-student-registration: operation failed");
 
       return new Response(
         JSON.stringify({
@@ -270,7 +270,7 @@ serve(async (req) => {
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     } catch (error) {
-      console.error("Error in account setup:", error);
+      console.error("approve-student-registration: operation failed");
       // Only roll back auth users we created in this run.
       if (studentAuth.created) {
         await supabaseAdmin.auth.admin.deleteUser(studentAuth.id).catch(() => {});
@@ -281,7 +281,7 @@ serve(async (req) => {
       throw error;
     }
   } catch (error) {
-    console.error("Error in approve-student-registration:", error);
+    console.error("approve-student-registration: operation failed");
     const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(JSON.stringify({ error: errorMessage }), {
       status: 500,

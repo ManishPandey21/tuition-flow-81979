@@ -15,6 +15,7 @@ Deno.test({
   name: "bulk emails authenticate and require a stored administrator role before any side effects",
   // The existing shared settings client starts an SDK refresh timer.
   sanitizeResources: false,
+  sanitizeOps: false,
   fn: async () => {
   const originalFetch = globalThis.fetch;
   const envNames = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "MAILEROO_API_KEY"];

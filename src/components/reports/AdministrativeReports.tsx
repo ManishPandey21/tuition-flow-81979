@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -82,35 +83,30 @@ const AdministrativeReports = () => {
   const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
   const handleExport = (reportType: string) => {
-    let csvContent = "";
+    const exportRows: unknown[][] = [];
     
     switch (reportType) {
       case 'enrollment':
-        csvContent = "Student ID,Name,Grade,Enrollment Date,Status\n";
+        exportRows.push(["Student ID", "Name", "Grade", "Enrollment Date", "Status"]);
         enrollmentData.forEach(student => {
-          csvContent += `${student.student_id},${student.full_name},${student.grade},${new Date(student.created_at).toLocaleDateString()},${student.enrollment_status}\n`;
+          exportRows.push([student.student_id, student.full_name, student.grade, new Date(student.created_at).toLocaleDateString(), student.enrollment_status]);
         });
         break;
       case 'teachers':
-        csvContent = "Name,Email,Phone,Joined Date\n";
+        exportRows.push(["Name", "Email", "Phone", "Joined Date"]);
         teacherData.forEach(teacher => {
-          csvContent += `${teacher.full_name},${teacher.email},${teacher.phone || 'N/A'},${new Date(teacher.created_at).toLocaleDateString()}\n`;
+          exportRows.push([teacher.full_name, teacher.email, teacher.phone || 'N/A', new Date(teacher.created_at).toLocaleDateString()]);
         });
         break;
       case 'classes':
-        csvContent = "Class Name,Grade,Section,Academic Year,Students\n";
+        exportRows.push(["Class Name", "Grade", "Section", "Academic Year", "Students"]);
         classData.forEach(cls => {
-          csvContent += `${cls.name},${cls.grade},${cls.section},${cls.academic_year},${cls.student_classes?.length || 0}\n`;
+          exportRows.push([cls.name, cls.grade, cls.section, cls.academic_year, cls.student_classes?.length || 0]);
         });
         break;
     }
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${reportType}-report-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
+    downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
       title: "Export complete",

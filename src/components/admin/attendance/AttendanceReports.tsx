@@ -252,7 +252,7 @@ const AttendanceReports = () => {
         {reportData.length > 0 && (
           <Button onClick={exportToCSV} variant="outline">
             <Download className="mr-2 h-4 w-4" />
-            Export CSV
+            Export Excel
           </Button>
         )}
       </div>

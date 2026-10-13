@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,7 +129,7 @@ export default function TestResults() {
       ]),
     ];
 
-    const csvContent = csv.map((row) => row.join(",")).join("\n");
+    const csvContent = csv.map(csvRow).join("\n");
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");

@@ -1,3 +1,4 @@
+import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
@@ -50,10 +51,10 @@ serve(async (req) => {
       subject: "Registration Update",
       html: `
         <h1>Registration Status Update</h1>
-        <p>Dear ${firstName} ${lastName},</p>
+        <p>Dear ${escapeHtml(firstName)} ${escapeHtml(lastName)},</p>
         <p>Thank you for your interest in our school management system.</p>
         <p>After careful review, we regret to inform you that we are unable to approve your registration at this time.</p>
-        ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ""}
+        ${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ""}
         <p>If you have any questions or would like to discuss this further, please contact our administration office.</p>
         <br>
         <p>Best regards,<br>School Administration</p>

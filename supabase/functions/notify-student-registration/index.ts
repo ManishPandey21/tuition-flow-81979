@@ -1,3 +1,4 @@
+import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
@@ -50,7 +51,7 @@ serve(async (req) => {
       subject: "Registration Received - Pending Approval",
       html: `
         <h1>Registration Received</h1>
-        <p>Dear ${firstName} ${lastName},</p>
+        <p>Dear ${escapeHtml(firstName)} ${escapeHtml(lastName)},</p>
         <p>Thank you for registering with our school management system.</p>
         <p>Your registration has been received and is currently pending approval from our administrators.</p>
         <p>You will receive another email once your registration has been reviewed.</p>

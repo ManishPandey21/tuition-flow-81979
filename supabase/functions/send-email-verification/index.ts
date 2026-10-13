@@ -1,3 +1,4 @@
+import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -162,17 +163,17 @@ serve(async (req) => {
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h1 style="color: #333;">Email Verification Required</h1>
-            <p>Dear ${studentName || "Student"},</p>
+            <p>Dear ${escapeHtml(studentName || "Student")},</p>
             <p>${isReminder ? "This is a reminder to verify your email address." : "Thank you for registering with our school management system."}</p>
             <p>Please verify your email address by clicking the button below:</p>
             <div style="text-align: center; margin: 24px 0;">
-              <a href="${verifyUrl}?token=${studentToken}&type=student&id=${registrationId}" 
+              <a href="${verifyUrl}?token=${escapeHtml(studentToken)}&type=student&id=${escapeHtml(registrationId)}" 
                  style="display: inline-block; padding: 14px 28px; background-color: #007bff; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">
                 Verify Email Address
               </a>
             </div>
             <p style="color: #666; font-size: 14px;">Or copy and paste this link in your browser:</p>
-            <p style="word-break: break-all; font-size: 12px; color: #888;">${verifyUrl}?token=${studentToken}&type=student&id=${registrationId}</p>
+            <p style="word-break: break-all; font-size: 12px; color: #888;">${verifyUrl}?token=${escapeHtml(studentToken)}&type=student&id=${escapeHtml(registrationId)}</p>
             <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
             <p style="color: #666; font-size: 14px;"><strong>Note:</strong> Both you and your parent/guardian need to verify email addresses before admin can review your registration.</p>
             <br>
@@ -195,21 +196,21 @@ serve(async (req) => {
           address: parentEmail,
           display_name: parentName || "Parent/Guardian",
         }],
-        subject: `${emailSubjectPrefix}Verify Your Email - ${studentName || "Student"}'s Registration`,
+        subject: `${emailSubjectPrefix}Verify Your Email - ${escapeHtml(studentName || "Student")}'s Registration`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h1 style="color: #333;">Email Verification Required</h1>
-            <p>Dear ${parentName || "Parent/Guardian"},</p>
-            <p>${isReminder ? "This is a reminder to verify your email address." : `${studentName || "A student"} has submitted a registration for our school management system.`}</p>
+            <p>Dear ${escapeHtml(parentName || "Parent/Guardian")},</p>
+            <p>${isReminder ? "This is a reminder to verify your email address." : `${escapeHtml(studentName || "A student")} has submitted a registration for our school management system.`}</p>
             <p>Please verify your email address by clicking the button below:</p>
             <div style="text-align: center; margin: 24px 0;">
-              <a href="${verifyUrl}?token=${parentToken}&type=parent&id=${registrationId}" 
+              <a href="${verifyUrl}?token=${escapeHtml(parentToken)}&type=parent&id=${escapeHtml(registrationId)}" 
                  style="display: inline-block; padding: 14px 28px; background-color: #007bff; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">
                 Verify Email Address
               </a>
             </div>
             <p style="color: #666; font-size: 14px;">Or copy and paste this link in your browser:</p>
-            <p style="word-break: break-all; font-size: 12px; color: #888;">${verifyUrl}?token=${parentToken}&type=parent&id=${registrationId}</p>
+            <p style="word-break: break-all; font-size: 12px; color: #888;">${verifyUrl}?token=${escapeHtml(parentToken)}&type=parent&id=${escapeHtml(registrationId)}</p>
             <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
             <p style="color: #666; font-size: 14px;"><strong>Note:</strong> Both student and parent email addresses need to be verified before admin can review the registration.</p>
             <br>

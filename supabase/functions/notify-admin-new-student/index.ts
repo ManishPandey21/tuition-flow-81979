@@ -1,3 +1,4 @@
+import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
@@ -52,10 +53,10 @@ serve(async (req) => {
         <h1>New Student Registration</h1>
         <p>A new student has registered and is awaiting approval:</p>
         <ul>
-          <li><strong>Name:</strong> ${studentName}</li>
-          <li><strong>Email:</strong> ${studentEmail}</li>
-          <li><strong>Grade:</strong> ${grade}</li>
-          <li><strong>Board:</strong> ${board}</li>
+          <li><strong>Name:</strong> ${escapeHtml(studentName)}</li>
+          <li><strong>Email:</strong> ${escapeHtml(studentEmail)}</li>
+          <li><strong>Grade:</strong> ${escapeHtml(grade)}</li>
+          <li><strong>Board:</strong> ${escapeHtml(board)}</li>
         </ul>
         <p>Please review and approve or reject this registration in the admin panel.</p>
         <br>

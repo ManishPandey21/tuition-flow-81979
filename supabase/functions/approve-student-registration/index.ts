@@ -251,12 +251,8 @@ serve(async (req) => {
       supabaseAdmin.functions
         .invoke("notify-student-approval", {
           body: {
-            studentEmail: registration.email,
-            studentName: studentFullName,
-            studentUsername: registration.email,
+            registrationId,
             studentPassword,
-            parentEmail: sameEmail ? null : registration.parent_email,
-            parentName: registration.parent_name,
             parentPassword: sameEmail ? null : effectiveParentPassword,
           },
         })

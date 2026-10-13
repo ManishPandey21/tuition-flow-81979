@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 const loginUrl = "https://locuslearningcentre.com/auth";
@@ -79,21 +80,58 @@ const brandedTemplate = (opts: {
   </div>
 `;
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const respond = (error: string, status: number) => new Response(JSON.stringify({ error }), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+  // Only the privileged approval/resend functions may supply generated passwords.
+  // Never accept an anon key, a user JWT, or an unverified role claim here.
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey || req.headers.get("Authorization") !== `Bearer ${serviceKey}`) {
+    return respond("Unauthorized", 401);
+  }
+  if (req.method !== "POST") return respond("Method not allowed", 405);
+
   try {
     const {
-      studentEmail,
-      studentName,
-      studentUsername,
+      registrationId,
       studentPassword,
-      parentEmail,
-      parentName,
       parentPassword,
     } = await req.json();
+
+    if (typeof registrationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(registrationId)) {
+      return respond("A valid registration is required", 400);
+    }
+    for (const password of [studentPassword, parentPassword]) {
+      if (password != null && (typeof password !== "string" || password.length < 1 || password.length > 256)) {
+        return respond("Invalid account credentials", 400);
+      }
+    }
+
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: registration, error: registrationError } = await admin
+      .from("student_registrations")
+      .select("email, first_name, last_name, parent_email, parent_name, approval_status")
+      .eq("id", registrationId)
+      .maybeSingle();
+    if (registrationError) return respond("Unable to verify registration", 500);
+    if (!registration || registration.approval_status !== "approved") {
+      return respond("An approved registration is required", 403);
+    }
+
+    // Destinations and identity come from the approved record, not the request.
+    const studentEmail = registration.email;
+    const studentName = `${registration.first_name} ${registration.last_name}`.trim();
+    const studentUsername = registration.email;
+    const parentEmail = registration.parent_email;
+    const parentName = registration.parent_name;
 
     console.log("notify-student-approval invoked for:", { studentEmail, parentEmail });
 
@@ -152,4 +190,6 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+};
+
+if (import.meta.main) serve(handler);

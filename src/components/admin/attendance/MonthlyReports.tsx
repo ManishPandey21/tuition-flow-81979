@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -178,20 +179,11 @@ const MonthlyReports = () => {
       `${r.percentage}%`,
     ]);
 
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-
-    const link = document.createElement("a");
-    link.setAttribute("href", encodeURI(csvContent));
-    link.setAttribute("download", `attendance_report_${monthName}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadExcel([headers, ...rows], `attendance_report_${monthName}.xlsx`);
 
     toast({
       title: "Export Successful",
-      description: "Report has been downloaded as CSV",
+      description: "Report has been downloaded as Excel",
     });
   };
 
@@ -229,7 +221,7 @@ const MonthlyReports = () => {
           </Select>
           <Button onClick={exportToCSV} variant="outline">
             <Download className="h-4 w-4 mr-2" />
-            Export CSV
+            Export Excel
           </Button>
         </div>
       </div>

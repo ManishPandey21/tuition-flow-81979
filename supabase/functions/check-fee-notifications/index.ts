@@ -1,3 +1,4 @@
+import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -20,10 +21,12 @@ interface FeeNotification {
   payment_link: string | null;
 }
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  if (!(await isPrivilegedCaller(req))) return new Response(JSON.stringify({ error: "Administrator access required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -228,4 +231,6 @@ serve(async (req) => {
       }
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

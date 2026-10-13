@@ -1,3 +1,4 @@
+import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 
@@ -21,7 +22,7 @@ const sendMail = async ({ to, subject, html }: EmailPayload) => {
     throw new Error("MAILEROO_API_KEY not configured");
   }
 
-  console.log("Sending approval email via Maileroo v2 to:", to.address);
+  console.log("notify-student-approval: operation processed");
 
   const response = await fetch("https://smtp.maileroo.com/api/v2/emails", {
     method: "POST",
@@ -42,7 +43,7 @@ const sendMail = async ({ to, subject, html }: EmailPayload) => {
   }
 
   const result = await response.json();
-  console.log("Maileroo send success:", result);
+  console.log("notify-student-approval: operation processed");
   return result;
 };
 
@@ -56,15 +57,15 @@ const brandedTemplate = (opts: {
 }) => `
   <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; color: #222;">
     <div style="background: #1e3a8a; color: #ffffff; padding: 24px; text-align: center; border-radius: 8px 8px 0 0;">
-      <h1 style="margin: 0; font-size: 22px;">${opts.title}</h1>
+      <h1 style="margin: 0; font-size: 22px;">${escapeHtml(opts.title)}</h1>
       <p style="margin: 6px 0 0; opacity: 0.9;">Locus Learning Centre</p>
     </div>
     <div style="padding: 24px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px;">
-      <p>${opts.greeting}</p>
-      <p>${opts.intro}</p>
+      <p>${escapeHtml(opts.greeting)}</p>
+      <p>${escapeHtml(opts.intro)}</p>
       <div style="background: #f3f4f6; border-left: 4px solid #1e3a8a; padding: 16px; margin: 20px 0; border-radius: 4px;">
-        <p style="margin: 0 0 8px;"><strong>Username / Email:</strong> ${opts.username}</p>
-        <p style="margin: 0;"><strong>Temporary Password:</strong> <code style="background:#fff;padding:2px 6px;border-radius:4px;">${opts.password}</code></p>
+        <p style="margin: 0 0 8px;"><strong>Username / Email:</strong> ${escapeHtml(opts.username)}</p>
+        <p style="margin: 0;"><strong>Temporary Password:</strong> <code style="background:#fff;padding:2px 6px;border-radius:4px;">${escapeHtml(opts.password)}</code></p>
       </div>
       <div style="text-align: center; margin: 24px 0;">
         <a href="${loginUrl}" style="display: inline-block; padding: 12px 24px; background: #1e3a8a; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">
@@ -72,7 +73,7 @@ const brandedTemplate = (opts: {
         </a>
       </div>
       <p style="color:#b91c1c;"><strong>Important:</strong> For your security, please change your password immediately after your first login.</p>
-      ${opts.bullets ? `<ul style="color:#444;">${opts.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>` : ""}
+      ${opts.bullets ? `<ul style="color:#444;">${opts.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : ""}
       <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
       <p style="font-size:12px;color:#888;">If you did not expect this email, please contact the school administration.</p>
       <p style="margin-top:16px;">Best regards,<br>School Administration<br>Locus Learning Centre</p>
@@ -133,7 +134,7 @@ export const handler = async (req: Request): Promise<Response> => {
     const parentEmail = registration.parent_email;
     const parentName = registration.parent_name;
 
-    console.log("notify-student-approval invoked for:", { studentEmail, parentEmail });
+    console.log("notify-student-approval: operation processed");
 
     // Welcome email to student with credentials
     if (studentEmail && studentPassword) {
@@ -177,13 +178,13 @@ export const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    console.log("Approval emails sent successfully");
+    console.log("notify-student-approval: operation processed");
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("Error sending approval emails:", error);
+    console.error("notify-student-approval: operation failed");
     const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(JSON.stringify({ error: errorMessage }), {
       status: 500,

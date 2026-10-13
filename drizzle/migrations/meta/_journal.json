@@ -78,6 +78,13 @@
       "when": 1791906125963,
       "tag": "0010_server_created_online_payment_transactions",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791907628805,
+      "tag": "0011_trusted_signup_roles",
+      "breakpoints": true
     }
   ]
 }

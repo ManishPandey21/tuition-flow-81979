@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -73,36 +74,31 @@ const FinancialReports = () => {
     });
 
     // Prepare data for export
-    let csvContent = "";
+    const exportRows: unknown[][] = [];
     
     switch (reportType) {
       case 'revenue':
-        csvContent = "Month,Revenue,Late Fees\n";
+        exportRows.push(["Month", "Revenue", "Late Fees"]);
         revenueByMonth.forEach(item => {
-          csvContent += `${item.month},${item.amount},0\n`;
+          exportRows.push([item.month, item.amount, 0]);
         });
         break;
       case 'outstanding':
-        csvContent = "Student ID,Student Name,Grade,Total Fee,Paid,Outstanding\n";
+        exportRows.push(["Student ID", "Student Name", "Grade", "Total Fee", "Paid", "Outstanding"]);
         outstandingData.forEach(fee => {
-          csvContent += `${fee.students?.student_id},${fee.students?.full_name},${fee.students?.grade},${fee.final_amount},${fee.totalPaid},${fee.outstanding}\n`;
+          exportRows.push([fee.students?.student_id, fee.students?.full_name, fee.students?.grade, fee.final_amount, fee.totalPaid, fee.outstanding]);
         });
         break;
       case 'collection':
-        csvContent = "Payment Date,Student,Amount,Method,Transaction ID\n";
+        exportRows.push(["Payment Date", "Student", "Amount", "Method", "Transaction ID"]);
         paymentsData.forEach(payment => {
-          csvContent += `${new Date(payment.payment_date).toLocaleDateString()},${payment.student_fees?.students?.full_name || 'N/A'},${payment.amount},${payment.payment_method || 'N/A'},${payment.transaction_id || 'N/A'}\n`;
+          exportRows.push([new Date(payment.payment_date).toLocaleDateString(), payment.student_fees?.students?.full_name || 'N/A', payment.amount, payment.payment_method || 'N/A', payment.transaction_id || 'N/A']);
         });
         break;
     }
 
     // Download CSV
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${reportType}-report-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
+    downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
       title: "Export complete",

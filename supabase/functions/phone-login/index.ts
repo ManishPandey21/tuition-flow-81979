@@ -32,7 +32,6 @@ Deno.serve(async req=>{
    return response.json();
   };
   if(body.action==='request') {
-   if(!(await accounts(body.phone)).length) return reply({error:'Phone sign-in is unavailable for this number. Contact the centre.'},400);
    // Twilio Verify also enforces its native per-number limits; no bespoke rate-limit service is introduced.
    const result=await twilio('Verifications',new URLSearchParams({To:body.phone,Channel:'sms'}));
    if(result.status!=='pending') return reply({error:'Unable to send a verification code'},400);

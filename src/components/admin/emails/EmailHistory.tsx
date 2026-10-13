@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -228,7 +229,7 @@ export const EmailHistory = () => {
                   <div className="text-sm font-medium text-muted-foreground mb-2">Email Body</div>
                   <div
                     className="border rounded p-4 prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: selectedEmail.body }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedEmail.body, { USE_PROFILES: { html: true } }) }}
                   />
                 </div>
 

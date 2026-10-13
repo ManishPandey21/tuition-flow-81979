@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,18 +112,7 @@ export const FeeDefaulters = () => {
       d.fee_structures.join("; "),
     ]);
 
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `fee-defaulters-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    downloadExcel([headers, ...rows], `fee-defaulters-${new Date().toISOString().split("T")[0]}.xlsx`);
 
     toast({
       title: "Success",
@@ -148,7 +138,7 @@ export const FeeDefaulters = () => {
           </CardTitle>
           <Button onClick={exportToCSV} variant="outline" size="sm">
             <Download className="w-4 h-4 mr-2" />
-            Export CSV
+            Export Excel
           </Button>
         </div>
       </CardHeader>

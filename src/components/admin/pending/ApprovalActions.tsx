@@ -107,10 +107,7 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
       // Send rejection email
       await supabase.functions.invoke("notify-student-rejection", {
         body: {
-          email: student.email,
-          firstName: student.firstName,
-          lastName: student.lastName,
-          reason: reason || "Registration requirements not met",
+          registrationId: student.id,
         },
       });
       

@@ -1,3 +1,5 @@
+import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
+import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
@@ -55,10 +57,12 @@ const formatDateTime = (value: string | null | undefined) => {
   }
 };
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  if (!(await isPrivilegedCaller(req))) return new Response(JSON.stringify({ error: "Administrator access required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -70,7 +74,7 @@ serve(async (req) => {
     }
 
     if (!mailerooApiKey) {
-      console.warn("MAILEROO_API_KEY not configured");
+      console.warn("send-fee-notifications: operation processed");
       return new Response(
         JSON.stringify({
           skipped: true,
@@ -105,14 +109,14 @@ serve(async (req) => {
     const portalUrl = `${supabaseUrl.replace("/rest/v1", "")}/parent/fees`;
     const paymentButtonHtml = paymentLink
       ? `<div style="text-align: center; margin: 30px 0;">
-          <a href="${paymentLink}" style="background-color: #2563eb; color: white; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Pay Now</a>
+          <a href="${safeEmailUrl(paymentLink)}" style="background-color: #2563eb; color: white; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Pay Now</a>
         </div>`
       : "";
 
     if (eventType === "due" || eventType === "reminder") {
       subject = eventType === "reminder"
-        ? `Reminder: Fee Payment Due for ${studentName}`
-        : `Fee Payment Due: ${feeName} for ${studentName}`;
+        ? `Reminder: Fee Payment Due for ${escapeHtml(studentName)}`
+        : `Fee Payment Due: ${escapeHtml(feeName)} for ${escapeHtml(studentName)}`;
       emailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #2563eb;">Fee Payment ${
@@ -121,9 +125,9 @@ serve(async (req) => {
           <p>Dear Parent,</p>
           <p>This is a ${
         eventType === "reminder" ? "friendly reminder" : "notification"
-      } that the following fee is due for <strong>${studentName}</strong>:</p>
+      } that the following fee is due for <strong>${escapeHtml(studentName)}</strong>:</p>
           <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 5px 0;"><strong>Fee:</strong> ${feeName}</p>
+            <p style="margin: 5px 0;"><strong>Fee:</strong> ${escapeHtml(feeName)}</p>
             <p style="margin: 5px 0;"><strong>Amount:</strong> ${
         formatCurrency(amount)
       }</p>
@@ -143,20 +147,20 @@ serve(async (req) => {
       emailText =
         `Fee Payment ${eventType === "reminder" ? "Reminder" : "Due"}\n\nDear Parent,\n\nThis is a ${
           eventType === "reminder" ? "friendly reminder" : "notification"
-        } that the following fee is due for ${studentName}:\n\nFee: ${feeName}\nAmount: ${
+        } that the following fee is due for ${escapeHtml(studentName)}:\n\nFee: ${escapeHtml(feeName)}\nAmount: ${
           formatCurrency(amount)
         }\nDue Date: ${formatDate(dueDate)}\n\n${
-          paymentLink ? `Pay online: ${paymentLink}\n\n` : ""
+          paymentLink ? `Pay online: ${safeEmailUrl(paymentLink)}\n\n` : ""
         }Please ensure timely payment to avoid late fees.\n\nView fee details: ${portalUrl}\n\nThank you for your cooperation.`;
     } else if (eventType === "overdue") {
-      subject = `OVERDUE: Fee Payment Required for ${studentName}`;
+      subject = `OVERDUE: Fee Payment Required for ${escapeHtml(studentName)}`;
       emailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #dc2626;">Fee Payment Overdue</h2>
           <p>Dear Parent,</p>
-          <p>The following fee is <strong style="color: #dc2626;">OVERDUE</strong> for <strong>${studentName}</strong>:</p>
+          <p>The following fee is <strong style="color: #dc2626;">OVERDUE</strong> for <strong>${escapeHtml(studentName)}</strong>:</p>
           <div style="background-color: #fee2e2; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #dc2626;">
-            <p style="margin: 5px 0;"><strong>Fee:</strong> ${feeName}</p>
+            <p style="margin: 5px 0;"><strong>Fee:</strong> ${escapeHtml(feeName)}</p>
             <p style="margin: 5px 0;"><strong>Amount:</strong> ${
         formatCurrency(amount)
       }</p>
@@ -176,20 +180,20 @@ serve(async (req) => {
         </div>
       `;
       emailText =
-        `Fee Payment Overdue\n\nDear Parent,\n\nThe following fee is OVERDUE for ${studentName}:\n\nFee: ${feeName}\nAmount: ${
+        `Fee Payment Overdue\n\nDear Parent,\n\nThe following fee is OVERDUE for ${escapeHtml(studentName)}:\n\nFee: ${escapeHtml(feeName)}\nAmount: ${
           formatCurrency(amount)
         }\nDue Date: ${formatDate(dueDate)}\nStatus: OVERDUE\n\n${
-          paymentLink ? `Pay online: ${paymentLink}\n\n` : ""
+          paymentLink ? `Pay online: ${safeEmailUrl(paymentLink)}\n\n` : ""
         }Late fees may apply. Please make payment immediately to avoid additional charges.\n\nView fee details: ${portalUrl}\n\nIf you have already made the payment, please disregard this notice.\n\nThank you for your prompt attention.`;
     } else if (eventType === "paid") {
-      subject = `Payment Confirmation: ${feeName} for ${studentName}`;
+      subject = `Payment Confirmation: ${escapeHtml(feeName)} for ${escapeHtml(studentName)}`;
       emailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #16a34a;">Payment Received</h2>
           <p>Dear Parent,</p>
-          <p>We have successfully received the payment for <strong>${studentName}</strong>:</p>
+          <p>We have successfully received the payment for <strong>${escapeHtml(studentName)}</strong>:</p>
           <div style="background-color: #f0fdf4; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #16a34a;">
-            <p style="margin: 5px 0;"><strong>Fee:</strong> ${feeName}</p>
+            <p style="margin: 5px 0;"><strong>Fee:</strong> ${escapeHtml(feeName)}</p>
             <p style="margin: 5px 0;"><strong>Amount Paid:</strong> ${
         formatCurrency(amount)
       }</p>
@@ -206,18 +210,14 @@ serve(async (req) => {
         </div>
       `;
       emailText =
-        `Payment Received\n\nDear Parent,\n\nWe have successfully received the payment for ${studentName}:\n\nFee: ${feeName}\nAmount Paid: ${
+        `Payment Received\n\nDear Parent,\n\nWe have successfully received the payment for ${escapeHtml(studentName)}:\n\nFee: ${escapeHtml(feeName)}\nAmount Paid: ${
           formatCurrency(amount)
         }\nPayment Date: ${
           formatDateTime(new Date().toISOString())
         }\nStatus: PAID\n\nThank you for your timely payment.\n\nView payment history: ${portalUrl}`;
     }
 
-    console.log("Sending email notification:", {
-      to: parentEmail,
-      subject,
-      eventType,
-    });
+    console.log("send-fee-notifications: operation processed");
 
     const formData = new FormData();
     formData.append("from", senderEmail);
@@ -239,7 +239,7 @@ serve(async (req) => {
     }
 
     const emailData = await emailResponse.json();
-    console.log("Email sent successfully:", emailData);
+    console.log("send-fee-notifications: operation processed");
 
     // Log the notification to prevent spam
     const { error: logError } = await supabaseAdmin
@@ -252,7 +252,7 @@ serve(async (req) => {
       });
 
     if (logError) {
-      console.error("Error logging notification:", logError);
+      console.error("send-fee-notifications: operation failed");
     }
 
     return new Response(
@@ -267,7 +267,7 @@ serve(async (req) => {
       }
     );
   } catch (error: any) {
-    console.error("Error in send-fee-notifications:", error);
+    console.error("send-fee-notifications: operation failed");
     const message = error instanceof z.ZodError
       ? `Validation error: ${error.errors.map((err) => err.message).join(", ")}`
       : error.message || "Unknown error";
@@ -280,4 +280,6 @@ serve(async (req) => {
       }
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

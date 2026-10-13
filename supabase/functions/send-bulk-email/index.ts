@@ -1,3 +1,4 @@
+import sanitizeHtml from "npm:sanitize-html@2.18.0";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
@@ -36,7 +37,7 @@ export const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    console.log("send-bulk-email: Starting request processing");
+    console.log("send-bulk-email: operation processed");
     
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -46,10 +47,10 @@ export const handler = async (req: Request): Promise<Response> => {
 
     // Get user from auth header
     const authHeader = req.headers.get("Authorization");
-    console.log("send-bulk-email: Auth header present:", !!authHeader);
+    console.log("send-bulk-email: operation processed");
     
     if (!authHeader) {
-      console.error("send-bulk-email: No authorization header");
+      console.error("send-bulk-email: operation failed");
       return new Response(JSON.stringify({ error: "Authentication required" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -86,19 +87,28 @@ export const handler = async (req: Request): Promise<Response> => {
       });
     }
     
-    console.log("send-bulk-email: User authenticated:", user.id);
+    console.log("send-bulk-email: operation processed");
 
     const {
       recipientType,
       recipientFilter,
       recipients,
       subject,
-      body,
+      body: rawBody,
       cc,
       bcc,
       attachments,
       template,
     }: SendBulkEmailRequest = await req.json();
+
+    const body = sanitizeHtml(typeof rawBody === "string" ? rawBody : "", {
+      allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
+      allowedAttributes: { ...sanitizeHtml.defaults.allowedAttributes, img: ["src", "alt", "width", "height"], "*": ["style"] },
+      allowedSchemes: ["https", "http", "mailto"],
+      allowedSchemesByTag: { img: ["https"] },
+      allowProtocolRelative: false,
+      allowedStyles: { "*": { "color": [/^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|rgb\([0-9, .]+\))$/], "text-align": [/^(left|right|center|justify)$/], "font-weight": [/^(bold|normal|[1-9]00)$/] } },
+    });
 
     // Validate required fields
     if (!subject?.trim()) {
@@ -111,7 +121,7 @@ export const handler = async (req: Request): Promise<Response> => {
       throw new Error("At least one recipient is required");
     }
 
-    console.log(`Sending bulk email to ${recipients.length} recipients`);
+    console.log("send-bulk-email: operation processed");
 
     // Create email log entry
     const { data: emailLog, error: logError } = await supabase
@@ -134,11 +144,11 @@ export const handler = async (req: Request): Promise<Response> => {
       .single();
 
     if (logError) {
-      console.error("Error creating email log:", logError);
+      console.error("send-bulk-email: operation failed");
       throw new Error("Failed to create email log");
     }
 
-    console.log("Email log created:", emailLog.id);
+    console.log("send-bulk-email: operation processed");
 
     // Send emails via Maileroo v2 API
     const { apiKey: mailerooApiKey, senderEmail: mailerooSenderEmail, senderName } = await getEmailConfiguration();
@@ -150,8 +160,8 @@ export const handler = async (req: Request): Promise<Response> => {
       throw new Error("MAILEROO_SENDER_EMAIL not configured");
     }
 
-    console.log("Using sender email:", mailerooSenderEmail);
-    console.log("Email subject:", subject);
+    console.log("send-bulk-email: operation processed");
+    console.log("send-bulk-email: operation processed");
     const messageIds: string[] = [];
     const trackingEvents: any[] = [];
     let sentCount = 0;
@@ -164,7 +174,7 @@ export const handler = async (req: Request): Promise<Response> => {
       
       const promises = batch.map(async (recipient) => {
         try {
-          console.log(`Sending to ${recipient.email} with subject: "${subject.trim()}"`);
+          console.log("send-bulk-email: operation processed");
 
           // Build Maileroo v2 API JSON payload
           const emailPayload: {
@@ -197,7 +207,7 @@ export const handler = async (req: Request): Promise<Response> => {
             emailPayload.bcc = bcc.map(email => ({ address: email }));
           }
 
-          console.log("Sending with Maileroo v2 API payload:", JSON.stringify(emailPayload, null, 2));
+          console.log("send-bulk-email: operation processed");
 
           // Send email using Maileroo v2 API with Bearer token
           const response = await fetch("https://smtp.maileroo.com/api/v2/emails", {
@@ -210,7 +220,7 @@ export const handler = async (req: Request): Promise<Response> => {
           });
 
           const responseText = await response.text();
-          console.log(`Maileroo response status: ${response.status}`);
+          console.log("send-bulk-email: operation processed");
 
           let result: any;
           try {
@@ -233,9 +243,9 @@ export const handler = async (req: Request): Promise<Response> => {
               event_data: result,
             });
             
-            console.log(`Email sent successfully to ${recipient.email}`);
+            console.log("send-bulk-email: operation processed");
           } else {
-            console.error(`Failed to send to ${recipient.email}:`, responseText);
+            console.error("send-bulk-email: operation failed");
             failedCount++;
             
             // Log failed event
@@ -247,7 +257,7 @@ export const handler = async (req: Request): Promise<Response> => {
             });
           }
         } catch (error) {
-          console.error(`Error sending to ${recipient.email}:`, error);
+          console.error("send-bulk-email: operation failed");
           failedCount++;
           
           trackingEvents.push({
@@ -288,7 +298,7 @@ export const handler = async (req: Request): Promise<Response> => {
       })
       .eq("id", emailLog.id);
 
-    console.log(`Bulk email completed: ${sentCount} sent, ${failedCount} failed`);
+    console.log("send-bulk-email: operation processed");
 
     return new Response(
       JSON.stringify({
@@ -304,7 +314,7 @@ export const handler = async (req: Request): Promise<Response> => {
       }
     );
   } catch (error: any) {
-    console.error("Error in send-bulk-email:", error);
+    console.error("send-bulk-email: operation failed");
     return new Response(
       JSON.stringify({ error: error.message }),
       {

@@ -18,7 +18,7 @@ serve(async (req) => {
     );
 
     const webhookData = await req.json();
-    console.log("Received webhook:", JSON.stringify(webhookData, null, 2));
+    console.log("email-webhook: operation processed");
 
     // Maileroo webhook payload structure:
     // {
@@ -32,7 +32,7 @@ serve(async (req) => {
     const { event, message_id, email, timestamp, ...eventData } = webhookData;
 
     if (!event || !message_id || !email) {
-      console.error("Invalid webhook payload");
+      console.error("email-webhook: operation failed");
       return new Response(
         JSON.stringify({ error: "Invalid webhook payload" }),
         {
@@ -49,7 +49,7 @@ serve(async (req) => {
       .contains("maileroo_message_ids", [message_id]);
 
     if (findError || !emailLogs || emailLogs.length === 0) {
-      console.error("Email log not found for message_id:", message_id);
+      console.error("email-webhook: operation failed");
       return new Response(
         JSON.stringify({ error: "Email log not found" }),
         {
@@ -73,7 +73,7 @@ serve(async (req) => {
       });
 
     if (eventError) {
-      console.error("Error inserting tracking event:", eventError);
+      console.error("email-webhook: operation failed");
     }
 
     // Update delivery stats
@@ -95,7 +95,7 @@ serve(async (req) => {
       .update({ delivery_stats: stats })
       .eq("id", emailLog.id);
 
-    console.log(`Updated stats for email log ${emailLog.id}:`, stats);
+    console.log("email-webhook: operation processed");
 
     return new Response(
       JSON.stringify({ success: true }),
@@ -105,7 +105,7 @@ serve(async (req) => {
       }
     );
   } catch (error: any) {
-    console.error("Error in email-webhook:", error);
+    console.error("email-webhook: operation failed");
     return new Response(
       JSON.stringify({ error: error.message }),
       {

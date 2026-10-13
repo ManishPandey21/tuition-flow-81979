@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { StudentFamilyEditor } from "./StudentFamilyEditor";
 import { StudentStatusControl } from "./StudentStatusControl";
 import { useState, useEffect } from "react";
@@ -96,21 +97,11 @@ export const StudentList = () => {
       s.enrollment_status,
     ]);
 
-    const csvContent = [
-      headers.join(","),
-      ...csvData.map((row) => row.map((cell) => `"${cell}"`).join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `students_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
+    downloadExcel([headers, ...csvData], `students_${new Date().toISOString().split("T")[0]}.xlsx`);
 
     toast({
       title: "Success",
-      description: `Exported ${filteredStudents.length} students to CSV`,
+      description: `Exported ${filteredStudents.length} students to Excel`,
     });
   };
 
@@ -178,7 +169,7 @@ export const StudentList = () => {
           </Select>
           <Button onClick={exportToCSV} variant="outline">
             <Download className="w-4 h-4 mr-2" />
-            Export CSV
+            Export Excel
           </Button>
         </div>
 

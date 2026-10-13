@@ -19,7 +19,7 @@ const normalizeRole = (role?: string | null): AppRole | undefined => {
   return ["student", "teacher", "parent", "admin"].includes(lowered) ? lowered : undefined;
 };
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -48,39 +48,15 @@ serve(async (req) => {
       throw new Error("Unauthorized");
     }
 
-    const rawBody = req.bodyUsed ? await req.json() : {};
-    const { role } = payloadSchema.parse(rawBody);
-
-    const normalizedRole = normalizeRole(role) ?? normalizeRole(user.user_metadata?.role);
-    if (!normalizedRole) {
-      throw new Error("A valid application role is required");
-    }
-
     const adminClient = createClient(supabaseUrl, serviceKey);
-
-    const { error: upsertError } = await adminClient
-      .from("user_roles")
-      .upsert(
-        { user_id: user.id, role: normalizedRole },
-        { onConflict: "user_id,role" },
-      );
-
-    if (upsertError) {
-      console.error("Failed to upsert user role", upsertError);
-      throw new Error("Unable to persist user role");
-    }
-
-    const metadataRole = normalizeRole(user.user_metadata?.role);
-    if (metadataRole !== normalizedRole) {
-      const { error: metadataError } = await adminClient.auth.admin.updateUserById(user.id, {
-        user_metadata: { ...user.user_metadata, role: normalizedRole },
-      });
-
-      if (metadataError) {
-        console.warn("Failed to update user metadata role", metadataError);
-      }
-    }
-
+    const { data: roles, error: roleError } = await adminClient.from("user_roles")
+      .select("role").eq("user_id", user.id);
+    if (roleError) throw new Error("Unable to verify account access");
+    const normalizedRole = roles?.[0]?.role;
+    if (!normalizedRole) return new Response(JSON.stringify({ error: "Account approval required" }), {
+      status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+    // Read-only compatibility endpoint: requested roles and metadata never grant access.
     return new Response(
       JSON.stringify({ success: true, role: normalizedRole }),
       {
@@ -105,4 +81,6 @@ serve(async (req) => {
       },
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

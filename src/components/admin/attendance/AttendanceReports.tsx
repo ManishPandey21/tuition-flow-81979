@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -162,29 +163,7 @@ const AttendanceReports = () => {
     if (reportData.length === 0) return;
 
     const headers = ["Student ID", "Student Name", "Total Days", "Present", "Absent", "Late", "Excused", "Attendance %"];
-    const csvContent = [
-      headers.join(","),
-      ...reportData.map(row =>
-        [
-          row.student_number,
-          row.student_name,
-          row.total_days,
-          row.present,
-          row.absent,
-          row.late,
-          row.excused,
-          row.attendance_percentage,
-        ].join(",")
-      ),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `attendance_report_${format(new Date(), "yyyy-MM-dd")}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    downloadExcel([headers, ...reportData.map(row => [row.student_number, row.student_name, row.total_days, row.present, row.absent, row.late, row.excused, row.attendance_percentage])], `attendance_report_${format(new Date(), "yyyy-MM-dd")}.xlsx`);
 
     toast({
       title: "Success",
@@ -273,7 +252,7 @@ const AttendanceReports = () => {
         {reportData.length > 0 && (
           <Button onClick={exportToCSV} variant="outline">
             <Download className="mr-2 h-4 w-4" />
-            Export CSV
+            Export Excel
           </Button>
         )}
       </div>

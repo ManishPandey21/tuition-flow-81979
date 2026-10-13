@@ -1,3 +1,4 @@
+import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -83,35 +84,30 @@ const AcademicReports = () => {
   }, []);
 
   const handleExport = (reportType: string) => {
-    let csvContent = "";
+    const exportRows: unknown[][] = [];
     
     switch (reportType) {
       case 'performance':
-        csvContent = "Student ID,Student Name,Test,Subject,Score,Percentage\n";
+        exportRows.push(["Student ID", "Student Name", "Test", "Subject", "Score", "Percentage"]);
         testSubmissions.forEach(sub => {
-          csvContent += `${sub.students?.student_id},${sub.students?.full_name},${sub.tests?.title},${sub.tests?.subject},${sub.obtained_marks},${sub.percentage}%\n`;
+          exportRows.push([sub.students?.student_id, sub.students?.full_name, sub.tests?.title, sub.tests?.subject, sub.obtained_marks, `${sub.percentage}%`]);
         });
         break;
       case 'attendance':
-        csvContent = "Date,Student ID,Student Name,Grade,Status\n";
+        exportRows.push(["Date", "Student ID", "Student Name", "Grade", "Status"]);
         attendanceData.forEach(record => {
-          csvContent += `${new Date(record.attendance_date).toLocaleDateString()},${record.students?.student_id},${record.students?.full_name},${record.students?.grade},${record.status}\n`;
+          exportRows.push([new Date(record.attendance_date).toLocaleDateString(), record.students?.student_id, record.students?.full_name, record.students?.grade, record.status]);
         });
         break;
       case 'subject':
-        csvContent = "Subject,Average Score,Total Tests\n";
+        exportRows.push(["Subject", "Average Score", "Total Tests"]);
         performanceBySubject.forEach(item => {
-          csvContent += `${item.subject},${item.avg}%,${item.count}\n`;
+          exportRows.push([item.subject, `${item.avg}%`, item.count]);
         });
         break;
     }
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${reportType}-report-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
+    downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
       title: "Export complete",

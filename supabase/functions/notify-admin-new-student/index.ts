@@ -1,3 +1,5 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
@@ -37,25 +39,41 @@ const sendMail = async (payload: {
   return response.json();
 };
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { adminEmail, studentName, studentEmail, grade, board } = await req.json();
+    const { registrationId, studentToken } = await req.json();
+    if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId) || typeof studentToken !== "string" || !studentToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: registration, error } = await admin.from("student_registrations").select("email,first_name,last_name,grade,board,student_verification_token,approval_status").eq("id", registrationId).single();
+    if (error || !registration || registration.student_verification_token !== studentToken || registration.approval_status !== "pending") return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { email, first_name: firstName, last_name: lastName, grade, board } = registration;
+    const studentName = `${firstName} ${lastName}`;
+    const studentEmail = email;
 
+
+    const { data: roles, error: rolesError } = await admin.from("user_roles").select("user_id").eq("role", "admin");
+    if (rolesError) throw new Error("Unable to load administrators");
+    const recipients: string[] = [];
+    for (const role of roles || []) {
+      const { data: { user } } = await admin.auth.admin.getUserById(role.user_id);
+      if (user?.email) recipients.push(user.email);
+    }
+    if (!recipients.length) throw new Error("No administrator notification address configured");
     const emailResponse = await sendMail({
-      to: [adminEmail],
+      to: recipients,
       subject: "New Student Registration - Pending Approval",
       html: `
         <h1>New Student Registration</h1>
         <p>A new student has registered and is awaiting approval:</p>
         <ul>
-          <li><strong>Name:</strong> ${studentName}</li>
-          <li><strong>Email:</strong> ${studentEmail}</li>
-          <li><strong>Grade:</strong> ${grade}</li>
-          <li><strong>Board:</strong> ${board}</li>
+          <li><strong>Name:</strong> ${escapeHtml(studentName)}</li>
+          <li><strong>Email:</strong> ${escapeHtml(studentEmail)}</li>
+          <li><strong>Grade:</strong> ${escapeHtml(grade)}</li>
+          <li><strong>Board:</strong> ${escapeHtml(board)}</li>
         </ul>
         <p>Please review and approve or reject this registration in the admin panel.</p>
         <br>
@@ -79,4 +97,6 @@ serve(async (req) => {
       }
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

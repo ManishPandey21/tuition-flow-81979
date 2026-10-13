@@ -62,7 +62,20 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
   const [assignTo, setAssignTo] = useState<"all" | "selected">(
     (editingAssignment?.assign_to as "all" | "selected") || "all"
   );
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [studentSelection, setSelectedStudentIds] = useState<string[] | null>(null);
+  const { data: existingRecipients, isPending: recipientsLoading, isError: recipientsError, refetch: retryRecipients } = useQuery({
+    queryKey: ["assignment-recipients", editingAssignment?.id],
+    queryFn: async () => {
+      if (!editingAssignment) return [];
+      const { data, error } = await supabase.from("assignment_students")
+        .select("student_id").eq("assignment_id", editingAssignment.id);
+      if (error) throw error;
+      return data.map((row) => row.student_id);
+    },
+    enabled: !!editingAssignment,
+  });
+  const selectedStudentIds = studentSelection ?? existingRecipients ?? [];
+  const recipientsUnavailable = !!editingAssignment && (recipientsLoading || recipientsError);
 
   const { data: classes } = useQuery({
     queryKey: ["classes"],
@@ -151,6 +164,10 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
+      if (recipientsUnavailable) throw new Error("Wait until assigned students have loaded before saving.");
+      if (assignTo === "selected" && selectedStudentIds.length === 0) {
+        throw new Error("Select at least one student before saving.");
+      }
       setUploading(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
@@ -182,8 +199,6 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         if (error) throw error;
         assignmentId = data.id;
 
-        // Update assignment_students: delete old, insert new
-        await supabase.from("assignment_students").delete().eq("assignment_id", assignmentId);
       } else {
         const { data, error } = await supabase
           .from("assignments")
@@ -194,17 +209,26 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         assignmentId = data.id;
       }
 
-      // Insert selected students if assign_to is "selected"
-      if (assignTo === "selected" && selectedStudentIds.length > 0) {
+      // Preserve unchanged links; add new recipients before removing old ones.
+      const desiredRecipients = assignTo === "selected" ? selectedStudentIds : [];
+      const addedRecipients = desiredRecipients.filter((id) => !existingRecipients?.includes(id));
+      const removedRecipients = (existingRecipients ?? []).filter((id) => !desiredRecipients.includes(id));
+      if (addedRecipients.length > 0) {
         const { error: studentError } = await supabase
           .from("assignment_students")
           .insert(
-            selectedStudentIds.map((studentId) => ({
+            addedRecipients.map((studentId) => ({
               assignment_id: assignmentId,
               student_id: studentId,
             }))
           );
         if (studentError) throw studentError;
+      }
+
+      if (removedRecipients.length > 0) {
+        const { error } = await supabase.from("assignment_students").delete()
+          .eq("assignment_id", assignmentId).in("student_id", removedRecipients);
+        if (error) throw error;
       }
 
       if (uploadedFiles.length > 0) {
@@ -284,7 +308,10 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Class*</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={(value) => {
+                  field.onChange(value);
+                  setSelectedStudentIds([]);
+                }} value={field.value} disabled={recipientsUnavailable || uploading}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select class" />
@@ -309,6 +336,7 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
               <FormLabel>Assign To</FormLabel>
               <RadioGroup
                 value={assignTo}
+                disabled={recipientsUnavailable || uploading}
                 onValueChange={(val) => {
                   setAssignTo(val as "all" | "selected");
                   setSelectedStudentIds([]);
@@ -324,6 +352,15 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
                   <Label htmlFor="assign-selected">Selected Students</Label>
                 </div>
               </RadioGroup>
+              {editingAssignment && recipientsLoading && (
+                <p className="text-sm text-muted-foreground">Loading assigned students…</p>
+              )}
+              {recipientsError && (
+                <div className="flex items-center gap-2 text-sm text-destructive">
+                  Unable to load assigned students.
+                  <Button type="button" variant="outline" size="sm" onClick={() => retryRecipients()}>Try again</Button>
+                </div>
+              )}
 
               {assignTo === "selected" && classStudents && classStudents.length > 0 && (
                 <div className="mt-3 border rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
@@ -332,11 +369,12 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
                       <Checkbox
                         id={`student-${sc.student_id}`}
                         checked={selectedStudentIds.includes(sc.student_id)}
+                        disabled={recipientsUnavailable || uploading}
                         onCheckedChange={(checked) => {
                           setSelectedStudentIds((prev) =>
                             checked
-                              ? [...prev, sc.student_id]
-                              : prev.filter((id) => id !== sc.student_id)
+                              ? [...(prev ?? existingRecipients ?? []), sc.student_id]
+                              : (prev ?? existingRecipients ?? []).filter((id) => id !== sc.student_id)
                           );
                         }}
                       />
@@ -524,8 +562,8 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         </div>
 
         <div className="flex gap-4">
-          <Button type="submit" disabled={uploading}>
-            {uploading ? "Creating..." : "Create Assignment"}
+          <Button type="submit" disabled={uploading || recipientsUnavailable}>
+            {uploading ? "Saving..." : editingAssignment ? "Save Assignment" : "Create Assignment"}
           </Button>
           <Button type="button" variant="outline" onClick={() => form.reset()}>
             Reset

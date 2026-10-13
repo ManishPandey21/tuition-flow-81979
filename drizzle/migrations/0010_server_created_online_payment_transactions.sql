@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Students can create their own payment transactions" ON public.payment_transactions;
+COMMENT ON TABLE public.payment_transactions IS 'Online payment transactions are created by the authenticated order function using server-derived unpaid balances; student direct inserts are intentionally denied. Existing administrator management and student reads are preserved.';

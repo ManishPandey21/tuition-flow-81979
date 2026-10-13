@@ -251,9 +251,10 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
                 id="widget-amount"
                 type="number"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                readOnly
                 placeholder="Enter amount"
               />
+              <p className="text-sm text-muted-foreground">Checkout charges the full unpaid balance after deducting recorded payments.</p>
             </div>
 
             <div className="space-y-2">

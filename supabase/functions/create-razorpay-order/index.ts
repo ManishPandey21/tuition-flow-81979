@@ -32,7 +32,9 @@ export const handler = async (req: Request): Promise<Response> => {
     );
 
     // Check authentication
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+    if (!token) throw new Error('Unauthorized: You must be logged in');
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
     if (authError || !user) {
       throw new Error('Unauthorized: You must be logged in');
     }

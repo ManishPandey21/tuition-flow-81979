@@ -25,6 +25,7 @@ export const handler = async (req: Request): Promise<Response> => {
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       {
+        auth: { persistSession: false, autoRefreshToken: false },
         global: {
           headers: { Authorization: req.headers.get('Authorization')! },
         },

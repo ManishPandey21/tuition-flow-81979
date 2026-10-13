@@ -57,7 +57,7 @@ const formatDateTime = (value: string | null | undefined) => {
   }
 };
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -280,4 +280,6 @@ serve(async (req) => {
       }
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

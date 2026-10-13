@@ -19,7 +19,7 @@ const normalizeRole = (role?: string | null): AppRole | undefined => {
   return ["student", "teacher", "parent", "admin"].includes(lowered) ? lowered : undefined;
 };
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -81,4 +81,6 @@ serve(async (req) => {
       },
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

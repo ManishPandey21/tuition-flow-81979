@@ -448,8 +448,9 @@ export const OnlinePaymentGateway = () => {
               step="0.01"
               placeholder="Enter amount"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              readOnly
             />
+            <p className="text-sm text-muted-foreground">Checkout charges the full unpaid balance, calculated securely from the saved fee and recorded payments.</p>
           </div>
 
           <div className="space-y-2">

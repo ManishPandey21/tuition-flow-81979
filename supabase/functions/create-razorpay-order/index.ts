@@ -11,12 +11,11 @@ const corsHeaders = {
 const createOrderSchema = z.object({
   studentId: z.string().uuid(),
   studentFeeId: z.string().uuid(),
-  amount: z.number().positive().max(10000000),
   email: z.string().email().max(255),
   contact: z.string().regex(/^\+?[1-9]\d{9,14}$/)
 });
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -26,6 +25,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       {
+        auth: { persistSession: false, autoRefreshToken: false },
         global: {
           headers: { Authorization: req.headers.get('Authorization')! },
         },
@@ -33,7 +33,9 @@ serve(async (req) => {
     );
 
     // Check authentication
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+    if (!token) throw new Error('Unauthorized: You must be logged in');
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
     if (authError || !user) {
       throw new Error('Unauthorized: You must be logged in');
     }
@@ -41,9 +43,7 @@ serve(async (req) => {
     // Parse and validate input
     const rawBody = await req.json();
     const validatedData = createOrderSchema.parse(rawBody);
-    const { studentId, studentFeeId, amount, email, contact } = validatedData;
-
-    console.log('Creating Razorpay order:', { studentId, studentFeeId, amount, userId: user.id });
+    const { studentId, studentFeeId, email, contact } = validatedData;
 
     // Verify student ownership or admin access
     const { data: student, error: studentError } = await supabaseClient
@@ -67,12 +67,44 @@ serve(async (req) => {
       throw new Error('Unauthorized: You can only create payments for your own account');
     }
 
+    // Derive pricing from the student's saved charge, never from the request.
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const { data: fee, error: feeError } = await admin
+      .from('student_fees')
+      .select('id, student_id, final_amount')
+      .eq('id', studentFeeId)
+      .eq('student_id', studentId)
+      .maybeSingle();
+    if (feeError || !fee) throw new Error('Selected fee does not belong to this student');
+    const { data: payments, error: paymentsError } = await admin
+      .from('fee_payments')
+      .select('amount')
+      .eq('student_fee_id', fee.id);
+    if (paymentsError || !payments) throw new Error('Unable to calculate unpaid balance');
+    const toPaise = (value: unknown) => {
+      const amount = Number(value);
+      const paise = Math.round(amount * 100);
+      if (!Number.isFinite(amount) || amount < 0 || !Number.isSafeInteger(paise)) {
+        throw new Error('Invalid saved fee amount');
+      }
+      return paise;
+    };
+    const amountPaise = toPaise(fee.final_amount) - payments.reduce((sum, payment) => sum + toPaise(payment.amount), 0);
+    if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0 || amountPaise > 1000000000) {
+      throw new Error('Fee is already settled or has an invalid unpaid balance');
+    }
+    const amount = amountPaise / 100;
+
     // Create Razorpay order
     const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
 
     const orderData = {
-      amount: Math.round(amount * 100), // Convert to paise
+      amount: amountPaise,
       currency: 'INR',
       receipt: `receipt_${Date.now()}`,
       notes: {
@@ -99,10 +131,13 @@ serve(async (req) => {
     }
 
     const order = await razorpayResponse.json();
+    if (order.amount !== amountPaise || order.currency !== 'INR' || typeof order.id !== 'string') {
+      throw new Error('Payment provider returned an unexpected order');
+    }
     console.log('Razorpay order created:', order.id, 'by user:', user.id);
 
     // Create payment transaction record
-    const { data: transaction, error: dbError } = await supabaseClient
+    const { data: transaction, error: dbError } = await admin
       .from('payment_transactions')
       .insert({
         student_id: studentId,
@@ -145,4 +180,6 @@ serve(async (req) => {
       }
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

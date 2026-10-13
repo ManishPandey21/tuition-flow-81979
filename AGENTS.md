@@ -1,4 +1,5 @@
 # Architecture rules
+- Online checkout derives the full unpaid balance from individual final_amount minus fee_payments; provider and server-created transaction amounts match, and student direct transaction inserts are forbidden to prevent client pricing bypass.
 - Approval-email delivery accepts only the server service credential and derives recipients and names from an approved registration ID; approval and resend callers supply only that ID and generated passwords, preventing public email relay abuse.
 - Load saved assignment recipients before enabling edits, require a nonempty selected audience, and reconcile only added/removed links with checked errors so ordinary edits preserve student access.
 - Student assignment lists rely on assignment SELECT RLS for recipient filtering, use submission_date, and treat only non-null marks as graded; upload failures must prevent success confirmations.
@@ -7,8 +8,7 @@
 - Generate monthly tuition as unique student/month student_fees rows from saved student fees using a monthly SQL job; start next month, preserve old charges, skip inactive students, and settle through an admin-validated row-locked payment function.
 - Store per-student charges in student_fees totals, default monthly-tuition assignments from saved student monthly fees, and skip existing assignments during bulk assignment so individual amounts survive.
 - Edit fee templates in the shared create/edit form and preserve existing fee-item IDs; do not recalculate assigned balances when changing a template.
-- Keep public landing styling scoped under `.locus-landing` and reuse semantic tokens so the authenticated application remains unchanged.
-- Keep public logos, institute name, and promotional video sourced from `useBrandingSettings` so administrator-managed branding stays authoritative.
+- Scope landing styling under `.locus-landing` with semantic tokens; source branding from `useBrandingSettings` to preserve authenticated styling and admin control.
 - Registration inserts must enforce pending/unverified state for non-admin callers in RLS, because client payloads are not trusted.
 - Public institute and question-image links remain public, but storage metadata enumeration requires the relevant asset-management role to prevent unnecessary listing access.
 - Authenticated profile-photo inserts bind storage ownership to the caller or an authorized admin, preserving personal and admin upload flows without trusting a supplied owner.
@@ -16,8 +16,7 @@
 - School-event reads use a security-definer audience, grade and class check against the signed-in family to avoid recursive relational policies.
 - Issue server-generated registration IDs and one-object signed upload permissions for pre-auth photos, and bind the inserted photo path to its registration ID to prevent unrestricted folder uploads.
 - Store private photo paths and resolve legacy paths through RLS-checked short-lived signed downloads; photo SELECT authorization follows record relationships.
-- Store SMS configuration in a service-role-only table through an administrator-validated function; encrypt provider tokens and never return them to the client, because SMS credentials must not be exposed.
-- Store administrator email credentials encrypted in a service-role-only table; all portal senders resolve shared saved configuration with existing environment fallback, so changes apply consistently without exposing keys.
+- Encrypt SMS/email credentials in service-role-only tables behind admin-validated functions; never return secrets. All email senders share saved configuration with environment fallback for consistent delivery.
 - Messaging settings checks require administrator validation and a shared database cooldown, so credential tests cannot become an unrestricted send endpoint.
 - Generate missing institute identifiers in database triggers with cross-table collision checks and a transaction lock; keep existing email addresses separate so updates do not disrupt notification delivery.
 - Validate administrator workspace access through has_role before rendering or fetching protected content; metadata and requested portal roles are not authorization.

@@ -11,7 +11,11 @@ const payload = {
   role: "admin",
 };
 
-Deno.test("bulk emails authenticate and require a stored administrator role before any side effects", async () => {
+Deno.test({
+  name: "bulk emails authenticate and require a stored administrator role before any side effects",
+  // The existing shared settings client starts an SDK refresh timer.
+  sanitizeResources: false,
+  fn: async () => {
   const originalFetch = globalThis.fetch;
   const envNames = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "MAILEROO_API_KEY"];
   const originals = envNames.map(name => Deno.env.get(name));
@@ -72,4 +76,5 @@ Deno.test("bulk emails authenticate and require a stored administrator role befo
       else Deno.env.set(name, originals[i]!);
     });
   }
+  },
 });

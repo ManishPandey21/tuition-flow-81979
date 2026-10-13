@@ -30,7 +30,7 @@ interface SendBulkEmailRequest {
   template?: string;
 }
 
-serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -40,7 +40,8 @@ serve(async (req) => {
     
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false, autoRefreshToken: false } }
     );
 
     // Get user from auth header
@@ -49,21 +50,40 @@ serve(async (req) => {
     
     if (!authHeader) {
       console.error("send-bulk-email: No authorization header");
-      throw new Error("Authorization header required");
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    const token = authHeader.replace("Bearer ", "");
+    const token = authHeader.match(/^Bearer\s+(\S+)$/i)?.[1];
+    if (!token) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     
     const { data: { user }, error: userError } = await supabase.auth.getUser(token);
     
-    if (userError) {
-      console.error("send-bulk-email: Auth error:", userError.message);
-      throw new Error("Unauthorized: " + userError.message);
+    if (userError || !user) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
-    
-    if (!user) {
-      console.error("send-bulk-email: No user found for token");
-      throw new Error("Unauthorized: No user found");
+
+    // Bulk communications are an administrator action. Never trust portal
+    // selection, request fields, or user-editable metadata for this permission.
+    const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+      _user_id: user.id,
+      _role: "admin",
+    });
+    if (roleError || isAdmin !== true) {
+      return new Response(JSON.stringify({ error: "Administrator access required" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
     
     console.log("send-bulk-email: User authenticated:", user.id);
@@ -293,4 +313,6 @@ serve(async (req) => {
       }
     );
   }
-});
+};
+
+if (import.meta.main) serve(handler);

@@ -19,7 +19,7 @@
 - Encrypt SMS/email credentials in service-role-only tables behind admin-validated functions; never return secrets. All email senders share saved configuration with environment fallback for consistent delivery.
 - Messaging settings checks require administrator validation and a shared database cooldown, so credential tests cannot become an unrestricted send endpoint.
 - Generate missing institute identifiers in database triggers with cross-table collision checks and a transaction lock; keep existing email addresses separate so updates do not disrupt notification delivery.
-- Validate administrator workspace access through has_role before rendering or fetching protected content; metadata and requested portal roles are not authorization.
+- Validate administrator workspace and bulk-email access through has_role before protected reads or sends; metadata and requested portal roles are not authorization.
 - Edit enrolled student and parent contact records independently with confirmed affected rows, preserving email and login_email identifiers so profile updates cannot disrupt sign-in.
 - Import family accounts only through an administrator-validated server function with collision review and rollback of newly created records; never reset pre-existing credentials.
 - Exchange Twilio-verified, browser-bound, single-use phone challenges for linked family sessions using a separate auth client, so privileged database clients never inherit a user session.

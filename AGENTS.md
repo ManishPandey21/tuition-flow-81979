@@ -1,4 +1,5 @@
 # Architecture rules
+- Approval-email delivery accepts only the server service credential and derives recipients and names from an approved registration ID; approval and resend callers supply only that ID and generated passwords, preventing public email relay abuse.
 - Load saved assignment recipients before enabling edits, require a nonempty selected audience, and reconcile only added/removed links with checked errors so ordinary edits preserve student access.
 - Student assignment lists rely on assignment SELECT RLS for recipient filtering, use submission_date, and treat only non-null marks as graded; upload failures must prevent success confirmations.
 - Store assignment release instants as timestamptz and enforce them in student SELECT RLS against database now(); format assignment times through the shared timezone helper instead of changing the managed database clock or polling with cron.

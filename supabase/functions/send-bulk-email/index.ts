@@ -1,3 +1,4 @@
+import sanitizeHtml from "npm:sanitize-html@2.18.0";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
@@ -93,12 +94,21 @@ export const handler = async (req: Request): Promise<Response> => {
       recipientFilter,
       recipients,
       subject,
-      body,
+      body: rawBody,
       cc,
       bcc,
       attachments,
       template,
     }: SendBulkEmailRequest = await req.json();
+
+    const body = sanitizeHtml(typeof rawBody === "string" ? rawBody : "", {
+      allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
+      allowedAttributes: { ...sanitizeHtml.defaults.allowedAttributes, img: ["src", "alt", "width", "height"], "*": ["style"] },
+      allowedSchemes: ["https", "http", "mailto"],
+      allowedSchemesByTag: { img: ["https"] },
+      allowProtocolRelative: false,
+      allowedStyles: { "*": { "color": [/^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|rgb\([0-9, .]+\))$/], "text-align": [/^(left|right|center|justify)$/], "font-weight": [/^(bold|normal|[1-9]00)$/] } },
+    });
 
     // Validate required fields
     if (!subject?.trim()) {

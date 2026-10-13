@@ -1,3 +1,4 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
@@ -44,7 +45,15 @@ serve(async (req) => {
   }
 
   try {
-    const { email, firstName, lastName } = await req.json();
+    const { registrationId, studentToken } = await req.json();
+    if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId) || typeof studentToken !== "string" || !studentToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: registration, error } = await admin.from("student_registrations").select("email,first_name,last_name,grade,board,student_verification_token,approval_status").eq("id", registrationId).single();
+    if (error || !registration || registration.student_verification_token !== studentToken || registration.approval_status !== "pending") return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { email, first_name: firstName, last_name: lastName, grade, board } = registration;
+    const studentName = `${firstName} ${lastName}`;
+    const studentEmail = email;
+
 
     const emailResponse = await sendMail({
       to: [email],

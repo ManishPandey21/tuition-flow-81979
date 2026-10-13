@@ -244,7 +244,7 @@ export const StudentSignupForm = () => {
       });
 
       await supabase.functions.invoke("notify-admin-new-student", {
-        body: { email: values.email, fullName: `${values.firstName} ${values.lastName}` },
+        body: { registrationId, studentToken },
       });
 
       toast({

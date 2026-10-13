@@ -1,3 +1,5 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
@@ -43,8 +45,15 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (!(await isPrivilegedCaller(req))) return new Response(JSON.stringify({ error: "Administrator access required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
   try {
-    const { email, firstName, lastName, reason } = await req.json();
+    const { registrationId } = await req.json();
+    if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId)) throw new Error("Invalid registration");
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: registration, error } = await admin.from("student_registrations").select("email,first_name,last_name,rejection_reason,approval_status").eq("id", registrationId).single();
+    if (error || registration?.approval_status !== "rejected") throw new Error("A rejected registration is required");
+    const { email, first_name: firstName, last_name: lastName, rejection_reason: reason } = registration;
 
     const emailResponse = await sendMail({
       to: [email],

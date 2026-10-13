@@ -1,6 +1,6 @@
 # Architecture rules
 - Online checkout derives the full unpaid balance from individual final_amount minus fee_payments; provider and server-created transaction amounts match, and student direct transaction inserts are forbidden to prevent client pricing bypass.
-- Approval-email delivery accepts only the server service credential and derives recipients and names from an approved registration ID; approval and resend callers supply only that ID and generated passwords, preventing public email relay abuse.
+- Approval mail accepts service credentials and approved registration IDs; registration mail binds tokens, rejection/fee mail checks privileged callers, preventing relay abuse.
 - Load saved assignment recipients before enabling edits, require a nonempty selected audience, and reconcile only added/removed links with checked errors so ordinary edits preserve student access.
 - Student assignment lists rely on assignment SELECT RLS for recipient filtering, use submission_date, and treat only non-null marks as graded; upload failures must prevent success confirmations.
 - Store assignment release instants as timestamptz and enforce them in student SELECT RLS against database now(); format assignment times through the shared timezone helper instead of changing the managed database clock or polling with cron.
@@ -19,8 +19,10 @@
 - Encrypt SMS/email credentials in service-role-only tables behind admin-validated functions; never return secrets. All email senders share saved configuration with environment fallback for consistent delivery.
 - Messaging settings checks require administrator validation and a shared database cooldown, so credential tests cannot become an unrestricted send endpoint.
 - Generate missing institute identifiers in database triggers with cross-table collision checks and a transaction lock; keep existing email addresses separate so updates do not disrupt notification delivery.
-- Validate administrator workspace and bulk-email access through has_role before protected reads or sends; metadata and requested portal roles are not authorization.
+- Validate admin actions via has_role; signup creates profiles only, privileged provisioning writes user_roles, and role recovery is read-only: metadata cannot grant privileges.
 - Edit enrolled student and parent contact records independently with confirmed affected rows, preserving email and login_email identifiers so profile updates cannot disrupt sign-in.
 - Import family accounts only through an administrator-validated server function with collision review and rollback of newly created records; never reset pre-existing credentials.
 - Exchange Twilio-verified, browser-bound, single-use phone challenges for linked family sessions using a separate auth client, so privileged database clients never inherit a user session.
 - Keep administrator enrollment changes limited to enrollment_status with confirmed affected rows; list class rosters through student_classes without an active-only filter so inactive members remain visible and credentials are preserved.
+- Use typed Excel or neutralized CSV cells, DOMPurify previews and sanitized outgoing HTML to keep untrusted content inert.
+- Verify captured provider order, currency and amount against the saved transaction before payment credits.

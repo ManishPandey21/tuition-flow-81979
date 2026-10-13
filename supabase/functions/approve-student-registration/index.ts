@@ -259,7 +259,7 @@ serve(async (req) => {
         .then(({ error }) => {
           if (error) console.error("approve-student-registration: operation failed");
         })
-        .catch((e) => console.error("approve-student-registration: operation failed");
+        .catch(() => console.error("approve-student-registration: operation failed"));
 
       return new Response(
         JSON.stringify({

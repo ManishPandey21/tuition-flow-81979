@@ -43,9 +43,9 @@ serve(async (req) => {
     // Parse and validate input
     const rawBody = await req.json();
     const validatedData = createLinkSchema.parse(rawBody);
-    const { studentId, studentFeeId, amount, description, expiresAt } = validatedData;
+    const { studentId, studentFeeId, description, expiresAt } = validatedData;
 
-    console.log('Creating payment link:', { studentId, studentFeeId, amount, userId: user.id });
+
 
     // Verify expiry date is in the future
     if (expiresAt && new Date(expiresAt) <= new Date()) {
@@ -62,12 +62,21 @@ serve(async (req) => {
       throw new Error('Unauthorized: Admin access required');
     }
 
+    const { data: fee, error: feeError } = await supabaseClient.from('student_fees')
+      .select('final_amount').eq('id', studentFeeId).eq('student_id', studentId).single();
+    const { data: payments, error: paymentsError } = await supabaseClient.from('fee_payments')
+      .select('amount').eq('student_fee_id', studentFeeId);
+    if (feeError || paymentsError || !fee || !payments) throw new Error('Unable to verify fee balance');
+    const amountPaise = Math.round(Number(fee.final_amount) * 100) - payments.reduce((sum, p) => sum + Math.round(Number(p.amount) * 100), 0);
+    if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) throw new Error('Fee is already settled or invalid');
+    const amount = amountPaise / 100;
+
     // Create Razorpay payment link
     const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
 
     const linkData = {
-      amount: Math.round(amount * 100), // Convert to paise
+      amount: amountPaise,
       currency: 'INR',
       description: description || 'Fee Payment',
       accept_partial: false,
@@ -97,6 +106,7 @@ serve(async (req) => {
     }
 
     const link = await razorpayResponse.json();
+    if (link.amount !== amountPaise || link.currency !== "INR") throw new Error("Unexpected provider amount");
     console.log('Payment link created:', link.id, 'by admin:', user.id);
 
     // Save payment link to database

@@ -39,6 +39,16 @@ serve(async (req) => {
 
     console.log('Verifying payment:', { razorpayOrderId, razorpayPaymentId, transactionId });
 
+    // Bind the signed provider order to the saved transaction before any write.
+    const { data: saved, error: savedError } = await supabaseClient.from('payment_transactions')
+      .select('id, student_id, razorpay_order_id, amount, currency, status, razorpay_payment_id')
+      .eq('id', transactionId).single();
+    if (savedError || !saved || saved.razorpay_order_id !== razorpayOrderId) throw new Error('Payment does not match transaction');
+    if (saved.status === 'successful') {
+      if (saved.razorpay_payment_id !== razorpayPaymentId) throw new Error('Payment does not match transaction');
+      return new Response(JSON.stringify({ success: true, transactionId: saved.id, paymentId: razorpayPaymentId }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     // Verify signature
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
     const body = razorpayOrderId + '|' + razorpayPaymentId;
@@ -77,6 +87,13 @@ serve(async (req) => {
       throw new Error('Invalid signature');
     }
 
+    const provider = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpayPaymentId)}`, {
+      headers: { Authorization: `Basic ${btoa(`${Deno.env.get('RAZORPAY_KEY_ID')}:${razorpayKeySecret}`)}` },
+    });
+    if (!provider.ok) { await provider.text(); throw new Error('Unable to verify payment with provider'); }
+    const payment = await provider.json();
+    if (payment.order_id !== saved.razorpay_order_id || payment.status !== 'captured' || payment.currency !== saved.currency || payment.amount !== Math.round(Number(saved.amount) * 100)) throw new Error('Payment is not captured or does not match the saved charge');
+
     console.log('Signature verified successfully');
 
     // Update payment transaction
@@ -88,6 +105,8 @@ serve(async (req) => {
         status: 'successful',
       })
       .eq('id', transactionId)
+      .eq('razorpay_order_id', razorpayOrderId)
+      .eq('status', 'pending')
       .select('*, student_fees!inner(*)')
       .single();
 

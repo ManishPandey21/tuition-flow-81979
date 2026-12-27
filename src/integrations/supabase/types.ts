@@ -3035,6 +3035,13 @@ export type Database = {
         Args: { p_path: string }
         Returns: boolean
       }
+      can_publish_announcement: {
+        Args: {
+          p_audience: Database["public"]["Enums"]["announcement_audience"]
+          p_class_id: string
+        }
+        Returns: boolean
+      }
       can_view_profile_photo: {
         Args: { p_owner: string; p_path: string }
         Returns: boolean

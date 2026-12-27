@@ -1,0 +1,44 @@
+ALTER POLICY "Students can view topics" ON public.curriculum_topics TO authenticated USING (public.has_role(auth.uid(),'student') AND is_active IS TRUE AND EXISTS (SELECT 1 FROM public.curriculum_subjects cs WHERE cs.id=curriculum_topics.subject_id AND cs.is_active IS TRUE));
+
+CREATE OR REPLACE FUNCTION public.protect_participation_identity() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF NEW.id IS DISTINCT FROM OLD.id OR NEW.user_id IS DISTINCT FROM OLD.user_id OR NEW.conversation_id IS DISTINCT FROM OLD.conversation_id OR NEW.joined_at IS DISTINCT FROM OLD.joined_at THEN RAISE EXCEPTION 'Conversation membership cannot be changed' USING ERRCODE='42501'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER protect_participation_identity BEFORE UPDATE ON public.conversation_participants FOR EACH ROW EXECUTE FUNCTION public.protect_participation_identity();
+
+REVOKE EXECUTE ON FUNCTION public.generate_student_id() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.generate_student_id() TO service_role;
+
+CREATE OR REPLACE FUNCTION public.check_class_time_overlap(p_teacher_id uuid,p_start_time time,p_end_time time,p_weekdays text[],p_class_id uuid DEFAULT NULL) RETURNS TABLE(has_overlap boolean,conflicting_class_id uuid,conflicting_class_name text,conflicting_start_time time,conflicting_end_time time,conflicting_weekdays text[]) LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN
+IF auth.uid() IS NULL OR NOT (public.has_role(auth.uid(),'admin') OR (public.has_role(auth.uid(),'teacher') AND EXISTS(SELECT 1 FROM public.teachers t WHERE t.id=p_teacher_id AND t.user_id=auth.uid()))) THEN RAISE EXCEPTION 'Staff access required' USING ERRCODE='42501'; END IF;
+RETURN QUERY SELECT true,c.id,c.name,c.start_time,c.end_time,c.weekdays FROM public.classes c WHERE c.teacher_id=p_teacher_id AND c.id<>coalesce(p_class_id,'00000000-0000-0000-0000-000000000000'::uuid) AND c.start_time IS NOT NULL AND c.end_time IS NOT NULL AND c.weekdays && p_weekdays AND p_start_time<c.end_time AND p_end_time>c.start_time LIMIT 1; END $$;
+REVOKE EXECUTE ON FUNCTION public.check_class_time_overlap(uuid,time,time,text[],uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.check_class_time_overlap(uuid,time,time,text[],uuid) TO authenticated,service_role;
+
+ALTER POLICY "Teachers can manage their assignments" ON public.assignments TO authenticated USING (created_by=auth.uid() AND public.has_role(auth.uid(),'teacher') AND public.teacher_has_access_to_class(auth.uid(),class_id)) WITH CHECK (created_by=auth.uid() AND public.has_role(auth.uid(),'teacher') AND public.teacher_has_access_to_class(auth.uid(),class_id));
+ALTER POLICY "Teachers can manage attendance records" ON public.attendance_records TO authenticated USING (public.has_role(auth.uid(),'teacher') AND public.teacher_has_access_to_class(auth.uid(),class_id)) WITH CHECK (public.has_role(auth.uid(),'teacher') AND public.teacher_has_access_to_class(auth.uid(),class_id) AND EXISTS(SELECT 1 FROM public.student_classes sc WHERE sc.class_id=attendance_records.class_id AND sc.student_id=attendance_records.student_id));
+ALTER POLICY "Teachers can manage their class offline scores" ON public.offline_test_scores TO authenticated USING (public.has_role(auth.uid(),'teacher') AND EXISTS(SELECT 1 FROM public.tests t WHERE t.id=offline_test_scores.test_id AND public.teacher_has_access_to_class(auth.uid(),t.class_id))) WITH CHECK (public.has_role(auth.uid(),'teacher') AND EXISTS(SELECT 1 FROM public.tests t JOIN public.student_classes sc ON sc.class_id=t.class_id WHERE t.id=offline_test_scores.test_id AND sc.student_id=offline_test_scores.student_id AND public.teacher_has_access_to_class(auth.uid(),t.class_id)));
+
+CREATE OR REPLACE FUNCTION public.protect_submission_identity() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF NEW.id IS DISTINCT FROM OLD.id OR NEW.assignment_id IS DISTINCT FROM OLD.assignment_id OR NEW.student_id IS DISTINCT FROM OLD.student_id THEN RAISE EXCEPTION 'Submission identity cannot be changed' USING ERRCODE='42501'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER a_protect_submission_identity BEFORE UPDATE ON public.assignment_submissions FOR EACH ROW EXECUTE FUNCTION public.protect_submission_identity();
+
+CREATE OR REPLACE FUNCTION public.protect_assignment_attachment_path() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN
+IF TG_OP='UPDATE' AND NEW.file_path IS NOT DISTINCT FROM OLD.file_path AND NEW.assignment_id IS NOT DISTINCT FROM OLD.assignment_id THEN RETURN NEW; END IF;
+IF split_part(NEW.file_path,'/',1)<>NEW.assignment_id::text OR NEW.file_path ~ '(^|/)\.\.(/|$)' THEN RAISE EXCEPTION 'File must belong to this assignment' USING ERRCODE='42501'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER protect_assignment_attachment_path BEFORE INSERT OR UPDATE ON public.assignment_attachments FOR EACH ROW EXECUTE FUNCTION public.protect_assignment_attachment_path();
+CREATE OR REPLACE FUNCTION public.can_delete_assignment_file(p_path text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT public.has_role(auth.uid(),'teacher') AND EXISTS(SELECT 1 FROM public.assignments a WHERE a.created_by=auth.uid() AND public.teacher_has_access_to_class(auth.uid(),a.class_id) AND (a.id::text=split_part(p_path,'/',1) OR EXISTS(SELECT 1 FROM public.assignment_attachments aa WHERE aa.assignment_id=a.id AND aa.file_path=p_path))) $$;
+REVOKE EXECUTE ON FUNCTION public.can_delete_assignment_file(text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.can_delete_assignment_file(text) TO authenticated,service_role;
+ALTER POLICY "Teachers can delete their assignment files" ON storage.objects TO authenticated USING (bucket_id='assignment-files' AND public.can_delete_assignment_file(name));
+ALTER POLICY "Users can delete their own message files" ON storage.objects TO authenticated USING (bucket_id='message-files' AND (public.has_role(auth.uid(),'admin') OR EXISTS(SELECT 1 FROM public.message_attachments ma JOIN public.messages m ON m.id=ma.message_id WHERE ma.file_path=objects.name AND m.sender_id=auth.uid() AND m.created_at>now()-interval '15 minutes')));
+
+CREATE OR REPLACE FUNCTION public.can_read_released_assignment(p_assignment uuid,p_student uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM public.assignments a JOIN public.students s ON s.id=p_student WHERE a.id=p_assignment AND s.user_id=auth.uid() AND a.status='published' AND coalesce(a.publish_at,a.assigned_date)<=now() AND (a.class_id IS NULL OR EXISTS(SELECT 1 FROM public.student_classes sc WHERE sc.student_id=s.id AND sc.class_id=a.class_id)) AND (a.assign_to='all' OR public.student_is_assigned_to_assignment(s.id,a.id))) $$;
+REVOKE EXECUTE ON FUNCTION public.can_read_released_assignment(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.can_read_released_assignment(uuid,uuid) TO authenticated,service_role;
+ALTER POLICY "Students can view their assignment_students" ON public.assignment_students TO authenticated USING (public.can_read_released_assignment(assignment_id,student_id));
+
+ALTER POLICY "Creators can view their announcements" ON public.announcements TO authenticated USING (created_by=auth.uid() AND (public.has_role(auth.uid(),'admin') OR (public.has_role(auth.uid(),'teacher') AND public.can_publish_announcement(audience,class_id))));
+CREATE OR REPLACE FUNCTION public.protect_announcement_timestamp() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF TG_OP='INSERT' THEN NEW.created_at:=now(); ELSE NEW.created_at:=OLD.created_at; END IF; RETURN NEW; END $$;
+CREATE TRIGGER protect_announcement_timestamp BEFORE INSERT OR UPDATE ON public.announcements FOR EACH ROW EXECUTE FUNCTION public.protect_announcement_timestamp();
+ALTER POLICY "Users can view public report configurations" ON public.report_configurations USING (is_public IS TRUE OR (created_by=auth.uid() AND (public.has_role(auth.uid(),'teacher') OR public.has_role(auth.uid(),'admin'))));
+ALTER POLICY "Users can view their scheduled reports" ON public.scheduled_reports TO authenticated USING (created_by=auth.uid() AND (public.has_role(auth.uid(),'teacher') OR public.has_role(auth.uid(),'admin')));
+
+ALTER TABLE public.student_registrations ADD COLUMN IF NOT EXISTS registration_access_token uuid DEFAULT gen_random_uuid();
+COMMENT ON COLUMN public.student_registrations.registration_access_token IS 'Private submission capability; not an email verification code. Provided by the submitting browser and required for public notification requests.';

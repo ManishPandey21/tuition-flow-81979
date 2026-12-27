@@ -1,14 +1,13 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "npm:zod@3";
 
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+
 
 interface EmailPayload {
   from: {
@@ -63,7 +62,9 @@ export const handler = async (req: Request): Promise<Response> => {
       throw new Error("Server configuration error");
     }
 
-    const { registrationId, sendToStudent = true, sendToParent = true, isReminder = false } = await req.json();
+    const parsed = z.object({ registrationId: z.string().uuid(), registrationAccessToken: z.string().uuid().optional(), sendToStudent: z.boolean().default(true), sendToParent: z.boolean().default(true), isReminder: z.boolean().default(false) }).safeParse(await req.json());
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid registration request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { registrationId, registrationAccessToken, sendToStudent, sendToParent, isReminder } = parsed.data;
     if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId)) {
       return new Response(
         JSON.stringify({ error: "Invalid registrationId" }),
@@ -73,6 +74,7 @@ export const handler = async (req: Request): Promise<Response> => {
 
     const adminClient = createClient(supabaseUrl, serviceKey);
     const administrator = await isPrivilegedCaller(req);
+    if (!administrator && !registrationAccessToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     // Applicants can trigger one send for their own new registration. Claiming it in a
     // single update stops repeat calls; only administrators can send reminders.
     let claim = adminClient
@@ -80,11 +82,11 @@ export const handler = async (req: Request): Promise<Response> => {
       .update({ verification_sent_at: new Date().toISOString() })
       .eq("id", registrationId)
       .eq("approval_status", "pending");
-    if (!administrator) claim = claim.is("verification_sent_at", null);
+    if (!administrator) claim = claim.is("verification_sent_at", null).eq("registration_access_token", registrationAccessToken!);
     const { data: registration, error: regError } = await claim
       .select("email, first_name, last_name, parent_email, parent_name, student_verification_token, parent_verification_token")
       .maybeSingle();
-    if (regError) throw new Error("Unable to load registration");
+    if (regError && regError.code !== "PGRST116") throw new Error("Unable to load registration");
     if (!registration) {
       return new Response(
         JSON.stringify({ error: "Verification emails were already sent, or this registration is not pending" }),

@@ -2,6 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.190.0/testing/asserts.ts";
 import { handler } from "./index.ts";
 
 const id = "00000000-0000-4000-8000-000000000001";
+const access = "00000000-0000-4000-8000-000000000002";
 const saved = {
   email: "student@example.test", first_name: "New", last_name: "Student", parent_email: "parent@example.test", parent_name: "Parent",
   student_verification_token: "student-code", parent_verification_token: "parent-code",
@@ -25,6 +26,7 @@ const send = async (authorization: string, body: unknown, alreadySent = false, m
     if (url.pathname === "/auth/v1/user") return json({ message: "Invalid session" }, 401);
     if (url.pathname === "/rest/v1/student_registrations") {
       updates.push(await request.json());
+      if (url.searchParams.has("registration_access_token") && url.searchParams.get("registration_access_token") !== `eq.${access}`) return json(null);
       const unmatched = alreadySent && url.searchParams.get("verification_sent_at") === "is.null";
       return unmatched
         ? json({ code: "PGRST116", details: "The result contains 0 rows", message: "No rows" }, 406)
@@ -44,20 +46,27 @@ const send = async (authorization: string, body: unknown, alreadySent = false, m
 const options = { sanitizeOps: false, sanitizeResources: false };
 
 Deno.test("applicants reach only the saved addresses", options, async () => {
-  const { status, recipients } = await send("Bearer anon", { registrationId: id, studentEmail: "attacker@example.test", parentEmail: "attacker@example.test", sendToParent: false });
+  const { status, recipients } = await send("Bearer anon", { registrationId: id, registrationAccessToken: access, studentEmail: "attacker@example.test", parentEmail: "attacker@example.test", sendToParent: false });
   assertEquals(status, 200);
   assertEquals(recipients, ["student@example.test", "parent@example.test"]);
 });
 
 Deno.test("applicants cannot send twice, administrators can remind", options, async () => {
-  const repeat = await send("Bearer anon", { registrationId: id }, true);
+  const repeat = await send("Bearer anon", { registrationId: id, registrationAccessToken: access }, true);
   assertEquals([repeat.status, repeat.recipients], [409, []]);
   const reminder = await send("Bearer service", { registrationId: id, sendToStudent: false, isReminder: true }, true);
   assertEquals([reminder.status, reminder.recipients], [200, ["parent@example.test"]]);
 });
 
 Deno.test("a provider failure lets the applicant retry", options, async () => {
-  const { status, updates } = await send("Bearer anon", { registrationId: id }, false, false);
+  const { status, updates } = await send("Bearer anon", { registrationId: id, registrationAccessToken: access }, false, false);
   assertEquals(status, 500);
   assertEquals(updates.at(-1), { verification_sent_at: null });
+});
+
+Deno.test("knowing a registration ID alone cannot trigger verification", options, async () => {
+  const missing = await send("Bearer anon", { registrationId: id });
+  assertEquals([missing.status, missing.recipients, missing.updates], [403, [], []]);
+  const wrong = await send("Bearer anon", { registrationId: id, registrationAccessToken: id });
+  assertEquals([wrong.status, wrong.recipients], [409, []]);
 });

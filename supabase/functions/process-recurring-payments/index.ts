@@ -1,11 +1,9 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+
 
 export const handler = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
@@ -46,13 +44,17 @@ export const handler = async (req: Request): Promise<Response> => {
     for (const payment of duePayments || []) {
       try {
         console.log(`Processing payment for student ${payment.student_id}`);
+        const { data: balance, error: balanceError } = await supabaseClient.rpc('recurring_fee_balance', { p_fee_id: payment.student_fee_id, p_student_id: payment.student_id });
+        const amountPaise = Math.round(Number(balance) * 100);
+        if (balanceError || balance === null || !Number.isSafeInteger(amountPaise) || amountPaise <= 0 || amountPaise > 1000000000) throw new Error('No valid unpaid balance for this student fee');
+        const amount = amountPaise / 100;
 
         // Create Razorpay order
         const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
         const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
 
         const orderData = {
-          amount: Math.round(payment.amount * 100), // Convert to paise
+          amount: amountPaise,
           currency: 'INR',
           receipt: `recurring_${payment.id}_${Date.now()}`,
           notes: {
@@ -79,6 +81,7 @@ export const handler = async (req: Request): Promise<Response> => {
         }
 
         const order = await razorpayResponse.json();
+        if (typeof order.id !== 'string' || order.amount !== amountPaise || order.currency !== 'INR') throw new Error('Payment provider returned a mismatched order');
 
         // Create payment transaction record
         const { error: transactionError } = await supabaseClient
@@ -87,7 +90,7 @@ export const handler = async (req: Request): Promise<Response> => {
             student_id: payment.student_id,
             student_fee_id: payment.student_fee_id,
             razorpay_order_id: order.id,
-            amount: payment.amount,
+            amount,
             currency: 'INR',
             status: 'pending',
             email: payment.students.email,
@@ -134,11 +137,11 @@ export const handler = async (req: Request): Promise<Response> => {
             user_id: payment.students.user_id,
             type: 'payment_reminder',
             title: 'Recurring Payment Processed',
-            message: `A recurring payment of ₹${payment.amount} has been scheduled. Please complete the payment.`,
+            message: `A recurring payment of ₹${amount} has been scheduled. Please complete the payment.`,
             metadata: {
               payment_id: payment.id,
               order_id: order.id,
-              amount: payment.amount,
+              amount,
             },
           });
 

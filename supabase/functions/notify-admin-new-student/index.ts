@@ -1,12 +1,12 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
+import { z } from "npm:zod@3";
+import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+
 
 const sendMail = async (payload: {
   to: string[];
@@ -45,10 +45,16 @@ export const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { registrationId } = await req.json();
+    const parsed = z.object({ registrationId: z.string().uuid(), registrationAccessToken: z.string().uuid().optional() }).safeParse(await req.json());
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { registrationId, registrationAccessToken } = parsed.data;
+    const administrator = await isPrivilegedCaller(req);
+    if (!administrator && !registrationAccessToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId)) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: registration, error } = await admin.from("student_registrations").select("email,first_name,last_name,grade,board,approval_status").eq("id", registrationId).single();
+    let query = admin.from("student_registrations").select("email,first_name,last_name,grade,board,approval_status").eq("id", registrationId);
+    if (!administrator) query = query.eq("registration_access_token", registrationAccessToken!);
+    const { data: registration, error } = await query.single();
     if (error || !registration || registration.approval_status !== "pending") return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const { email, first_name: firstName, last_name: lastName, grade, board } = registration;
     const studentName = `${firstName} ${lastName}`;

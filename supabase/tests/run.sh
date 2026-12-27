@@ -25,4 +25,5 @@ for file in "$root"/supabase/migrations/*.sql "$root"/drizzle/migrations/*.sql; 
 done
 
 "${psql[@]}" -f "$root/supabase/tests/access_rules.sql"
+"${psql[@]}" -f "$root/supabase/tests/security_scope.sql"
 echo "Access rule tests passed"

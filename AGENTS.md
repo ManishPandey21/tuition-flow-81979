@@ -14,7 +14,7 @@
 - Authenticated profile-photo inserts bind storage ownership to the caller or an authorized admin, preserving personal and admin upload flows without trusting a supplied owner.
 - Serve shared branding through the narrow get_branding_settings RPC; contact fields are returned only to administrators so public branding does not expose full settings.
 - School-event reads use a security-definer audience, grade and class check against the signed-in family to avoid recursive relational policies.
-- Issue server-generated registration IDs and one-object signed upload permissions for pre-auth photos, and bind the inserted photo path to its registration ID to prevent unrestricted folder uploads.
+- Validate actual pre-auth photo bytes server-side, upload to server-generated registration paths, and bind inserted paths to registration IDs to prevent unrestricted folder uploads.
 - Store private photo paths and resolve legacy paths through RLS-checked short-lived signed downloads; photo SELECT authorization follows record relationships.
 - Encrypt SMS/email credentials in service-role-only tables behind admin-validated functions; never return secrets. All email senders share saved configuration with environment fallback for consistent delivery.
 - Messaging settings checks require administrator validation and a shared database cooldown, so credential tests cannot become an unrestricted send endpoint.
@@ -32,3 +32,4 @@
 - Approve registrations only when both emails are verified, and never reset, rename or re-link existing accounts there; the database issues verification codes and email functions read recipients from the saved record.
 - Students submit work but never set marks, feedback, grade, board, fees or enrolment; hide answer correctness until an attempt is submitted, and enforce test windows in database triggers.
 - Run supabase/tests/run.sh against a local PostgreSQL after changing any access rule, and add a check for the new rule there.
+- Bind public registration mail requests to a private per-submission capability, validate actual registration-photo bytes server-side without issuing upload tokens, and use secure random temporary passwords; this prevents cross-applicant requests and forged upload metadata.

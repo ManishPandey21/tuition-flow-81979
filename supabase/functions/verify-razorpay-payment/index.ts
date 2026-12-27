@@ -1,7 +1,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.6";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 import { receiptHtml } from './receipt.ts';
 
@@ -226,7 +226,7 @@ export const handler = async (req: Request): Promise<Response> => {
   } catch (error) {
     console.error('Error in verify-razorpay-payment:', error);
     const errorMessage = error instanceof z.ZodError 
-      ? `Validation error: ${error.errors.map(e => e.message).join(', ')}`
+      ? `Validation error: ${error.issues.map(e => e.message).join(', ')}`
       : error instanceof Error ? error.message : 'Unknown error';
     
     return new Response(

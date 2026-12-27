@@ -101,7 +101,7 @@ const Auth = () => {
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setFormError(error.errors[0].message);
+        setFormError(error.issues[0].message);
       }
     } finally {
       setIsLoading(false);
@@ -144,7 +144,7 @@ const Auth = () => {
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setFormError(error.errors[0].message);
+        setFormError(error.issues[0].message);
       }
     } finally {
       setIsLoading(false);

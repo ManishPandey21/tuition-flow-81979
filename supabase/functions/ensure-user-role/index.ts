@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.6";
 
 type AppRole = "student" | "teacher" | "parent" | "admin";
 
@@ -66,7 +66,7 @@ export const handler = async (req: Request): Promise<Response> => {
     );
   } catch (error) {
     const message = error instanceof z.ZodError
-      ? `Validation error: ${error.errors.map((issue) => issue.message).join(", ")}`
+      ? `Validation error: ${error.issues.map((issue) => issue.message).join(", ")}`
       : error instanceof Error
         ? error.message
         : "Unknown error";

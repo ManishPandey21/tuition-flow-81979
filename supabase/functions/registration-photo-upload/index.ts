@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { fileTypeFromBuffer } from "npm:file-type@19";
-import { z } from "npm:zod@3";
+import { fileTypeFromBuffer } from "npm:file-type@21.3.4";
+import { z } from "npm:zod@4.6.6";
 
 const headers = {
   ...corsHeaders,

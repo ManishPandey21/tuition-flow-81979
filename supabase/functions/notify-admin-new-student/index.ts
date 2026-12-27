@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
-import { z } from "npm:zod@3";
+import { z } from "npm:zod@4.6.6";
 import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 
 

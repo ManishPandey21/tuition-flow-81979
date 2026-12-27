@@ -1,4 +1,4 @@
-import { z } from "npm:zod@3";
+import { z } from "npm:zod@4.6.6";
 
 export const generationInput = z.object({
   subject: z.string().trim().min(1).max(200),

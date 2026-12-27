@@ -1,3 +1,7 @@
+# Dependency security updates
+- [x] Update reachable vulnerable dependencies; production build and type checks passed, 26 function tests passed, routing/registration and PDF/Excel smoke checks passed; updated function dependencies deployed.
+- [ ] vite-plugin-pwa retains three moderate advisories: workbox-build requires glob 11, whose minimatch 10 range excludes the fixed versions. Latest upstream releases still block these updates; no overrides or unused dependencies added.
+
 # Selected security findings
 - [x] December 27: verified and deployed targeted protections; isolated access tests, function tests, simulated registration, and deployed denial checks passed. Security tab: 22 fixed, 8 remaining.
 - [ ] Restrict administrator email recipients, repeated rejection notices, and initial verification requests beyond registration ownership; awaiting approval because these change existing email workflows.

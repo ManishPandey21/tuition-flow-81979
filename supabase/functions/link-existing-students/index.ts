@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.6";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -111,7 +111,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in link-existing-students:', error);
     const errorMessage = error instanceof z.ZodError 
-      ? `Validation error: ${error.errors.map(e => e.message).join(', ')}`
+      ? `Validation error: ${error.issues.map(e => e.message).join(', ')}`
       : error instanceof Error ? error.message : 'An unknown error occurred';
     
     return new Response(

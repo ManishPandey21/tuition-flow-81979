@@ -44,6 +44,7 @@ export default function TakeTest() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function TakeTest() {
       // Get test questions
       const { data: testQuestions, error: questionsError } = await supabase
         .from("test_questions")
-        .select("question_id, marks, questions(*)")
+        .select("question_id, marks, questions(id, question_text, question_type, options)")
         .eq("test_id", testId)
         .order("question_order");
 
@@ -117,7 +118,7 @@ export default function TakeTest() {
         .eq("student_id", student.id)
         .single();
 
-      if (existingSubmission && existingSubmission.status === "submitted") {
+      if (existingSubmission && existingSubmission.status !== "in_progress") {
         toast({
           title: "Test Already Submitted",
           description: "You have already submitted this test",
@@ -220,10 +221,16 @@ export default function TakeTest() {
   };
 
   const handleSubmit = async (autoSubmit = false) => {
-    if (!submissionId) return;
-
+    if (!submissionId || isSubmitting) return;
+    setIsSubmitting(true);
     try {
-      // Update submission status
+      // Persist the latest answers before the server freezes and grades the attempt.
+      const finalAnswers = Object.values(answers).map(answer => ({ ...answer, submission_id: submissionId }));
+      if (finalAnswers.length) {
+        const { error } = await supabase.from("student_answers").upsert(finalAnswers, { onConflict: "submission_id,question_id" });
+        if (error) throw error;
+      }
+      // The database independently computes marks when this status changes.
       const { error: updateError } = await supabase
         .from("test_submissions")
         .update({
@@ -233,9 +240,6 @@ export default function TakeTest() {
         .eq("id", submissionId);
 
       if (updateError) throw updateError;
-
-      // Auto-grade objective questions
-      await autoGradeAnswers();
 
       toast({
         title: autoSubmit ? "Time's Up!" : "Test Submitted",
@@ -249,64 +253,8 @@ export default function TakeTest() {
         description: error.message,
         variant: "destructive",
       });
-    }
-  };
-
-  const autoGradeAnswers = async () => {
-    if (!submissionId) return;
-
-    try {
-      for (const question of questions) {
-        if (question.question_type === "mcq" || question.question_type === "true_false") {
-          const answer = answers[question.id];
-          if (!answer) continue;
-
-          // Get correct answer
-          const { data: questionData } = await supabase
-            .from("questions")
-            .select("correct_answer")
-            .eq("id", question.id)
-            .single();
-
-          if (!questionData) continue;
-
-          const isCorrect = answer.selected_option === questionData.correct_answer;
-          const marksObtained = isCorrect ? question.marks : 0;
-
-          await supabase
-            .from("student_answers")
-            .update({
-              is_correct: isCorrect,
-              marks_obtained: marksObtained,
-            })
-            .eq("submission_id", submissionId)
-            .eq("question_id", question.id);
-        }
-      }
-
-      // Calculate total marks for objective questions
-      const { data: gradedAnswers } = await supabase
-        .from("student_answers")
-        .select("marks_obtained")
-        .eq("submission_id", submissionId)
-        .not("marks_obtained", "is", null);
-
-      if (gradedAnswers) {
-        const totalObtained = gradedAnswers.reduce(
-          (sum: number, ans: any) => sum + (ans.marks_obtained || 0),
-          0
-        );
-
-        await supabase
-          .from("test_submissions")
-          .update({
-            obtained_marks: totalObtained,
-            percentage: test ? (totalObtained / test.total_marks) * 100 : 0,
-          })
-          .eq("id", submissionId);
-      }
-    } catch (error) {
-      console.error("Error auto-grading:", error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -467,7 +415,7 @@ export default function TakeTest() {
               Next
             </Button>
           ) : (
-            <Button onClick={() => handleSubmit()} variant="default">
+            <Button onClick={() => handleSubmit()} variant="default" disabled={isSubmitting}>
               Submit Test
             </Button>
           )}

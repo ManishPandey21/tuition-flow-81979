@@ -1,8 +1,8 @@
 # Selected security findings
 - [x] Fixed and marked 38 selected findings; deployed changed senders and payment verification, with security tests passing.
 - [ ] Verify Maileroo delivery updates; awaiting verification credentials and approval of rejecting unsigned updates.
-- [ ] Protect individual answer marks and overall test results; awaiting confirmation to move automatic grading to trusted server processing.
-- [ ] Restrict assignment-file downloads; awaiting confirmation of whether teachers should access only their classes.
+- [x] Protect individual answer marks and overall test results with independent server calculations; rollback regression tests and simulated browser submission passed, existing closed grades unchanged.
+- [x] Restrict assignment downloads to matching students/families and release times, preserving staff access; rollback access tests passed.
 - [ ] Enable leaked-password checking; awaiting the hosted Email Password HIBP Check setting.
 
 # Assignment release timing

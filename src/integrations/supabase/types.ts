@@ -3031,6 +3031,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_download_assignment_file: {
+        Args: { p_path: string }
+        Returns: boolean
+      }
       can_view_profile_photo: {
         Args: { p_owner: string; p_path: string }
         Returns: boolean

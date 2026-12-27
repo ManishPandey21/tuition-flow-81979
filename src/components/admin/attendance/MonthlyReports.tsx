@@ -163,7 +163,7 @@ const MonthlyReports = () => {
     }
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     const monthOffset = parseInt(selectedMonth);
     const targetDate = subMonths(new Date(), monthOffset);
     const monthName = format(targetDate, "MMMM_yyyy");
@@ -179,7 +179,7 @@ const MonthlyReports = () => {
       `${r.percentage}%`,
     ]);
 
-    downloadExcel([headers, ...rows], `attendance_report_${monthName}.xlsx`);
+    await downloadExcel([headers, ...rows], `attendance_report_${monthName}.xlsx`);
 
     toast({
       title: "Export Successful",

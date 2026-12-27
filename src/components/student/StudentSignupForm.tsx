@@ -534,8 +534,8 @@ export const StudentSignupForm = () => {
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
           {steps.map((item, index) => (
-            <div key={item.title} aria-current={index === step ? "step" : undefined} className={`p-3 rounded-lg border ${index === step ? "border-primary bg-primary/5" : "border-border"}`}>
-              <div className="text-sm font-semibold text-foreground">Step {index + 1}</div>
+            <div key={item.title} aria-current={index === step ? "step" : undefined} className={`p-3 rounded-lg border ${index === step ? "border-primary bg-primary/5" : "hidden md:block border-border"}`}>
+              <div className="text-sm font-semibold text-foreground">Step {index + 1}<span className="md:hidden"> of {steps.length}</span></div>
               <div className="text-base font-bold">{item.title}</div>
               <div className="text-xs text-muted-foreground">{item.description}</div>
             </div>

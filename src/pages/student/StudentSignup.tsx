@@ -25,7 +25,7 @@ const StudentSignupPage = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img 
-              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+              src={branding?.logoDarkUrl || "/images/logo-dark.webp"} 
               alt={branding?.instituteName || "Institute"} 
               className="w-10 h-10 rounded-lg object-contain"
             />

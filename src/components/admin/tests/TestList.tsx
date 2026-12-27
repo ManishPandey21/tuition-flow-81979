@@ -7,8 +7,6 @@ import { Eye, Edit, Trash2, Calendar, Clock, BookOpen, BarChart3, FileEdit, Down
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { generateTestPDF } from "@/lib/testPdfGenerator";
-import { generateAnswerSheetPDF } from "@/lib/answerSheetGenerator";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import TestPreviewDialog from "./TestPreviewDialog";
@@ -40,6 +38,7 @@ const TestList = () => {
   const handleDownloadPDF = async (testId: string, testTitle: string) => {
     setDownloadingTestId(testId);
     try {
+      const { generateTestPDF } = await import("@/lib/testPdfGenerator");
       await generateTestPDF(testId);
       toast({
         title: "Success",
@@ -59,6 +58,7 @@ const TestList = () => {
   const handleDownloadAnswerSheet = async (testId: string, testTitle: string) => {
     setDownloadingAnswerSheetId(testId);
     try {
+      const { generateAnswerSheetPDF } = await import("@/lib/answerSheetGenerator");
       await generateAnswerSheetPDF(testId);
       toast({
         title: "Success",

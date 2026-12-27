@@ -83,7 +83,7 @@ const AcademicReports = () => {
     return acc;
   }, []);
 
-  const handleExport = (reportType: string) => {
+  const handleExport = async (reportType: string) => {
     const exportRows: unknown[][] = [];
     
     switch (reportType) {
@@ -107,7 +107,7 @@ const AcademicReports = () => {
         break;
     }
 
-    downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
+    await downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
       title: "Export complete",

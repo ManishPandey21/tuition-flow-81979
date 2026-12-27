@@ -82,7 +82,7 @@ const AdministrativeReports = () => {
 
   const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
-  const handleExport = (reportType: string) => {
+  const handleExport = async (reportType: string) => {
     const exportRows: unknown[][] = [];
     
     switch (reportType) {
@@ -106,7 +106,7 @@ const AdministrativeReports = () => {
         break;
     }
 
-    downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
+    await downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
       title: "Export complete",

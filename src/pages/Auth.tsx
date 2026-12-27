@@ -179,7 +179,7 @@ const Auth = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img 
-              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} 
+              src={branding?.logoDarkUrl || "/images/logo-dark.webp"} 
               alt={branding?.instituteName || "Institute"} 
               className="w-10 h-10 rounded-xl object-contain"
             />
@@ -204,7 +204,7 @@ const Auth = () => {
           <Card className="shadow-large">
           <CardHeader className="space-y-1">
             <img
-              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"}
+              src={branding?.logoDarkUrl || "/images/logo-dark.webp"}
               alt=""
               className="mb-4 w-[200px] aspect-square rounded-lg object-contain mx-auto"
             />

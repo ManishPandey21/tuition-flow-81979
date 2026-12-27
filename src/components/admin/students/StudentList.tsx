@@ -86,7 +86,7 @@ export const StudentList = () => {
     setFilteredStudents(filtered);
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     const headers = ["Student ID", "Name", "Email", "Phone", "Grade", "Status"];
     const csvData = filteredStudents.map((s) => [
       s.student_id,
@@ -97,7 +97,7 @@ export const StudentList = () => {
       s.enrollment_status,
     ]);
 
-    downloadExcel([headers, ...csvData], `students_${new Date().toISOString().split("T")[0]}.xlsx`);
+    await downloadExcel([headers, ...csvData], `students_${new Date().toISOString().split("T")[0]}.xlsx`);
 
     toast({
       title: "Success",

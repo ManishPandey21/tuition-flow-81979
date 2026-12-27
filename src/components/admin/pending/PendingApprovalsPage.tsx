@@ -84,8 +84,6 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
         registration_source: record.registration_source,
         student_email_verified: record.student_email_verified ?? false,
         parent_email_verified: record.parent_email_verified ?? false,
-        student_verification_token: record.student_verification_token,
-        parent_verification_token: record.parent_verification_token,
         verification_sent_at: record.verification_sent_at,
       })) as StudentRegistration[];
     },
@@ -165,12 +163,6 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
       const { error } = await supabase.functions.invoke("send-email-verification", {
         body: {
           registrationId: student.id,
-          studentEmail: student.email,
-          studentName: `${student.firstName} ${student.lastName}`,
-          studentToken: student.student_verification_token,
-          parentEmail: student.parentEmail,
-          parentName: student.parentName,
-          parentToken: student.parent_verification_token,
           sendToStudent,
           sendToParent,
           isReminder: true,
@@ -180,12 +172,6 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
       if (error) {
         throw error;
       }
-
-      // Update verification_sent_at timestamp
-      await supabase
-        .from("student_registrations")
-        .update({ verification_sent_at: new Date().toISOString() })
-        .eq("id", student.id);
 
       toast({ 
         title: "Reminder sent", 

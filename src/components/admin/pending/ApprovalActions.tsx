@@ -88,6 +88,8 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
         description: err?.message || "Failed to create accounts",
         variant: "destructive" 
       });
+      // Correcting an email resets its verification, so refresh the status badges.
+      onActionComplete();
     } finally {
       setIsProcessing(false);
     }

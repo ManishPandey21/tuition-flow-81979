@@ -1,0 +1,63 @@
+import { assertEquals } from "https://deno.land/std@0.190.0/testing/asserts.ts";
+import { handler } from "./index.ts";
+
+const id = "00000000-0000-4000-8000-000000000001";
+const saved = {
+  email: "student@example.test", first_name: "New", last_name: "Student", parent_email: "parent@example.test", parent_name: "Parent",
+  student_verification_token: "student-code", parent_verification_token: "parent-code",
+};
+const env = { SUPABASE_URL: "https://database.example.test", SUPABASE_SERVICE_ROLE_KEY: "service", MAILEROO_API_KEY: "mail" };
+
+const send = async (authorization: string, body: unknown, alreadySent = false, mailWorks = true) => {
+  const originalFetch = globalThis.fetch;
+  const originalEnv = Object.fromEntries(Object.keys(env).map((key) => [key, Deno.env.get(key)]));
+  for (const [key, value] of Object.entries(env)) Deno.env.set(key, value);
+  const recipients: string[] = [];
+  const updates: any[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+    if (url.hostname === "smtp.maileroo.com") {
+      recipients.push((await request.json()).to[0].address);
+      return json({}, mailWorks ? 200 : 500);
+    }
+    if (url.pathname === "/auth/v1/user") return json({ message: "Invalid session" }, 401);
+    if (url.pathname === "/rest/v1/student_registrations") {
+      updates.push(await request.json());
+      const unmatched = alreadySent && url.searchParams.get("verification_sent_at") === "is.null";
+      return unmatched
+        ? json({ code: "PGRST116", details: "The result contains 0 rows", message: "No rows" }, 406)
+        : json(saved);
+    }
+    return json([]);
+  }) as typeof fetch;
+  try {
+    const response = await handler(new Request("https://example.test", { method: "POST", headers: { Authorization: authorization }, body: JSON.stringify(body) }));
+    await response.text();
+    return { status: response.status, recipients, updates };
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(originalEnv)) value === undefined ? Deno.env.delete(key) : Deno.env.set(key, value);
+  }
+};
+const options = { sanitizeOps: false, sanitizeResources: false };
+
+Deno.test("applicants reach only the saved addresses", options, async () => {
+  const { status, recipients } = await send("Bearer anon", { registrationId: id, studentEmail: "attacker@example.test", parentEmail: "attacker@example.test", sendToParent: false });
+  assertEquals(status, 200);
+  assertEquals(recipients, ["student@example.test", "parent@example.test"]);
+});
+
+Deno.test("applicants cannot send twice, administrators can remind", options, async () => {
+  const repeat = await send("Bearer anon", { registrationId: id }, true);
+  assertEquals([repeat.status, repeat.recipients], [409, []]);
+  const reminder = await send("Bearer service", { registrationId: id, sendToStudent: false, isReminder: true }, true);
+  assertEquals([reminder.status, reminder.recipients], [200, ["parent@example.test"]]);
+});
+
+Deno.test("a provider failure lets the applicant retry", options, async () => {
+  const { status, updates } = await send("Bearer anon", { registrationId: id }, false, false);
+  assertEquals(status, 500);
+  assertEquals(updates.at(-1), { verification_sent_at: null });
+});

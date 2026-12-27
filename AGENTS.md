@@ -28,3 +28,7 @@
 - Verify captured provider order, currency and amount against the saved transaction before payment credits.
 - Grade student answers/results in protected database triggers, not the browser; preserve teacher grading and closed results.
 - Assignment downloads use server-checked recipients/release times while retaining staff access.
+- Create parent links only through administrators or registration approval; a self-service insert would let any account read a student's records.
+- Approve registrations only when both emails are verified, and never reset, rename or re-link existing accounts there; the database issues verification codes and email functions read recipients from the saved record.
+- Students submit work but never set marks, feedback, grade, board, fees or enrolment; hide answer correctness until an attempt is submitted, and enforce test windows in database triggers.
+- Run supabase/tests/run.sh against a local PostgreSQL after changing any access rule, and add a check for the new rule there.

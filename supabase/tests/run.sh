@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Rebuilds the schema from the migrations in a throwaway local database, then checks the access rules.
+# Needs a local PostgreSQL 15+ superuser, configured through PGHOST, PGPORT and PGUSER.
+# It drops and recreates $TEST_DB, so it refuses to run against a remote server.
+set -euo pipefail
+case "${PGHOST:-/tmp}" in localhost|127.0.0.1|/*) ;; *) echo "Refusing to run against remote host $PGHOST" >&2; exit 1 ;; esac
+unset PGSERVICE PGHOSTADDR
+export PGHOST="${PGHOST:-/tmp}"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+db="${TEST_DB:-locus_access_rules_test}"
+psql=(psql -X -q -v ON_ERROR_STOP=1 -d "$db")
+
+dropdb --if-exists "$db"
+createdb "$db"
+trap 'dropdb --if-exists "$db"' EXIT
+"${psql[@]}" -f "$root/supabase/tests/platform_stub.sql"
+"${psql[@]}" -c "ALTER DATABASE \"$db\" SET search_path = public, extensions"
+
+for file in "$root"/supabase/migrations/*.sql "$root"/drizzle/migrations/*.sql; do
+  # This file alters public.settings before a later migration creates it, so it cannot run on a clean database.
+  [[ "$file" == *20250215000000_update_settings_branding.sql ]] && continue
+  # pg_cron needs server configuration and nothing under test depends on it.
+  sed -E 's/^CREATE EXTENSION IF NOT EXISTS pg_cron;//' "$file" | PGOPTIONS='-c client_min_messages=error' "${psql[@]}" -1 >/dev/null \
+    || { echo "Migration failed: $file" >&2; exit 1; }
+done
+
+"${psql[@]}" -f "$root/supabase/tests/access_rules.sql"
+echo "Access rule tests passed"

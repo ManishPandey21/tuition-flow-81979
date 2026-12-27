@@ -163,11 +163,9 @@ export const StudentSignupForm = () => {
         return;
       }
 
-      // Generate verification tokens and registration id client-side
+      // The registration id is created here; verification codes are created by the database.
       // (anon has no SELECT policy on student_registrations, so we can't use .select() after insert)
       let registrationId = crypto.randomUUID();
-      const studentToken = crypto.randomUUID();
-      const parentToken = crypto.randomUUID();
 
       let uploadedPhotoUrl: string | null = null;
       if (values.profilePhoto) {
@@ -220,9 +218,6 @@ export const StudentSignupForm = () => {
         approval_status: "pending" as ApprovalStatus,
         registration_source: "self_signup",
         registration_date: format(new Date(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
-        student_verification_token: studentToken,
-        parent_verification_token: parentToken,
-        verification_sent_at: format(new Date(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
         student_email_verified: false,
         parent_email_verified: false,
       };
@@ -234,17 +229,11 @@ export const StudentSignupForm = () => {
       await supabase.functions.invoke("send-email-verification", {
         body: {
           registrationId,
-          studentEmail: values.email,
-          studentName: `${values.firstName} ${values.lastName}`,
-          studentToken,
-          parentEmail: values.parentEmail,
-          parentName: values.parentName,
-          parentToken,
         },
       });
 
       await supabase.functions.invoke("notify-admin-new-student", {
-        body: { registrationId, studentToken },
+        body: { registrationId },
       });
 
       toast({

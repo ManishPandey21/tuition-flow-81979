@@ -40,7 +40,5 @@ export interface StudentRegistration {
   registration_source?: "self_signup" | "admin_created";
   student_email_verified?: boolean;
   parent_email_verified?: boolean;
-  student_verification_token?: string | null;
-  parent_verification_token?: string | null;
   verification_sent_at?: string | null;
 }

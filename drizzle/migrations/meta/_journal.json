@@ -92,6 +92,13 @@
       "when": 1798359353715,
       "tag": "0012_protect_test_grades_and_assignment_downloads",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798361112906,
+      "tag": "0013_close_access_rule_gaps",
+      "breakpoints": true
     }
   ]
 }

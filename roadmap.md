@@ -1,3 +1,10 @@
+# Selected security findings
+- [x] Fixed and marked 38 selected findings; deployed changed senders and payment verification, with security tests passing.
+- [ ] Verify Maileroo delivery updates; awaiting verification credentials and approval of rejecting unsigned updates.
+- [ ] Protect individual answer marks and overall test results; awaiting confirmation to move automatic grading to trusted server processing.
+- [ ] Restrict assignment-file downloads; awaiting confirmation of whether teachers should access only their classes.
+- [ ] Enable leaked-password checking; awaiting the hosted Email Password HIBP Check setting.
+
 # Assignment release timing
 - [x] Preserve selected recipients during assignment edits; verified Aanya is preselected, an unchanged real save preserves her link without recipient writes, empty selections cannot save, and failed loads block saving until retry succeeds.
 - [x] Fix student assignment listing and first-submission controls; verified Aanya sees Math Oct-15, can enter text and attach files, and successfully submitted and downloaded a file on a temporary test assignment; real homework unchanged.

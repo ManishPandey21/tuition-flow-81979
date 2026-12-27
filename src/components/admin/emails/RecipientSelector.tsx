@@ -40,7 +40,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
   useEffect(() => {
     const fetchRecipients = async () => {
       let query;
-      let filter: any = { type: selectionType };
+      const filter: any = { type: selectionType };
 
       if (type === 'parents') {
         query = supabase
@@ -154,7 +154,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
                 <Label htmlFor="single" className="font-medium">Single {type === 'parents' ? 'Parent' : 'Student'}</Label>
                 {selectionType === 'single' && (
                   <Select value={selectedId} onValueChange={setSelectedId}>
-                    <SelectTrigger className="mt-2">
+                    <SelectTrigger className="mt-2" aria-label={type === 'parents' ? 'Parent' : 'Student'}>
                       <SelectValue placeholder={`Select ${type === 'parents' ? 'parent' : 'student'}`} />
                     </SelectTrigger>
                     <SelectContent>
@@ -176,7 +176,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
                 <Label htmlFor="grade" className="font-medium">All {type === 'parents' ? 'Parents' : 'Students'} from a Grade</Label>
                 {selectionType === 'grade' && (
                   <Select value={selectedGrade} onValueChange={setSelectedGrade}>
-                    <SelectTrigger className="mt-2">
+                    <SelectTrigger className="mt-2" aria-label="Select grade">
                       <SelectValue placeholder="Select grade" />
                     </SelectTrigger>
                     <SelectContent>
@@ -197,7 +197,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
                 <Label htmlFor="board" className="font-medium">All {type === 'parents' ? 'Parents' : 'Students'} from a Board</Label>
                 {selectionType === 'board' && (
                   <Select value={selectedBoard} onValueChange={setSelectedBoard}>
-                    <SelectTrigger className="mt-2">
+                    <SelectTrigger className="mt-2" aria-label="Select board">
                       <SelectValue placeholder="Select board" />
                     </SelectTrigger>
                     <SelectContent>

@@ -199,7 +199,7 @@ const AITestGeneration = () => {
                 value={formData.subject} 
                 onValueChange={(value) => setFormData({ ...formData, subject: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Subject">
                   <SelectValue placeholder="Select subject" />
                 </SelectTrigger>
                 <SelectContent>
@@ -217,7 +217,7 @@ const AITestGeneration = () => {
                 value={formData.grade} 
                 onValueChange={(value) => setFormData({ ...formData, grade: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Grade/Class">
                   <SelectValue placeholder="Select grade" />
                 </SelectTrigger>
                 <SelectContent>
@@ -236,7 +236,7 @@ const AITestGeneration = () => {
                 value={formData.topic} 
                 onValueChange={(value) => setFormData({ ...formData, topic: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Topic">
                   <SelectValue placeholder="Select topic" />
                 </SelectTrigger>
                 <SelectContent>
@@ -253,7 +253,7 @@ const AITestGeneration = () => {
             <div className="space-y-2">
               <Label htmlFor="board">Board</Label>
               <Select value={formData.board || "not_specified"} onValueChange={(value) => setFormData({ ...formData, board: value === "not_specified" ? "" : value })}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Board">
                   <SelectValue placeholder="Select board" />
                 </SelectTrigger>
                 <SelectContent>
@@ -270,7 +270,7 @@ const AITestGeneration = () => {
             <div className="space-y-2">
               <Label htmlFor="difficulty">Difficulty Level</Label>
               <Select value={formData.difficulty} onValueChange={(value) => setFormData({ ...formData, difficulty: value })}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Difficulty Level">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -395,7 +395,7 @@ const AITestGeneration = () => {
                           className={`p-2 rounded ${option.is_correct ? "bg-green-50 border border-green-200" : "bg-secondary"}`}
                         >
                           {String.fromCharCode(65 + optIndex)}. {option.text}
-                          {option.is_correct && <span className="ml-2 text-green-600 font-semibold">✓ Correct</span>}
+                          {option.is_correct && <span className="ml-2 text-green-700 font-semibold">✓ Correct</span>}
                         </div>
                       ))}
                     </div>
@@ -403,7 +403,7 @@ const AITestGeneration = () => {
 
                   {question.correct_answer && (
                     <div className="mt-3">
-                      <p className="text-sm font-semibold text-green-600">Answer: {question.correct_answer}</p>
+                      <p className="text-sm font-semibold text-green-700">Answer: {question.correct_answer}</p>
                     </div>
                   )}
 

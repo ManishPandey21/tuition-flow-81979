@@ -118,13 +118,13 @@ export function PerformanceReportCard({ data }: PerformanceReportCardProps) {
                     {subject.trend !== 0 && (
                       <div className="flex items-center gap-1">
                         {subject.trend > 0 ? (
-                          <TrendingUp className="h-4 w-4 text-green-500" />
+                          <TrendingUp className="h-4 w-4 text-green-700" />
                         ) : (
-                          <TrendingDown className="h-4 w-4 text-red-500" />
+                          <TrendingDown className="h-4 w-4 text-red-700" />
                         )}
                         <span
                           className={`text-sm ${
-                            subject.trend > 0 ? "text-green-500" : "text-red-500"
+                            subject.trend > 0 ? "text-green-700" : "text-red-700"
                           }`}
                         >
                           {subject.trend > 0 ? "+" : ""}
@@ -174,7 +174,7 @@ export function PerformanceReportCard({ data }: PerformanceReportCardProps) {
           {data.strengths.length > 0 && (
             <div>
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <Award className="h-5 w-5 text-green-500" />
+                <Award className="h-5 w-5 text-green-700" />
                 Strengths
               </h3>
               <ul className="list-disc list-inside space-y-2 p-4 bg-green-50 dark:bg-green-950/20 rounded-lg">

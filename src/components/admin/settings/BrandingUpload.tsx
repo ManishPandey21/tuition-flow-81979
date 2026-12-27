@@ -193,6 +193,7 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
             <div className="flex-1">
               <Input
                 type="file"
+                aria-label="Light logo file"
                 accept="image/*"
                 onChange={(e) => handleFileChange(e, setLightLogo)}
               />
@@ -222,6 +223,7 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
             <div className="flex-1">
               <Input
                 type="file"
+                aria-label="Dark logo file"
                 accept="image/*"
                 onChange={(e) => handleFileChange(e, setDarkLogo)}
               />
@@ -251,6 +253,7 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
             <div className="flex-1">
               <Input
                 type="file"
+                aria-label="Favicon file"
                 accept=".ico,.png,.jpg,.jpeg,.svg"
                 onChange={(e) => handleFileChange(e, setFavicon, 1)}
               />
@@ -274,12 +277,13 @@ const BrandingUpload = ({ settings, onUpdate }: BrandingUploadProps) => {
             Promotional Video
           </Label>
           <p className="text-xs text-muted-foreground">
-            Video shown on landing and login pages. Plays automatically (muted). Recommended: MP4 format, max 50MB.
+            Video shown on the landing page. Plays automatically (muted), except for visitors who ask for reduced motion. Recommended: MP4 format, max 50MB.
           </p>
           <div className="flex items-start gap-4">
             <div className="flex-1">
               <Input
                 type="file"
+                aria-label="Promotional video file"
                 accept="video/mp4,video/webm"
                 onChange={(e) => handleFileChange(e, setPromoVideo, 50)}
               />

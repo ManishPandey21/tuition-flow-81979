@@ -108,13 +108,13 @@ const TestList = () => {
       case "draft":
         return "bg-gray-500";
       case "scheduled":
-        return "bg-blue-500";
+        return "bg-blue-700";
       case "active":
-        return "bg-green-500";
+        return "bg-green-700";
       case "completed":
-        return "bg-purple-500";
+        return "bg-purple-700";
       case "archived":
-        return "bg-orange-500";
+        return "bg-orange-700";
       default:
         return "bg-gray-500";
     }
@@ -132,8 +132,8 @@ const TestList = () => {
         {tests.map((test) => (
         <Card key={test.id}>
           <CardHeader>
-            <div className="flex justify-between items-start">
-              <div className="flex-1">
+            <div className="flex flex-wrap justify-between items-start gap-3">
+              <div className="flex-1 min-w-[12rem]">
                 <h3 className="font-semibold text-lg mb-2">{test.title}</h3>
                 {test.description && (
                   <p className="text-sm text-muted-foreground mb-3">
@@ -175,8 +175,8 @@ const TestList = () => {
                   )}
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button 
+              <div className="flex flex-wrap gap-2">
+                <Button aria-label="Download Test PDF"
                   variant="ghost" 
                   size="sm"
                   onClick={() => handleDownloadPDF(test.id, test.title)}
@@ -185,7 +185,7 @@ const TestList = () => {
                 >
                   <Download className={`h-4 w-4 ${downloadingTestId === test.id ? "animate-pulse" : ""}`} />
                 </Button>
-                <Button 
+                <Button aria-label="Download Answer Sheet"
                   variant="ghost" 
                   size="sm"
                   onClick={() => handleDownloadAnswerSheet(test.id, test.title)}
@@ -194,7 +194,7 @@ const TestList = () => {
                 >
                   <FileCheck className={`h-4 w-4 ${downloadingAnswerSheetId === test.id ? "animate-pulse" : ""}`} />
                 </Button>
-                <Button 
+                <Button aria-label="View Results"
                   variant="ghost" 
                   size="sm"
                   onClick={() => navigate(`/teacher/test-results/${test.id}`)}
@@ -202,7 +202,7 @@ const TestList = () => {
                 >
                   <BarChart3 className="h-4 w-4" />
                 </Button>
-                <Button 
+                <Button aria-label="Enter Offline Scores"
                   variant="ghost" 
                   size="sm"
                   onClick={() => navigate(`/teacher/offline-scores/${test.id}`)}
@@ -210,7 +210,7 @@ const TestList = () => {
                 >
                   <FileEdit className="h-4 w-4" />
                 </Button>
-                <Button 
+                <Button aria-label="Preview"
                   variant="ghost" 
                   size="sm"
                   onClick={() => {
@@ -221,7 +221,7 @@ const TestList = () => {
                 >
                   <Eye className="h-4 w-4" />
                 </Button>
-                <Button 
+                <Button aria-label="Edit"
                   variant="ghost" 
                   size="sm"
                   onClick={() => navigate(`/admin/tests/edit/${test.id}`)}
@@ -229,7 +229,7 @@ const TestList = () => {
                 >
                   <Edit className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="sm" title="Delete">
+                <Button aria-label="Delete" variant="ghost" size="sm" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

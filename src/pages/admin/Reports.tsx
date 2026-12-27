@@ -140,7 +140,7 @@ const Reports = () => {
 
         {/* Report Categories */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
             {reportCategories.map(category => (
               <TabsTrigger key={category.id} value={category.id}>
                 {category.title.split(' ')[0]}

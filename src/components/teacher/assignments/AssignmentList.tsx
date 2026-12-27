@@ -75,8 +75,8 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "published": return "bg-green-500";
-      case "draft": return "bg-yellow-500";
+      case "published": return "bg-green-700";
+      case "draft": return "bg-yellow-700";
       case "archived": return "bg-gray-500";
       default: return "bg-gray-500";
     }
@@ -84,9 +84,9 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
 
   const getDifficultyColor = (level: string) => {
     switch (level) {
-      case "easy": return "bg-blue-500";
-      case "medium": return "bg-orange-500";
-      case "hard": return "bg-red-500";
+      case "easy": return "bg-blue-700";
+      case "medium": return "bg-orange-700";
+      case "hard": return "bg-red-700";
       default: return "bg-gray-500";
     }
   };
@@ -108,7 +108,7 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full md:w-[180px]">
+          <SelectTrigger className="w-full md:w-[180px]" aria-label="Filter by status">
             <SelectValue placeholder="Filter by status" />
           </SelectTrigger>
           <SelectContent>
@@ -119,7 +119,7 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
           </SelectContent>
         </Select>
         <Select value={subjectFilter} onValueChange={setSubjectFilter}>
-          <SelectTrigger className="w-full md:w-[180px]">
+          <SelectTrigger className="w-full md:w-[180px]" aria-label="Filter by subject">
             <SelectValue placeholder="Filter by subject" />
           </SelectTrigger>
           <SelectContent>
@@ -163,19 +163,19 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button
+                    <Button aria-label={`View submissions for ${assignment.title}`}
                       variant="ghost"
                       size="sm"
                       onClick={() => navigate(`/teacher/assignment/${assignment.id}/grade`)}
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => onEdit?.(assignment)}>
+                    <Button aria-label={`Edit ${assignment.title}`} variant="ghost" size="sm" onClick={() => onEdit?.(assignment)}>
                       <Edit className="h-4 w-4" />
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="sm">
+                        <Button aria-label={`Delete ${assignment.title}`} variant="ghost" size="sm">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </AlertDialogTrigger>

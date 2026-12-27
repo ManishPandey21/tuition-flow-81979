@@ -34,9 +34,9 @@ const AssignmentCalendar = () => {
 
   const getDifficultyColor = (level: string | null) => {
     switch (level) {
-      case "easy": return "bg-blue-500";
-      case "medium": return "bg-orange-500";
-      case "hard": return "bg-red-500";
+      case "easy": return "bg-blue-700";
+      case "medium": return "bg-orange-700";
+      case "hard": return "bg-red-700";
       default: return "bg-gray-500";
     }
   };

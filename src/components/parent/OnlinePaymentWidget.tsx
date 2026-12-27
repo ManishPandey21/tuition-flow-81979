@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CreditCard, Loader2, DollarSign } from "lucide-react";
+import { CreditCard, Loader2 } from "lucide-react";
 
 interface Student {
   id: string;
@@ -29,6 +29,8 @@ interface StudentFee {
   fee_structures: {
     name: string;
   };
+  /** What is still owed after recorded payments; matches what checkout charges. */
+  unpaid: number;
 }
 
 interface OnlinePaymentWidgetProps {
@@ -65,7 +67,8 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
         total_amount,
         final_amount,
         fee_structure_id,
-        fee_structures (name)
+        fee_structures (name),
+        fee_payments (amount)
       `)
       .eq("student_id", student.id);
 
@@ -76,16 +79,21 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
     }
 
     if (feesData) {
-      setFees(feesData);
-      const total = feesData.reduce((sum, fee) => sum + fee.final_amount, 0);
-      setOutstandingBalance(total);
+      const unpaidFees = feesData
+        .map((fee) => {
+          const paid = (fee.fee_payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0);
+          return { ...fee, unpaid: Math.max(0, Math.round((Number(fee.final_amount) - paid) * 100) / 100) };
+        })
+        .filter((fee) => fee.unpaid > 0);
+      setFees(unpaidFees);
+      setOutstandingBalance(unpaidFees.reduce((sum, fee) => sum + fee.unpaid, 0));
     }
     setLoadingFees(false);
   };
 
   useEffect(() => {
     if (selectedFee) {
-      setAmount(selectedFee.final_amount.toString());
+      setAmount(selectedFee.unpaid.toFixed(2));
     }
   }, [selectedFee]);
 
@@ -101,8 +109,8 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
       return;
     }
 
-    if (paymentAmount > selectedFee.final_amount) {
-      toast.error("Amount cannot exceed the fee amount");
+    if (paymentAmount > selectedFee.unpaid) {
+      toast.error("Amount cannot exceed the unpaid balance");
       return;
     }
 
@@ -216,7 +224,6 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
         <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
           <span className="text-sm text-muted-foreground">Outstanding Balance</span>
           <span className="text-lg font-bold text-primary flex items-center gap-1">
-            <DollarSign className="h-4 w-4" />
             ₹{outstandingBalance.toFixed(2)}
           </span>
         </div>
@@ -230,13 +237,13 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
               setSelectedFee(fee || null);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Select Fee">
               <SelectValue placeholder="Choose a fee to pay" />
             </SelectTrigger>
             <SelectContent>
               {fees.map((fee) => (
                 <SelectItem key={fee.id} value={fee.id}>
-                  {fee.fee_structures?.name || "Unknown"} - ₹{fee.final_amount.toFixed(2)}
+                  {fee.fee_structures?.name || "Unknown"} - ₹{fee.unpaid.toFixed(2)}
                 </SelectItem>
               ))}
             </SelectContent>

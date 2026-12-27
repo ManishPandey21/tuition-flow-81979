@@ -1,9 +1,10 @@
 import React from "react";
+import { isRecoveryVisit } from "@/lib/auth/passwordRecovery";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useClearCacheOnUserChange } from "@/hooks/useClearCacheOnUserChange";
 import { BrandingHead } from "@/components/BrandingHead";
 import Landing from "./pages/Landing";
@@ -46,6 +47,26 @@ import ParentSchoolCalendar from "./pages/parent/SchoolCalendar";
 import ParentReportCards from "./pages/parent/ReportCards";
 import StudentSignupPage from "./pages/student/StudentSignup";
 import ParentProfile from "./pages/profile/ParentProfile";
+import ResetPassword from "./pages/ResetPassword";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { RouteTitle } from "@/components/RouteTitle";
+
+// Reset links open the home page if the reset address isn't on the project's allowed list.
+const PasswordRecoveryRedirect = () => {
+  const navigate = useNavigate();
+  const handled = React.useRef(false);
+  React.useEffect(() => {
+    // Only on arrival: navigate changes with every page, and people must be able to leave.
+    if (handled.current) return;
+    handled.current = true;
+    if (isRecoveryVisit() && window.location.pathname !== "/reset-password") navigate("/reset-password", { replace: true });
+  }, [navigate]);
+  return null;
+};
+
+const PageErrorBoundary = ({ children }: { children: React.ReactNode }) => (
+  <ErrorBoundary resetKey={useLocation().pathname}>{children}</ErrorBoundary>
+);
 
 // Wrapper component that handles cache clearing on user changes
 const AppContent = () => {
@@ -55,9 +76,13 @@ const AppContent = () => {
     <>
       <BrandingHead />
       <BrowserRouter>
+      <RouteTitle />
+      <PasswordRecoveryRedirect />
+      <PageErrorBoundary>
       <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/student-signup" element={<StudentSignupPage />} />
           <Route path="/dashboard/student" element={<StudentDashboard />} />
           <Route path="/dashboard/teacher" element={<TeacherDashboard />} />
@@ -98,6 +123,7 @@ const AppContent = () => {
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+      </PageErrorBoundary>
       </BrowserRouter>
     </>
   );

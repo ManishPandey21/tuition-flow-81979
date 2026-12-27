@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +34,7 @@ const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [formError, setFormError] = useState("");
 
   useEffect(() => {
     const redirectAuthorizedUser = async () => {
@@ -55,6 +57,7 @@ const Auth = () => {
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setFormError("");
 
     try {
       const validated = authSchema.parse({ email, password });
@@ -71,17 +74,9 @@ const Auth = () => {
 
       if (error) {
         if (error.message.includes("Invalid login credentials")) {
-          toast({
-            title: "Login Failed",
-            description: "Invalid email or password. Please try again.",
-            variant: "destructive",
-          });
+          setFormError("Invalid email or password. Please try again.");
         } else {
-          toast({
-            title: "Error",
-            description: error.message,
-            variant: "destructive",
-          });
+          setFormError(error.message);
         }
       } else {
         const approvalStatus = signInData.session?.user.user_metadata?.approval_status as string | undefined;
@@ -89,21 +84,13 @@ const Auth = () => {
 
         if (approvalStatus === "pending") {
           await supabase.auth.signOut();
-          toast({
-            title: "Approval Required",
-            description: "Your account is pending admin approval.",
-            variant: "destructive",
-          });
+          setFormError("Your account is pending admin approval.");
           return;
         }
 
         if (approvalStatus === "rejected") {
           await supabase.auth.signOut();
-          toast({
-            title: "Registration Rejected",
-            description: `Your account registration was rejected. Reason: ${rejectionReason || "No reason provided"}`,
-            variant: "destructive",
-          });
+          setFormError(`Your account registration was rejected. Reason: ${rejectionReason || "No reason provided"}`);
           return;
         }
 
@@ -114,11 +101,7 @@ const Auth = () => {
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
-        toast({
-          title: "Validation Error",
-          description: error.errors[0].message,
-          variant: "destructive",
-        });
+        setFormError(error.errors[0].message);
       }
     } finally {
       setIsLoading(false);
@@ -128,6 +111,7 @@ const Auth = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setFormError("");
 
     try {
       const validated = authSchema.parse({ email, password, fullName });
@@ -148,17 +132,9 @@ const Auth = () => {
 
       if (error) {
         if (error.message.includes("already registered")) {
-          toast({
-            title: "Account Exists",
-            description: "This email is already registered. Please sign in instead.",
-            variant: "destructive",
-          });
+          setFormError("This email is already registered. Please sign in instead.");
         } else {
-          toast({
-            title: "Error",
-            description: error.message,
-            variant: "destructive",
-          });
+          setFormError(error.message);
         }
       } else {
         toast({
@@ -168,11 +144,7 @@ const Auth = () => {
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
-        toast({
-          title: "Validation Error",
-          description: error.errors[0].message,
-          variant: "destructive",
-        });
+        setFormError(error.errors[0].message);
       }
     } finally {
       setIsLoading(false);
@@ -185,6 +157,7 @@ const Auth = () => {
 
   // Redirect students to self-registration page when they try to sign up
   const handleTabChange = (value: string) => {
+    setFormError("");
     if (value === "signup" && role === "student") {
       navigate("/student-signup");
     }
@@ -211,7 +184,7 @@ const Auth = () => {
               className="w-10 h-10 rounded-xl object-contain"
             />
             <div>
-              <h1 className="text-lg font-bold text-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
+              <p className="text-lg font-bold text-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
               <p className="text-xs text-muted-foreground">Tuition Management System</p>
             </div>
           </div>
@@ -226,26 +199,18 @@ const Auth = () => {
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 flex items-center justify-center p-4">
+      <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md">
           <Card className="shadow-large">
           <CardHeader className="space-y-1">
-            {/* Promotional Video */}
-            {branding?.promoVideoUrl && (
-              <div className="mb-4 rounded-lg overflow-hidden max-w-[200px] mx-auto">
-                <video
-                  src={branding.promoVideoUrl}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="w-full"
-                />
-              </div>
-            )}
-            <CardTitle className="text-2xl text-center">
+            <img
+              src={branding?.logoDarkUrl || "/images/logo-dark.jpg"}
+              alt=""
+              className="mb-4 w-[200px] aspect-square rounded-lg object-contain mx-auto"
+            />
+            <h1 className="text-2xl font-semibold leading-none tracking-tight text-center">
               {getRoleTitle()} Portal
-            </CardTitle>
+            </h1>
             <CardDescription className="text-center">
               {role === "student" 
                 ? "Sign in to access your account" 
@@ -266,10 +231,16 @@ const Auth = () => {
                   {(role === 'student' || role === 'parent') && <TabsList className="grid w-full grid-cols-2 mt-2"><TabsTrigger value="email">Email</TabsTrigger><TabsTrigger value="phone">Phone OTP</TabsTrigger></TabsList>}
                   <TabsContent value="email">
                 <form onSubmit={handleSignIn} className="space-y-4">
+                  {formError && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{formError}</AlertDescription>
+                    </Alert>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="signin-email">Email</Label>
                     <Input
                       id="signin-email"
+                      autoComplete="username"
                       type="email"
                       placeholder="name@example.com"
                       value={email}
@@ -278,9 +249,13 @@ const Auth = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signin-password">Password</Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="signin-password">Password</Label>
+                      <Link to="/reset-password" className="text-sm text-primary underline-offset-4 hover:underline">Forgot password?</Link>
+                    </div>
                     <Input
                       id="signin-password"
+                      autoComplete="current-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -302,10 +277,16 @@ const Auth = () => {
               
               <TabsContent value="signup">
                 <form onSubmit={handleSignUp} className="space-y-4">
+                  {formError && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{formError}</AlertDescription>
+                    </Alert>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="signup-name">Full Name</Label>
                     <Input
                       id="signup-name"
+                      autoComplete="name"
                       type="text"
                       placeholder="John Doe"
                       value={fullName}
@@ -317,6 +298,7 @@ const Auth = () => {
                     <Label htmlFor="signup-email">Email</Label>
                     <Input
                       id="signup-email"
+                      autoComplete="email"
                       type="email"
                       placeholder="name@example.com"
                       value={email}
@@ -328,6 +310,7 @@ const Auth = () => {
                     <Label htmlFor="signup-password">Password</Label>
                     <Input
                       id="signup-password"
+                      autoComplete="new-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -347,7 +330,7 @@ const Auth = () => {
           </CardContent>
         </Card>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

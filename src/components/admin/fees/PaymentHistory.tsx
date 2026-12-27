@@ -148,7 +148,7 @@ export const PaymentHistory = () => {
             <div>
               <Label>Payment Method</Label>
               <Select value={paymentMethodFilter} onValueChange={setPaymentMethodFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Payment Method">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

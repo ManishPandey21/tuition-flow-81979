@@ -61,10 +61,10 @@ const AssignmentStatistics = ({ assignmentId }: AssignmentStatisticsProps) => {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Graded</CardTitle>
-          <CheckCircle className="h-4 w-4 text-green-600" />
+          <CheckCircle className="h-4 w-4 text-green-700" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-green-600">{stats.graded}</div>
+          <div className="text-2xl font-bold text-green-700">{stats.graded}</div>
           <p className="text-xs text-muted-foreground mt-1">
             {stats.total - stats.graded} pending
           </p>
@@ -74,12 +74,12 @@ const AssignmentStatistics = ({ assignmentId }: AssignmentStatisticsProps) => {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">On Time</CardTitle>
-          <Clock className="h-4 w-4 text-blue-600" />
+          <Clock className="h-4 w-4 text-blue-700" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-blue-600">{stats.onTime}</div>
+          <div className="text-2xl font-bold text-blue-700">{stats.onTime}</div>
           <p className="text-xs text-muted-foreground mt-1">
-            <span className="text-orange-600">{stats.late}</span> late submissions
+            <span className="text-orange-700">{stats.late}</span> late submissions
           </p>
         </CardContent>
       </Card>
@@ -87,10 +87,10 @@ const AssignmentStatistics = ({ assignmentId }: AssignmentStatisticsProps) => {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Average Marks</CardTitle>
-          <TrendingUp className="h-4 w-4 text-purple-600" />
+          <TrendingUp className="h-4 w-4 text-purple-700" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-purple-600">{stats.avgMarks}</div>
+          <div className="text-2xl font-bold text-purple-700">{stats.avgMarks}</div>
           <p className="text-xs text-muted-foreground mt-1">
             Class average
           </p>

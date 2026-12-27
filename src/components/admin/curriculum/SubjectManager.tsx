@@ -172,7 +172,7 @@ const SubjectManager = () => {
           <div className="space-y-2">
             <Label>Board</Label>
             <Select value={filterBoard} onValueChange={setFilterBoard}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Board">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -189,7 +189,7 @@ const SubjectManager = () => {
           <div className="space-y-2">
             <Label>Grade</Label>
             <Select value={filterGrade} onValueChange={setFilterGrade}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Grade">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -208,13 +208,14 @@ const SubjectManager = () => {
             <div className="flex items-center space-x-2 pt-2">
               <Switch
                 checked={showInactive}
+                aria-label="Show inactive subjects"
                 onCheckedChange={setShowInactive}
               />
             </div>
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button onClick={() => setIsFormOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add Subject
@@ -248,6 +249,7 @@ const SubjectManager = () => {
                 </div>
                 <Switch
                   checked={subject.is_active}
+                  aria-label={`${subject.subject_name} is active`}
                   onCheckedChange={(checked) =>
                     toggleActiveMutation.mutate({ id: subject.id, is_active: checked })
                   }

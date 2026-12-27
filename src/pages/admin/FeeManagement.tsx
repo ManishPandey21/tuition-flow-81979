@@ -32,7 +32,7 @@ const FeeManagement = () => {
     <DashboardLayout role="admin" user={user}>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">Fee Management</h2>
+          <h1 className="text-3xl font-bold text-foreground">Fee Management</h1>
           <p className="text-muted-foreground mt-1">Manage fee structures, assignments, and payments</p>
         </div>
 

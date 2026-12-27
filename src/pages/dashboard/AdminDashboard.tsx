@@ -1,6 +1,6 @@
 import { AdminRegistrationWorkspace } from "@/components/admin/AdminRegistrationWorkspace";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
@@ -437,7 +437,7 @@ const AdminDashboard = () => {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold text-foreground">Admin Dashboard</h2>
+            <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
             <p className="text-muted-foreground mt-1">Institute overview and management</p>
           </div>
           <Button onClick={() => navigate("/announcements")}>
@@ -476,7 +476,7 @@ const AdminDashboard = () => {
           <Card className="shadow-soft border-l-4 border-l-orange-500">
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-orange-500" />
+                <AlertCircle className="w-5 h-5 text-orange-700" />
                 Fee Defaulters
               </CardTitle>
             </CardHeader>
@@ -496,7 +496,7 @@ const AdminDashboard = () => {
           <Card className="shadow-soft border-l-4 border-l-green-500">
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-green-500" />
+                <CheckCircle className="w-5 h-5 text-green-700" />
                 Attendance Rate
               </CardTitle>
             </CardHeader>
@@ -516,7 +516,7 @@ const AdminDashboard = () => {
           <Card className="shadow-soft border-l-4 border-l-blue-500">
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-blue-500" />
+                <TrendingUp className="w-5 h-5 text-blue-700" />
                 Total Revenue
               </CardTitle>
             </CardHeader>
@@ -554,7 +554,7 @@ const AdminDashboard = () => {
                       <Icon className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-foreground">{action.title}</h4>
+                      <h3 className="font-semibold text-foreground">{action.title}</h3>
                       <p className="text-sm text-muted-foreground mt-1">{action.description}</p>
                     </div>
                   </button>
@@ -612,7 +612,7 @@ const AdminDashboard = () => {
                       dataKey="count"
                     >
                       {gradeDistribution.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        <Cell key={`cell-${index}`} aria-label={`${entry.grade}: ${entry.count}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
                     <Tooltip />
@@ -634,7 +634,7 @@ const AdminDashboard = () => {
                   <p className="text-sm text-muted-foreground">No recent enrollments</p>
                 ) : (
                   recentEnrollments.map((enrollment) => (
-                    <div key={enrollment.id} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer" onClick={() => navigate(`/admin/students/${enrollment.id}`)}>
+                    <Link key={enrollment.id} to={`/admin/students/${enrollment.id}`} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded bg-gradient-primary flex items-center justify-center">
                           <GraduationCap className="w-4 h-4 text-white" />
@@ -645,7 +645,7 @@ const AdminDashboard = () => {
                         </div>
                       </div>
                       <span className="text-xs text-muted-foreground">{formatDate(enrollment.created_at)}</span>
-                    </div>
+                    </Link>
                   ))
                 )}
               </div>
@@ -709,11 +709,11 @@ const AdminDashboard = () => {
               </div>
               <div className="p-4 rounded-lg bg-muted">
                 <p className="text-sm text-muted-foreground">Defaulters</p>
-                <p className="text-2xl font-bold text-orange-600 mt-1">{defaultersCount}</p>
+                <p className="text-2xl font-bold text-orange-700 mt-1">{defaultersCount}</p>
               </div>
               <div className="p-4 rounded-lg bg-muted">
                 <p className="text-sm text-muted-foreground">Collection Rate</p>
-                <p className="text-2xl font-bold text-green-600 mt-1">
+                <p className="text-2xl font-bold text-green-700 mt-1">
                   {totalStudents > 0 ? Math.round(((totalStudents - defaultersCount) / totalStudents) * 100) : 0}%
                 </p>
               </div>

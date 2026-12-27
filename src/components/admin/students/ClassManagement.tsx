@@ -393,7 +393,7 @@ export const ClassManagement = () => {
               <div>
                 <Label>Grade</Label>
                 <Select value={newClass.grade} onValueChange={(v) => setNewClass({ ...newClass, grade: v })}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Grade">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -483,7 +483,7 @@ export const ClassManagement = () => {
               <div>
                 <Label>Assign Teacher (Optional)</Label>
                 <Select value={newClass.teacher_id} onValueChange={(v) => setNewClass({ ...newClass, teacher_id: v })}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Assign Teacher (Optional)">
                     <SelectValue placeholder="Select a teacher..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -582,7 +582,7 @@ export const ClassManagement = () => {
                           <div>
                             <Label>Select Student</Label>
                             <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Select Student">
                                 <SelectValue placeholder="Choose a student..." />
                               </SelectTrigger>
                               <SelectContent>
@@ -602,7 +602,7 @@ export const ClassManagement = () => {
                         </div>
                       </DialogContent>
                     </Dialog>
-                    <Button variant="ghost" size="sm" onClick={() => removeClass(cls.id)}>
+                    <Button aria-label={`Delete class ${cls.name}`} variant="ghost" size="sm" onClick={() => removeClass(cls.id)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </TableCell>
@@ -622,7 +622,7 @@ export const ClassManagement = () => {
               <div>
                 <Label>Select Teacher</Label>
                 <Select onValueChange={assignTeacher}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Select Teacher">
                     <SelectValue placeholder="Choose a teacher..." />
                   </SelectTrigger>
                   <SelectContent>

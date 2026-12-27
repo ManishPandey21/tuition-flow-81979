@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import TestCreation from "@/components/admin/tests/TestCreation";
 import QuestionBank from "@/components/admin/tests/QuestionBank";
 import TestList from "@/components/admin/tests/TestList";
@@ -12,25 +11,11 @@ import AITestGeneration from "@/components/admin/tests/AITestGeneration";
 
 const TestManagement = () => {
   const [activeTab, setActiveTab] = useState("tests");
-  const navigate = useNavigate();
+  const user = useCurrentUser();
 
   return (
-    <div className="min-h-screen">
-      {/* Navbar */}
-      <div className="bg-background border-b sticky top-0 z-10">
-        <div className="container mx-auto px-6 py-4">
-          <Button
-            onClick={() => navigate("/dashboard/admin")}
-            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Dashboard
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="container mx-auto p-6 space-y-6">
+    <DashboardLayout role="admin" user={user}>
+      <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Test Management</h1>
           <p className="text-muted-foreground mt-2">
@@ -39,7 +24,7 @@ const TestManagement = () => {
         </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
           <TabsTrigger value="tests">Tests</TabsTrigger>
           <TabsTrigger value="create">Create Test</TabsTrigger>
           <TabsTrigger value="ai-generate">AI Generate</TabsTrigger>
@@ -108,7 +93,7 @@ const TestManagement = () => {
         </TabsContent>
       </Tabs>
       </div>
-    </div>
+    </DashboardLayout>
   );
 };
 

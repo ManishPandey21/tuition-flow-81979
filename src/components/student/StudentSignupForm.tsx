@@ -313,7 +313,7 @@ export const StudentSignupForm = () => {
                 <div className="flex gap-2">
                   <LabelledFileInput onFile={(file) => handlePhotoChange(file)} />
                   {photoPreview && (
-                    <Button variant="ghost" size="icon" onClick={() => { form.setValue("profilePhoto", undefined); setPhotoPreview(null); }}>
+                    <Button aria-label="Remove photo" variant="ghost" size="icon" onClick={() => { form.setValue("profilePhoto", undefined); setPhotoPreview(null); }}>
                       <X className="h-4 w-4" />
                     </Button>
                   )}
@@ -500,10 +500,12 @@ export const StudentSignupForm = () => {
             <FormField control={form.control} name="terms" render={({ field }) => (
               <FormItem>
                 <div className="flex items-start space-x-3 rounded-md border p-4">
-                  <Checkbox 
-                    checked={field.value} 
-                    onCheckedChange={(checked) => field.onChange(checked === true)} 
-                  />
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                    />
+                  </FormControl>
                   <div className="space-y-1">
                     <FormLabel>Accept Terms & Conditions</FormLabel>
                     <p className="text-sm text-muted-foreground">I agree to the platform policies and confirm the information provided is accurate.</p>
@@ -526,13 +528,13 @@ export const StudentSignupForm = () => {
   return (
     <Card className="shadow-large">
       <CardHeader>
-        <CardTitle>Student Self Registration</CardTitle>
+        <h1 className="text-2xl font-semibold leading-none tracking-tight">Student Self Registration</h1>
         <CardDescription>Submit your details to request access. An admin will approve your account.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
           {steps.map((item, index) => (
-            <div key={item.title} className={`p-3 rounded-lg border ${index === step ? "border-primary bg-primary/5" : "border-border"}`}>
+            <div key={item.title} aria-current={index === step ? "step" : undefined} className={`p-3 rounded-lg border ${index === step ? "border-primary bg-primary/5" : "border-border"}`}>
               <div className="text-sm font-semibold text-foreground">Step {index + 1}</div>
               <div className="text-base font-bold">{item.title}</div>
               <div className="text-xs text-muted-foreground">{item.description}</div>
@@ -571,11 +573,11 @@ export const StudentSignupForm = () => {
 };
 
 const LabelledFileInput = ({ onFile }: { onFile: (file?: File) => void }) => (
-  <Label className="cursor-pointer">
+  <Label className="relative cursor-pointer rounded-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
     <div className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-md text-sm">
       <Upload className="h-4 w-4" /> Upload Photo
     </div>
-    <Input type="file" className="hidden" accept="image/*" onChange={(event) => onFile(event.target.files?.[0])} />
+    <Input type="file" className="sr-only" accept="image/*" onChange={(event) => onFile(event.target.files?.[0])} />
   </Label>
 );
 

@@ -168,7 +168,7 @@ export const ClassAssignments = ({ studentId }: ClassAssignmentsProps) => {
                       {new Date(assignment.enrolled_date).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      <Badge className="bg-green-500/10 text-green-500">
+                      <Badge className="bg-green-500/10 text-green-700">
                         Active
                       </Badge>
                     </TableCell>

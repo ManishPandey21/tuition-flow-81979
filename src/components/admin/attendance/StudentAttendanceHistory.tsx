@@ -124,7 +124,7 @@ const StudentAttendanceHistory = () => {
       <div className="space-y-2">
         <Label>Select Student</Label>
         <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Select Student">
             <SelectValue placeholder="Select a student" />
           </SelectTrigger>
           <SelectContent>
@@ -149,19 +149,19 @@ const StudentAttendanceHistory = () => {
             <Card>
               <CardHeader className="pb-3">
                 <CardDescription>Present</CardDescription>
-                <CardTitle className="text-3xl text-green-600">{stats.present}</CardTitle>
+                <CardTitle className="text-3xl text-green-700">{stats.present}</CardTitle>
               </CardHeader>
             </Card>
             <Card>
               <CardHeader className="pb-3">
                 <CardDescription>Absent</CardDescription>
-                <CardTitle className="text-3xl text-red-600">{stats.absent}</CardTitle>
+                <CardTitle className="text-3xl text-red-700">{stats.absent}</CardTitle>
               </CardHeader>
             </Card>
             <Card>
               <CardHeader className="pb-3">
                 <CardDescription>Late</CardDescription>
-                <CardTitle className="text-3xl text-yellow-600">{stats.late}</CardTitle>
+                <CardTitle className="text-3xl text-yellow-800">{stats.late}</CardTitle>
               </CardHeader>
             </Card>
             <Card>

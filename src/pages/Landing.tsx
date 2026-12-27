@@ -23,6 +23,7 @@ const faqs = [
 const Landing = () => {
   const { data: branding } = useBrandingSettings();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reduceMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const name = branding?.instituteName || "Locus Learning Centre";
   const nav = [{ label: "Benefits", href: "#learning" }, { label: "For parents", href: "#parents" }, { label: "How it works", href: "#getting-started" }, { label: "Fees", href: "#fees" }, { label: "Contact", href: "#contact" }];
   return (
@@ -39,9 +40,9 @@ const Landing = () => {
       </Helmet>
       <header className="landing-header">
         <div className="landing-container flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3 min-w-0" aria-label={`${name} home`}>
+          <Link to="/" className="flex items-center gap-3 min-w-0">
             <img src={branding?.logoDarkUrl || "/images/logo-dark.jpg"} alt="" width={44} height={44} className="h-11 w-11 rounded-md object-contain shrink-0" />
-            <span className="landing-brand">{name}<span>LEARNING. CONNECTED.</span></span>
+            <span className="landing-brand">{name}<span>LEARNING. CONNECTED.</span><span className="sr-only">home page</span></span>
           </Link>
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-5">
             {nav.map(item => <Button key={item.href} variant="link" asChild className="px-0 text-foreground text-sm"><a href={item.href}>{item.label}</a></Button>)}
@@ -111,7 +112,7 @@ const Landing = () => {
             <div className="landing-fees" id="fees"><div><p className="landing-eyebrow">FEES, WITH CLARITY</p><h3>The right fee structure for your class.</h3><p>After approval, view your assigned tuition fees and payment history in your account.</p></div><Button asChild variant="outline"><Link to="/student-signup">Start your registration <ArrowRight /></Link></Button></div>
           </div>
         </section>
-        {branding?.promoVideoUrl && <section id="centre" className="landing-centre-section"><div className="landing-container grid md:grid-cols-2 gap-10 items-center"><div><p className="landing-eyebrow">MEET LOCUS</p><h2>A closer look at<br />your learning centre.</h2><p className="landing-body-copy mt-5">Get to know {name} before taking your next step.</p><Button asChild variant="link" className="px-0 mt-5"><Link to="/student-signup">Join the learning community <ArrowRight /></Link></Button></div><div className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"><video src={branding.promoVideoUrl} autoPlay muted loop playsInline controls preload="metadata" className="w-full" aria-label={`${name} promotional video`} /></div></div></section>}
+        {branding?.promoVideoUrl && <section id="centre" className="landing-centre-section"><div className="landing-container grid md:grid-cols-2 gap-10 items-center"><div><p className="landing-eyebrow">MEET LOCUS</p><h2>A closer look at<br />your learning centre.</h2><p className="landing-body-copy mt-5">Get to know {name} before taking your next step.</p><Button asChild variant="link" className="px-0 mt-5"><Link to="/student-signup">Join the learning community <ArrowRight /></Link></Button></div><div className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"><video src={branding.promoVideoUrl} autoPlay={!reduceMotion} muted loop playsInline controls preload="metadata" className="w-full" aria-label={`${name} promotional video`} /></div></div></section>}
         <section className="landing-section" id="questions"><div className="landing-container grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-20"><div><p className="landing-eyebrow">A LITTLE MORE CLARITY</p><h2>Your questions,<br />answered.</h2><p className="landing-body-copy mt-4">The essentials before you get started.</p></div><Accordion type="single" collapsible>{faqs.map(([question, answer], i) => <AccordionItem key={question} value={`faq-${i}`}><AccordionTrigger className="text-left text-base py-6 gap-4">{question}</AccordionTrigger><AccordionContent className="text-muted-foreground leading-relaxed">{answer}</AccordionContent></AccordionItem>)}</Accordion></div></section>
         <section id="contact" aria-labelledby="contact-heading" className="landing-section border-t bg-muted/30">
           <div className="landing-container grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-20">

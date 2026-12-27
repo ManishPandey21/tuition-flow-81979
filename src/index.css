@@ -19,43 +19,50 @@ All colors MUST be HSL.
     --popover-foreground: 222 47% 11%;
 
     /* Primary: Professional education blue */
-    --primary: 217 91% 60%;
+    --primary: 217 85% 45%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 217 91% 50%;
+    --primary-hover: 217 85% 38%;
     
     /* Secondary: Lighter blue for accents */
     --secondary: 214 95% 93%;
-    --secondary-foreground: 217 91% 40%;
+    --secondary-foreground: 217 91% 35%;
 
     /* Muted: Subtle gray backgrounds */
     --muted: 220 13% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted-foreground: 220 9% 40%;
 
     /* Accent: Warm accent for important CTAs */
-    --accent: 24 95% 53%;
+    --accent: 17 88% 40%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 217 91% 60%;
+    --ring: 217 85% 45%;
+
+    /* Chart series: each is at least 3:1 on white and distinct in lightness or hue */
+    --chart-1: 217 85% 45%;
+    --chart-2: 174 80% 28%;
+    --chart-3: 32 95% 38%;
+    --chart-4: 340 70% 45%;
+    --chart-5: 262 50% 50%;
 
     --radius: 0.75rem;
 
     /* Sidebar colors */
-    --sidebar-background: 217 91% 60%;
+    --sidebar-background: 217 85% 45%;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 217 91% 60%;
-    --sidebar-accent: 217 91% 50%;
+    --sidebar-primary-foreground: 217 85% 45%;
+    --sidebar-accent: 217 85% 37%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 217 91% 50%;
+    --sidebar-border: 217 85% 37%;
     --sidebar-ring: 0 0% 100%;
 
     /* Custom gradients for hero sections */
-    --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%) 0%, hsl(245 58% 51%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(217 85% 45%) 0%, hsl(245 58% 51%) 100%);
     --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(220 13% 96%) 100%);
     
     /* Shadows */
@@ -97,6 +104,12 @@ All colors MUST be HSL.
     --border: 217 33% 18%;
     --input: 217 33% 18%;
     --ring: 217 91% 60%;
+
+    --chart-1: 217 91% 65%;
+    --chart-2: 174 60% 50%;
+    --chart-3: 32 95% 60%;
+    --chart-4: 340 80% 70%;
+    --chart-5: 262 80% 75%;
 
     --sidebar-background: 222 47% 11%;
     --sidebar-foreground: 210 40% 98%;
@@ -145,6 +158,13 @@ All colors MUST be HSL.
     -webkit-user-select: none;
     user-select: none;
   }
+}
+
+@layer components {
+  /* A title link that makes its whole (position: relative) card clickable. */
+  .card-link { @apply rounded-sm outline-none hover:underline underline-offset-4; }
+  .card-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+  .card-link:focus-visible::after { box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
 }
 
 @layer utilities {
@@ -222,17 +242,17 @@ All colors MUST be HSL.
   --foreground: 222 35% 16%;
   --card: 0 0% 100%;
   --card-foreground: 222 35% 16%;
-  --primary: 217 91% 60%;
+  --primary: 217 85% 45%;
   --primary-foreground: 0 0% 100%;
   --secondary: 214 95% 95%;
   --secondary-foreground: 217 80% 40%;
   --muted: 213 24% 93%;
-  --muted-foreground: 218 15% 42%;
+  --muted-foreground: 218 15% 38%;
   --accent: 214 95% 93%;
   --accent-foreground: 217 80% 40%;
   --border: 214 24% 90%;
   --input: 214 24% 86%;
-  --ring: 217 91% 60%;
+  --ring: 217 85% 45%;
   --brand-silver: 215 20% 65%;
   --hero-veil: 210 25% 99%;
   --parent-surface: 214 55% 97%;
@@ -244,7 +264,7 @@ All colors MUST be HSL.
 .landing-container { width: min(1184px, calc(100% - 80px)); margin-inline: auto; }
 .landing-header { background: hsl(var(--background)); padding-block: 19px; border-bottom: 1px solid hsl(var(--border)); }
 .landing-brand { font-size: 18px; font-weight: 600; line-height: 1.2; }
-.landing-brand > span { display: block; margin-top: 5px; font-family: 'Figtree', sans-serif; font-size: 9px; font-weight: 600; color: hsl(var(--muted-foreground)); }
+.landing-brand > span { display: block; margin-top: 5px; font-family: 'Figtree', sans-serif; font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); }
 .landing-hero { position: relative; overflow: hidden; min-height: 600px; display: flex; align-items: center; }
 .landing-hero-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .landing-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, hsl(var(--hero-veil)) 0%, hsl(var(--hero-veil) / .96) 26%, hsl(var(--hero-veil) / .8) 39%, hsl(var(--hero-veil) / 0) 64%); pointer-events: none; }
@@ -290,9 +310,9 @@ All colors MUST be HSL.
 .landing-fees p:last-child { font-size: 14px; color: hsl(var(--muted-foreground)); margin-top: 8px; line-height: 1.6; }
 .landing-centre-section { background: hsl(var(--muted)); padding-block: 60px; }
 .landing-cta { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); padding-block: 57px; }
-.landing-cta .landing-eyebrow { color: hsl(var(--primary-foreground) / .8); }
+.landing-cta .landing-eyebrow { color: hsl(var(--primary-foreground)); }
 .landing-cta h2 { margin-top: 12px; }
-.landing-cta p:last-child { margin-top: 13px; font-size: 15px; color: hsl(var(--primary-foreground) / .85); }
+.landing-cta p:last-child { margin-top: 13px; font-size: 15px; color: hsl(var(--primary-foreground)); }
 .landing-cta a { background: hsl(var(--card)); color: hsl(var(--primary)); }
 .landing-footer { background: hsl(var(--card)); padding-top: 52px; padding-bottom: 25px; }
 @media(min-width:1600px) { .landing-hero { min-height: 650px; } .landing-hero-image { object-position: center 55%; } }
@@ -322,3 +342,10 @@ All colors MUST be HSL.
  .landing-cta { padding-block: 42px; }
 }
 @media(prefers-reduced-motion:reduce) { .locus-landing *, .locus-landing *::before, .locus-landing *::after { animation: none !important; transition: none !important; scroll-behavior: auto; } .landing-feature:hover { transform: none; } }
+
+/* Honour the reduced-motion setting: keep state changes, drop movement. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .active-scale:active, .touch-manipulation:active { transform: none; }
+  .animate-pulse, .animate-bounce { animation: none; }
+}

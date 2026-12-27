@@ -42,12 +42,12 @@ const UserManagement = () => {
     <DashboardLayout role="admin" user={user}>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">User Management</h2>
+          <h1 className="text-3xl font-bold text-foreground">User Management</h1>
           <p className="text-muted-foreground mt-1">Register and manage students and teachers</p>
         </div>
 
         <Tabs defaultValue="students" className="w-full">
-          <TabsList className="grid w-full max-w-2xl grid-cols-4">
+          <TabsList className="grid h-auto w-full max-w-2xl grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="teachers">Teachers</TabsTrigger>
             <TabsTrigger value="pending">Pending ({pendingCount ?? 0})</TabsTrigger>

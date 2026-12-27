@@ -1,9 +1,9 @@
 import { ReactNode, useEffect, useState } from "react";
 import { User } from "@supabase/supabase-js";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { clearUserData } from "@/lib/auth/clearUserSession";
 import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 import {
@@ -126,7 +126,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: BookOpen, label: "Homework", path: `/parent/homework` },
           { icon: Calendar, label: "School Calendar", path: `/parent/calendar` },
           { icon: FileText, label: "Report Cards", path: `/parent/reports` },
-          { icon: UserCircle, label: "Profile", path: `/parent/profile` },
+          { icon: UserCircle, label: "Profile", path: `/profile/parent` },
         ];
       case "admin":
         return [
@@ -156,10 +156,10 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
     { icon: Home, label: "Home", path: `/dashboard/${role}`, key: 'home' },
     { icon: MessageSquare, label: "Messages", path: "/messages", key: 'messages' },
     { icon: Bell, label: "Alerts", path: "/announcements", key: 'announcements' },
-    { 
+    role === "admin" ? { icon: Settings, label: "Settings", path: "/admin/settings", key: 'settings' } : {
       icon: UserCircle, 
       label: "Profile", 
-      path: role === 'student' ? '/profile/student' : role === 'teacher' ? '/profile/teacher' : `/dashboard/${role}`,
+      path: `/profile/${role}`,
       key: 'profile'
     },
   ];
@@ -175,8 +175,8 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
             className="w-10 h-10 rounded-lg object-contain"
           />
           <div>
-            <h1 className="text-lg font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
-            <p className="text-xs text-sidebar-foreground opacity-70">
+            <p className="text-lg font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
+            <p className="text-xs text-sidebar-foreground">
               {role.charAt(0).toUpperCase() + role.slice(1)} Portal
             </p>
           </div>
@@ -184,17 +184,16 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+      <nav aria-label="Main" className="flex-1 p-4 space-y-2 overflow-y-auto">
         {navigation.map((item) => {
           const Icon = item.icon;
           const isActive = isActivePath(item.path);
           return (
-            <button
+            <Link
               key={item.path}
-              onClick={() => {
-                navigate(item.path);
-                setMobileMenuOpen(false);
-              }}
+              to={item.path}
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => setMobileMenuOpen(false)}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-smooth touch-manipulation ${
                 isActive
                   ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-soft'
@@ -203,7 +202,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
             >
               <Icon className="w-5 h-5 flex-shrink-0" />
               <span className="font-medium">{item.label}</span>
-            </button>
+            </Link>
           );
         })}
       </nav>
@@ -211,16 +210,16 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       {/* User Section */}
       <div className="p-4 border-t border-sidebar-border space-y-2">
         {!isOnline && (
-          <div className="px-3 py-2 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center gap-2">
-            <WifiOff className="w-4 h-4 text-orange-500" />
-            <span className="text-xs text-orange-500 font-medium">Offline Mode</span>
+          <div className="px-3 py-2 rounded-lg bg-sidebar-accent border border-sidebar-foreground/40 flex items-center gap-2">
+            <WifiOff className="w-4 h-4 text-sidebar-foreground" />
+            <span className="text-xs text-sidebar-foreground font-medium">Offline Mode</span>
           </div>
         )}
         <div className="px-4 py-2 rounded-lg bg-sidebar-accent">
           <p className="text-sm font-medium text-sidebar-foreground truncate">
             {user?.user_metadata?.full_name || user?.email}
           </p>
-          <p className="text-xs text-sidebar-foreground opacity-70 truncate">
+          <p className="text-xs text-sidebar-foreground truncate">
             {user?.email}
           </p>
         </div>
@@ -238,23 +237,27 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
 
   return (
     <div className="min-h-screen bg-gradient-subtle flex flex-col md:flex-row">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-large">
+        Skip to content
+      </a>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 bg-sidebar border-r border-sidebar-border shadow-medium flex-col">
         <NavigationContent />
       </aside>
 
       {/* Mobile Layout */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-sidebar border-b border-sidebar-border shadow-medium">
+      <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-sidebar border-b border-sidebar-border shadow-medium">
         {/* Mobile Header */}
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="touch-manipulation active:scale-95">
+                <Button aria-label="Open menu" variant="ghost" size="icon" className="text-sidebar-foreground touch-manipulation active:scale-95">
                   <Menu className="w-5 h-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-0 bg-sidebar">
+              <SheetContent side="left" className="w-72 p-0 bg-sidebar text-sidebar-foreground" aria-describedby={undefined}>
+                <SheetTitle className="sr-only">Menu</SheetTitle>
                 <div className="h-full flex flex-col">
                   <NavigationContent />
                 </div>
@@ -267,36 +270,37 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
                 alt={branding?.instituteName || "Institute"} 
                 className="w-8 h-8 rounded-lg object-contain"
               />
-              <h1 className="text-base font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</h1>
+              <p className="text-base font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
             </div>
           </div>
           
           {!isOnline && (
-            <Badge variant="outline" className="border-orange-500 text-orange-500">
+            <Badge variant="outline" className="border-sidebar-foreground text-sidebar-foreground">
               <WifiOff className="w-3 h-3 mr-1" />
               Offline
             </Badge>
           )}
         </div>
-      </div>
+      </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto pt-16 md:pt-0 pb-20 md:pb-0">
+      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-auto outline-none pt-16 md:pt-0 pb-20 md:pb-0">
         <div className="container mx-auto p-4 md:p-8">
           {children}
         </div>
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-sidebar border-t border-sidebar-border shadow-elegant">
+      <nav aria-label="Quick links" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-sidebar border-t border-sidebar-border shadow-elegant">
         <div className="grid grid-cols-4 gap-1 p-2">
           {mobileQuickActions.map((action) => {
             const Icon = action.icon;
             const isActive = isActivePath(action.path);
             return (
-              <button
+              <Link
                 key={action.key}
-                onClick={() => navigate(action.path)}
+                to={action.path}
+                aria-current={isActive ? "page" : undefined}
                 className={`flex flex-col items-center justify-center gap-1 p-3 rounded-lg transition-smooth touch-manipulation active:scale-95 ${
                   isActive
                     ? 'bg-sidebar-primary text-sidebar-primary-foreground'
@@ -305,7 +309,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
               >
                 <Icon className="w-5 h-5" />
                 <span className="text-xs font-medium">{action.label}</span>
-              </button>
+              </Link>
             );
           })}
         </div>

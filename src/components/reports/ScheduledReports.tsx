@@ -96,11 +96,11 @@ const ScheduledReports = () => {
   const getFormatBadgeColor = (format: string) => {
     switch (format) {
       case 'pdf':
-        return 'bg-red-500/10 text-red-500 border-red-500/20';
+        return 'bg-red-500/10 text-red-700 border-red-500/20';
       case 'excel':
-        return 'bg-green-500/10 text-green-500 border-green-500/20';
+        return 'bg-green-500/10 text-green-700 border-green-500/20';
       case 'csv':
-        return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
+        return 'bg-blue-500/10 text-blue-700 border-blue-500/20';
       default:
         return '';
     }
@@ -180,11 +180,12 @@ const ScheduledReports = () => {
                       <div className="flex items-center gap-2">
                         <Switch
                           checked={report.is_active}
+                          aria-label="Report schedule is active"
                           onCheckedChange={(checked) => 
                             toggleMutation.mutate({ id: report.id, isActive: checked })
                           }
                         />
-                        <Button
+                        <Button aria-label="Run report now"
                           variant="ghost"
                           size="icon"
                           onClick={() => {
@@ -196,7 +197,7 @@ const ScheduledReports = () => {
                         >
                           <Play className="w-4 h-4" />
                         </Button>
-                        <Button
+                        <Button aria-label="Delete scheduled report"
                           variant="ghost"
                           size="icon"
                           onClick={() => deleteMutation.mutate(report.id)}

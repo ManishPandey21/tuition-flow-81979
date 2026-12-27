@@ -78,11 +78,11 @@ const StudentDetails = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active":
-        return "bg-green-500/10 text-green-500";
+        return "bg-green-500/10 text-green-700";
       case "inactive":
-        return "bg-yellow-500/10 text-yellow-500";
+        return "bg-yellow-500/10 text-yellow-800";
       case "graduated":
-        return "bg-blue-500/10 text-blue-500";
+        return "bg-blue-500/10 text-blue-700";
       default:
         return "bg-muted text-muted-foreground";
     }
@@ -92,11 +92,11 @@ const StudentDetails = () => {
     <DashboardLayout role="admin" user={user}>
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/admin/students")}>
+          <Button aria-label="Back to students" variant="ghost" size="icon" onClick={() => navigate("/admin/students")}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h2 className="text-3xl font-bold text-foreground">Student Profile</h2>
+            <h1 className="text-3xl font-bold text-foreground">Student Profile</h1>
             <p className="text-muted-foreground mt-1">Complete student information and records</p>
           </div>
         </div>

@@ -105,7 +105,7 @@ export function MonthlyCharges() {
 
   return <div className="space-y-8">
     <div className="flex items-center justify-between gap-4">
-      <h3 className="text-lg font-semibold">Monthly Fees</h3>
+      <h2 className="text-lg font-semibold">Monthly Fees</h2>
       <Button variant="outline" size="icon" aria-label="Refresh monthly fees" title="Refresh monthly fees" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4" /></Button>
     </div>
     <div className="flex flex-wrap gap-3">
@@ -115,7 +115,7 @@ export function MonthlyCharges() {
       </SelectContent></Select>
     </div>
     <section className="space-y-3">
-      <h4 className="font-semibold">Monthly Charges</h4>
+      <h3 className="font-semibold">Monthly Charges</h3>
       <Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Month</TableHead><TableHead>Fee</TableHead><TableHead>Outstanding</TableHead><TableHead>Status</TableHead><TableHead>Payment</TableHead></TableRow></TableHeader>
         <TableBody>{filteredCharges.map(charge => <TableRow key={charge.id}>
           <TableCell>{charge.student?.full_name || "Student"}</TableCell><TableCell>{monthLabel(charge.billing_month)}</TableCell>
@@ -126,7 +126,7 @@ export function MonthlyCharges() {
       </Table>
     </section>
     <section className="space-y-3">
-      <h4 className="font-semibold">Active Student Monthly Fees</h4>
+      <h3 className="font-semibold">Active Student Monthly Fees</h3>
       <Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Monthly fee</TableHead><TableHead>Billing starts</TableHead><TableHead>Edit</TableHead></TableRow></TableHeader>
         <TableBody>{students.filter(student => student.full_name.toLowerCase().includes(query)).map(student => <TableRow key={student.id}>
           <TableCell>{student.full_name}</TableCell><TableCell>{student.monthly_fee == null ? "Not set" : money(student.monthly_fee)}</TableCell><TableCell>{monthLabel(student.monthly_billing_start)}</TableCell>

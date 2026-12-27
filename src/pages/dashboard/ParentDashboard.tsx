@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
@@ -329,7 +329,7 @@ const ParentDashboard = () => {
         {/* Header Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold text-foreground">Parent Dashboard</h2>
+            <h1 className="text-3xl font-bold text-foreground">Parent Dashboard</h1>
             <p className="text-muted-foreground mt-1">Track your child's academic progress and stay connected</p>
           </div>
           <Button onClick={() => navigate("/announcements")}>
@@ -381,7 +381,7 @@ const ParentDashboard = () => {
                   <div className="text-2xl font-bold">
                     {attendanceData?.percentage.toFixed(1)}%
                   </div>
-                  <Progress value={attendanceData?.percentage || 0} className="mt-2" />
+                  <Progress aria-label="Attendance this month" value={attendanceData?.percentage || 0} className="mt-2" />
                   <p className="text-xs text-muted-foreground mt-2">
                     {attendanceData?.present}/{attendanceData?.total} days this month
                   </p>
@@ -398,9 +398,9 @@ const ParentDashboard = () => {
                 <CardContent>
                   <div className="text-2xl font-bold">
                     {feeData?.status === "paid" ? (
-                      <Badge className="bg-green-500">Paid</Badge>
+                      <Badge className="bg-green-700">Paid</Badge>
                     ) : feeData?.status === "pending" ? (
-                      <Badge className="bg-orange-500">Pending</Badge>
+                      <Badge className="bg-orange-700">Pending</Badge>
                     ) : (
                       <Badge>N/A</Badge>
                     )}
@@ -430,9 +430,9 @@ const ParentDashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer" onClick={() => navigate("/announcements")}> 
+              <Card className="relative shadow-soft hover:shadow-medium transition-smooth">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Announcements</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground"><Link to="/announcements" className="card-link">Announcements</Link></CardTitle>
                   <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
                     <Megaphone className="w-5 h-5 text-white" />
                   </div>
@@ -516,7 +516,7 @@ const ParentDashboard = () => {
                       <MessageSquare className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-foreground">Message Teacher</h4>
+                      <h3 className="font-semibold text-foreground">Message Teacher</h3>
                       <p className="text-sm text-muted-foreground mt-1">Send messages</p>
                     </div>
                   </button>
@@ -528,7 +528,7 @@ const ParentDashboard = () => {
                       <Megaphone className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-foreground">Announcements</h4>
+                      <h3 className="font-semibold text-foreground">Announcements</h3>
                       <p className="text-sm text-muted-foreground mt-1">View updates</p>
                     </div>
                   </button>
@@ -540,7 +540,7 @@ const ParentDashboard = () => {
                       <DollarSign className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-foreground">Fee Details</h4>
+                      <h3 className="font-semibold text-foreground">Fee Details</h3>
                       <p className="text-sm text-muted-foreground mt-1">View & pay fees</p>
                     </div>
                   </button>
@@ -552,7 +552,7 @@ const ParentDashboard = () => {
                       <Calendar className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-foreground">Attendance</h4>
+                      <h3 className="font-semibold text-foreground">Attendance</h3>
                       <p className="text-sm text-muted-foreground mt-1">Track attendance</p>
                     </div>
                   </button>
@@ -609,10 +609,10 @@ const ParentDashboard = () => {
                               <Badge
                                 className={
                                   result.percentage >= 80
-                                    ? "bg-green-500"
+                                    ? "bg-green-700"
                                     : result.percentage >= 60
-                                    ? "bg-blue-500"
-                                    : "bg-orange-500"
+                                    ? "bg-blue-700"
+                                    : "bg-orange-700"
                                 }
                               >
                                 {result.percentage.toFixed(1)}%
@@ -648,34 +648,34 @@ const ParentDashboard = () => {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between p-4 rounded-lg bg-green-50 dark:bg-green-900/20">
                       <div className="flex items-center gap-3">
-                        <CheckCircle className="h-8 w-8 text-green-600" />
+                        <CheckCircle className="h-8 w-8 text-green-700" />
                         <div>
                           <div className="font-semibold">Present</div>
                           <div className="text-sm text-muted-foreground">Days attended</div>
                         </div>
                       </div>
-                      <div className="text-2xl font-bold text-green-600">
+                      <div className="text-2xl font-bold text-green-700">
                         {attendanceData?.present}
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between p-4 rounded-lg bg-red-50 dark:bg-red-900/20">
                       <div className="flex items-center gap-3">
-                        <AlertCircle className="h-8 w-8 text-red-600" />
+                        <AlertCircle className="h-8 w-8 text-red-700" />
                         <div>
                           <div className="font-semibold">Absent</div>
                           <div className="text-sm text-muted-foreground">Days missed</div>
                         </div>
                       </div>
-                      <div className="text-2xl font-bold text-red-600">
+                      <div className="text-2xl font-bold text-red-700">
                         {(attendanceData?.total || 0) - (attendanceData?.present || 0)}
                       </div>
                     </div>
 
                     {attendanceData && attendanceData.percentage < 75 && (
                       <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
-                        <AlertCircle className="h-5 w-5 text-orange-600" />
-                        <p className="text-sm text-orange-600">
+                        <AlertCircle className="h-5 w-5 text-orange-700" />
+                        <p className="text-sm text-orange-700">
                           Attendance is below 75%. Please ensure regular attendance.
                         </p>
                       </div>
@@ -702,6 +702,7 @@ const ParentDashboard = () => {
                         </span>
                       </div>
                       <Progress
+                        aria-label="Homework completion rate"
                         value={
                           assignmentsData?.total
                             ? (assignmentsData.completed / assignmentsData.total) * 100
@@ -712,13 +713,13 @@ const ParentDashboard = () => {
 
                     <div className="grid grid-cols-2 gap-4 pt-4">
                       <div className="p-4 rounded-lg border">
-                        <div className="text-2xl font-bold text-green-600">
+                        <div className="text-2xl font-bold text-green-700">
                           {assignmentsData?.completed}
                         </div>
                         <div className="text-sm text-muted-foreground">Completed</div>
                       </div>
                       <div className="p-4 rounded-lg border">
-                        <div className="text-2xl font-bold text-orange-600">
+                        <div className="text-2xl font-bold text-orange-700">
                           {assignmentsData?.pending}
                         </div>
                         <div className="text-sm text-muted-foreground">Pending</div>
@@ -727,8 +728,8 @@ const ParentDashboard = () => {
 
                     {assignmentsData && assignmentsData.pending > 0 && (
                       <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
-                        <Clock className="h-5 w-5 text-orange-600" />
-                        <p className="text-sm text-orange-600">
+                        <Clock className="h-5 w-5 text-orange-700" />
+                        <p className="text-sm text-orange-700">
                           {assignmentsData.pending} assignment{assignmentsData.pending > 1 ? "s" : ""} pending submission
                         </p>
                       </div>
@@ -742,7 +743,7 @@ const ParentDashboard = () => {
           <Card>
             <CardContent className="py-12 text-center">
               <Users className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-xl font-semibold mb-2">No Children Found</h3>
+              <h2 className="text-xl font-semibold mb-2">No Children Found</h2>
               <p className="text-muted-foreground">
                 No student records are linked to your account. Please contact the school administration.
               </p>

@@ -187,7 +187,7 @@ const TestTemplates = () => {
                   <Copy className="h-4 w-4 mr-2" />
                   Use Template
                 </Button>
-                <Button
+                <Button aria-label="Delete template"
                   variant="ghost"
                   size="sm"
                   onClick={() => deleteTemplate.mutate(template.id)}

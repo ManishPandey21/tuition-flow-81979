@@ -271,7 +271,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                   alt="Question preview" 
                   className="max-h-48 mx-auto rounded-lg"
                 />
-                <Button
+                <Button aria-label="Remove question image"
                   type="button"
                   variant="destructive"
                   size="sm"
@@ -311,7 +311,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                   alt="Answer preview" 
                   className="max-h-48 mx-auto rounded-lg"
                 />
-                <Button
+                <Button aria-label="Remove answer image"
                   type="button"
                   variant="destructive"
                   size="sm"
@@ -500,7 +500,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                   <span className="text-sm">Correct</span>
                 </div>
                 {options.length > 1 && (
-                  <Button
+                  <Button aria-label={`Remove option ${index + 1}`}
                     type="button"
                     variant="ghost"
                     size="sm"

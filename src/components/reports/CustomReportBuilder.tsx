@@ -139,7 +139,7 @@ const CustomReportBuilder = () => {
             <div className="space-y-2">
               <Label htmlFor="category">Category *</Label>
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Category">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -209,7 +209,7 @@ const CustomReportBuilder = () => {
                     value={filter.field}
                     onValueChange={(value) => updateFilter(index, 'field', value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Field">
                       <SelectValue placeholder="Select field" />
                     </SelectTrigger>
                     <SelectContent>
@@ -226,7 +226,7 @@ const CustomReportBuilder = () => {
                     value={filter.operator}
                     onValueChange={(value) => updateFilter(index, 'operator', value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Operator">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -248,7 +248,7 @@ const CustomReportBuilder = () => {
                   />
                 </div>
 
-                <Button
+                <Button aria-label="Remove filter"
                   variant="ghost"
                   size="icon"
                   onClick={() => removeFilter(index)}

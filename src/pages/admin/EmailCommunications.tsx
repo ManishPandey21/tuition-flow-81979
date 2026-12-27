@@ -55,7 +55,7 @@ const EmailCommunications = () => {
     <DashboardLayout role="admin" user={user}>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">Email Communications</h2>
+          <h1 className="text-3xl font-bold text-foreground">Email Communications</h1>
           <p className="text-muted-foreground mt-1">Send bulk emails to parents and students</p>
         </div>
 

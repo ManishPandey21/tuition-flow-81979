@@ -224,7 +224,7 @@ export const EmailForm = ({ emailData, onChange }: EmailFormProps) => {
                       <span className="text-sm">{att.name}</span>
                       <span className="text-xs text-muted-foreground">({att.type})</span>
                     </div>
-                    <Button
+                    <Button aria-label="Remove attachment"
                       type="button"
                       variant="ghost"
                       size="sm"

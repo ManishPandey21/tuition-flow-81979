@@ -144,8 +144,8 @@ const AttendanceAlerts = () => {
 
   const getSeverityBadge = (percentage: number) => {
     if (percentage < 50) return <Badge variant="destructive">Critical</Badge>;
-    if (percentage < 65) return <Badge className="bg-orange-600">High</Badge>;
-    return <Badge className="bg-yellow-600">Medium</Badge>;
+    if (percentage < 65) return <Badge className="bg-orange-700">High</Badge>;
+    return <Badge className="bg-yellow-700">Medium</Badge>;
   };
 
   return (
@@ -224,7 +224,7 @@ const AttendanceAlerts = () => {
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-8">
                     <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                      <Check className="h-8 w-8 text-green-600" />
+                      <Check className="h-8 w-8 text-green-700" />
                       <p>No students with low attendance</p>
                     </div>
                   </TableCell>
@@ -235,12 +235,12 @@ const AttendanceAlerts = () => {
                     <TableCell className="font-mono text-sm">{student.studentCode}</TableCell>
                     <TableCell className="font-medium">{student.studentName}</TableCell>
                     <TableCell className="text-center">
-                      <span className="text-lg font-bold text-red-600">
+                      <span className="text-lg font-bold text-red-700">
                         {student.attendancePercentage}%
                       </span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-red-600 font-semibold">{student.absentDays}</span>
+                      <span className="text-red-700 font-semibold">{student.absentDays}</span>
                     </TableCell>
                     <TableCell className="text-center">{student.totalDays}</TableCell>
                     <TableCell className="text-center">

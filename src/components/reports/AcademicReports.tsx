@@ -125,7 +125,7 @@ const AcademicReports = () => {
         </CardHeader>
         <CardContent className="flex gap-4">
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-48" aria-label="Select class">
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
             <SelectContent>
@@ -137,7 +137,7 @@ const AcademicReports = () => {
           </Select>
 
           <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-48" aria-label="Select subject">
               <SelectValue placeholder="Select subject" />
             </SelectTrigger>
             <SelectContent>
@@ -156,7 +156,7 @@ const AcademicReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Award className="w-5 h-5 text-blue-500" />
+              <Award className="w-5 h-5 text-blue-700" />
               Average Performance
             </CardTitle>
           </CardHeader>
@@ -173,12 +173,12 @@ const AcademicReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-green-500" />
+              <Calendar className="w-5 h-5 text-green-700" />
               Attendance Rate
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{attendanceRate}%</div>
+            <div className="text-2xl font-bold text-green-700">{attendanceRate}%</div>
             <p className="text-xs text-muted-foreground mt-1">Overall attendance</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('attendance')}>
               <Download className="w-4 h-4 mr-2" />
@@ -190,7 +190,7 @@ const AcademicReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-purple-500" />
+              <GraduationCap className="w-5 h-5 text-purple-700" />
               Total Tests
             </CardTitle>
           </CardHeader>
@@ -258,7 +258,7 @@ const AcademicReports = () => {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-green-600">{sub.percentage}%</p>
+                    <p className="font-bold text-green-700">{sub.percentage}%</p>
                     <p className="text-xs text-muted-foreground">
                       {sub.obtained_marks} marks
                     </p>

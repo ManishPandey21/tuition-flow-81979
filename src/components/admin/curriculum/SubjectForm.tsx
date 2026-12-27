@@ -124,7 +124,7 @@ const SubjectForm = ({ open, onOpenChange, subject }: SubjectFormProps) => {
             <div className="space-y-2">
               <Label>Board *</Label>
               <Select value={board} onValueChange={(value) => setValue("board", value)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Board">
                   <SelectValue placeholder="Select board" />
                 </SelectTrigger>
                 <SelectContent>
@@ -140,7 +140,7 @@ const SubjectForm = ({ open, onOpenChange, subject }: SubjectFormProps) => {
             <div className="space-y-2">
               <Label>Grade *</Label>
               <Select value={grade} onValueChange={(value) => setValue("grade", value)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Grade">
                   <SelectValue placeholder="Select grade" />
                 </SelectTrigger>
                 <SelectContent>
@@ -192,6 +192,7 @@ const SubjectForm = ({ open, onOpenChange, subject }: SubjectFormProps) => {
             <Label>Active Status</Label>
             <Switch
               checked={isActive}
+              aria-label="Active status"
               onCheckedChange={(checked) => setValue("is_active", checked)}
             />
           </div>

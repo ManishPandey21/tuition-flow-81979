@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
@@ -263,9 +263,9 @@ const StudentDashboard = () => {
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold text-foreground">
+            <h1 className="text-3xl font-bold text-foreground">
               Welcome back, {user?.user_metadata?.full_name || studentData?.full_name || "Student"}!
-            </h2>
+            </h1>
             <p className="text-muted-foreground mt-1">
               Here's your academic overview and upcoming tasks
             </p>
@@ -285,7 +285,7 @@ const StudentDashboard = () => {
               <div className="text-2xl font-bold">
                 {attendanceData?.percentage.toFixed(1)}%
               </div>
-              <Progress value={attendanceData?.percentage || 0} className="mt-2" />
+              <Progress aria-label="Attendance this month" value={attendanceData?.percentage || 0} className="mt-2" />
               <p className="text-xs text-muted-foreground mt-2">
                 {attendanceData?.present}/{attendanceData?.total} days this month
               </p>
@@ -302,9 +302,9 @@ const StudentDashboard = () => {
             <CardContent>
               <div className="text-2xl font-bold">
                 {feeData?.status === "paid" ? (
-                  <Badge className="bg-green-500">Paid</Badge>
+                  <Badge className="bg-green-700">Paid</Badge>
                 ) : feeData?.status === "pending" ? (
-                  <Badge className="bg-orange-500">Pending</Badge>
+                  <Badge className="bg-orange-700">Pending</Badge>
                 ) : (
                   <Badge>N/A</Badge>
                 )}
@@ -317,12 +317,9 @@ const StudentDashboard = () => {
             </CardContent>
           </Card>
 
-          <Card 
-            className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer"
-            onClick={() => navigate("/student/assignments")}
-          >
+          <Card className="relative shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Pending Assignments</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground"><Link to="/student/assignments" className="card-link">Pending Assignments</Link></CardTitle>
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
                 <FileText className="w-5 h-5 text-white" />
               </div>
@@ -337,12 +334,9 @@ const StudentDashboard = () => {
             </CardContent>
           </Card>
 
-          <Card 
-            className="shadow-soft hover:shadow-medium transition-smooth cursor-pointer"
-            onClick={() => navigate("/announcements")}
-          >
+          <Card className="relative shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Unread Announcements</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground"><Link to="/announcements" className="card-link">Unread Announcements</Link></CardTitle>
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
                 <Megaphone className="w-5 h-5 text-white" />
               </div>
@@ -374,7 +368,7 @@ const StudentDashboard = () => {
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-foreground">Assignments</h4>
+                  <h3 className="font-semibold text-foreground">Assignments</h3>
                   <p className="text-sm text-muted-foreground mt-1">View and submit</p>
                 </div>
               </button>
@@ -386,7 +380,7 @@ const StudentDashboard = () => {
                   <TrendingUp className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-foreground">Performance</h4>
+                  <h3 className="font-semibold text-foreground">Performance</h3>
                   <p className="text-sm text-muted-foreground mt-1">Track progress</p>
                 </div>
               </button>
@@ -398,7 +392,7 @@ const StudentDashboard = () => {
                   <MessageSquare className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-foreground">Messages</h4>
+                  <h3 className="font-semibold text-foreground">Messages</h3>
                   <p className="text-sm text-muted-foreground mt-1">Chat with teachers</p>
                 </div>
               </button>
@@ -410,7 +404,7 @@ const StudentDashboard = () => {
                   <Megaphone className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-foreground">Announcements</h4>
+                  <h3 className="font-semibold text-foreground">Announcements</h3>
                   <p className="text-sm text-muted-foreground mt-1">Read updates</p>
                 </div>
               </button>
@@ -472,10 +466,10 @@ const StudentDashboard = () => {
                           <Badge
                             className={
                               result.percentage >= 80
-                                ? "bg-green-500"
+                                ? "bg-green-700"
                                 : result.percentage >= 60
-                                ? "bg-blue-500"
-                                : "bg-orange-500"
+                                ? "bg-blue-700"
+                                : "bg-orange-700"
                             }
                           >
                             {result.percentage.toFixed(1)}%
@@ -543,10 +537,10 @@ const StudentDashboard = () => {
                 {pendingAssignments && pendingAssignments.length > 0 ? (
                   <div className="space-y-3">
                     {pendingAssignments.map((assignment: any) => (
-                      <div
+                      <Link
                         key={assignment.id}
-                        className="p-3 rounded-lg border cursor-pointer hover:bg-muted transition-colors"
-                        onClick={() => navigate(`/student/assignment/${assignment.id}`)}
+                        to={`/student/assignment/${assignment.id}`}
+                        className="block p-3 rounded-lg border hover:bg-muted transition-colors"
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
@@ -562,17 +556,17 @@ const StudentDashboard = () => {
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-2 text-sm">
-                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                          <AlertCircle className="h-4 w-4 text-orange-700" />
                           <span className="text-muted-foreground">
                             Due {format(new Date(assignment.due_date), "PPP")}
                           </span>
                         </div>
-                      </div>
+                      </Link>
                     ))}
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500" />
+                    <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-700" />
                     <p className="text-muted-foreground">All caught up!</p>
                   </div>
                 )}

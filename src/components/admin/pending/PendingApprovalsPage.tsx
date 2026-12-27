@@ -208,12 +208,13 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
               <Search className="h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search name, email or phone"
+                aria-label="Search name, email or phone"
                 value={filters.search}
                 onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
               />
             </div>
             <Select value={filters.board} onValueChange={(board) => setFilters((prev) => ({ ...prev, board }))}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Filter by Board">
                 <SelectValue placeholder="Filter by Board" />
               </SelectTrigger>
               <SelectContent>
@@ -225,10 +226,10 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                 <SelectItem value="State Board">State Board</SelectItem>
               </SelectContent>
             </Select>
-            <Input type="text" placeholder="Grade" value={filters.grade} onChange={(e) => setFilters((prev) => ({ ...prev, grade: e.target.value }))} />
+            <Input type="text" placeholder="Grade" aria-label="Grade" value={filters.grade} onChange={(e) => setFilters((prev) => ({ ...prev, grade: e.target.value }))} />
             <div className="flex gap-2">
-              <Input type="date" value={filters.startDate} onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))} />
-              <Input type="date" value={filters.endDate} onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))} />
+              <Input type="date" aria-label="Registered from" value={filters.startDate} onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))} />
+              <Input type="date" aria-label="Registered until" value={filters.endDate} onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))} />
             </div>
           </div>
 
@@ -249,6 +250,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                     <TableHead className="w-12">
                       <Checkbox
                         checked={selected.size === filtered.length && filtered.length > 0}
+                        aria-label="Select all registrations"
                         onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
                       />
                     </TableHead>
@@ -270,11 +272,12 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                         <TableCell>
                           <Checkbox
                             checked={selected.has(student.id)}
+                            aria-label={`Select ${student.firstName} ${student.lastName}`}
                             onCheckedChange={(checked) => toggleRow(student.id, Boolean(checked))}
                           />
                         </TableCell>
-                        <TableCell className="font-medium cursor-pointer" onClick={() => { setDetailStudent(student); setDetailOpen(true); }}>
-                          {student.firstName} {student.lastName}
+                        <TableCell className="font-medium">
+                          <button type="button" className="text-left rounded-sm hover:underline underline-offset-4" onClick={() => { setDetailStudent(student); setDetailOpen(true); }}>{student.firstName} {student.lastName}</button>
                         </TableCell>
                         <TableCell className="text-sm">{student.email}</TableCell>
                         <TableCell>
@@ -287,7 +290,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                               <TooltipProvider>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button
+                                    <Button aria-label={`Send verification reminder to ${student.firstName} ${student.lastName}`}
                                       variant="ghost"
                                       size="icon"
                                       className="h-8 w-8"

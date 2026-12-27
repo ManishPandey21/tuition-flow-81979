@@ -152,7 +152,7 @@ const AttendanceAnalytics = () => {
           <p className="text-muted-foreground">Detailed attendance insights and trends</p>
         </div>
         <Select value={timeRange} onValueChange={setTimeRange}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-[180px]" aria-label="Select time range">
             <SelectValue placeholder="Select time range" />
           </SelectTrigger>
           <SelectContent>
@@ -211,7 +211,7 @@ const AttendanceAnalytics = () => {
                   dataKey="value"
                 >
                   {statusDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`cell-${index}`} aria-label={`${entry.name}: ${entry.value}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />

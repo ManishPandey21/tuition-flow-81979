@@ -196,7 +196,7 @@ const MonthlyReports = () => {
         </div>
         <div className="flex gap-2">
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[180px]" aria-label="Select month">
               <SelectValue placeholder="Select month" />
             </SelectTrigger>
             <SelectContent>
@@ -207,7 +207,7 @@ const MonthlyReports = () => {
             </SelectContent>
           </Select>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[180px]" aria-label="Select class">
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
             <SelectContent>
@@ -261,22 +261,22 @@ const MonthlyReports = () => {
                     <TableCell className="font-medium">{report.studentName}</TableCell>
                     <TableCell className="text-center">{report.totalDays}</TableCell>
                     <TableCell className="text-center">
-                      <span className="text-green-600 font-semibold">{report.presentDays}</span>
+                      <span className="text-green-700 font-semibold">{report.presentDays}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-red-600 font-semibold">{report.absentDays}</span>
+                      <span className="text-red-700 font-semibold">{report.absentDays}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-yellow-600 font-semibold">{report.lateDays}</span>
+                      <span className="text-yellow-800 font-semibold">{report.lateDays}</span>
                     </TableCell>
                     <TableCell className="text-center">
                       <span
                         className={`text-lg font-bold ${
                           report.percentage >= 85
-                            ? "text-green-600"
+                            ? "text-green-700"
                             : report.percentage >= 75
-                            ? "text-yellow-600"
-                            : "text-red-600"
+                            ? "text-yellow-800"
+                            : "text-red-700"
                         }`}
                       >
                         {report.percentage}%

@@ -299,7 +299,7 @@ const CreateAnnouncement = ({ onSuccess }: CreateAnnouncementProps) => {
                   {uploadedFiles.map((file, index) => (
                     <div key={index} className="flex items-center justify-between bg-muted p-2 rounded">
                       <span className="text-sm">{file.name}</span>
-                      <Button
+                      <Button aria-label="Remove attachment"
                         type="button"
                         variant="ghost"
                         size="sm"

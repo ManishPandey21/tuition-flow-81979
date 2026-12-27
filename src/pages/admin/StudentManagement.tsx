@@ -29,12 +29,12 @@ const StudentManagement = () => {
     <DashboardLayout role="admin" user={user}>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">Student Management</h2>
+          <h1 className="text-3xl font-bold text-foreground">Student Management</h1>
           <p className="text-muted-foreground mt-1">Manage students, classes, and records</p>
         </div>
 
         <Tabs defaultValue="students" className="w-full">
-          <TabsList className="grid w-full max-w-3xl grid-cols-4">
+          <TabsList className="grid h-auto w-full max-w-3xl grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="students">Student Directory</TabsTrigger>
             <TabsTrigger value="classes">Class Management</TabsTrigger>
             <TabsTrigger value="teachers">Teacher Management</TabsTrigger>

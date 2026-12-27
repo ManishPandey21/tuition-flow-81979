@@ -45,11 +45,11 @@ export const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { registrationId, studentToken } = await req.json();
-    if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId) || typeof studentToken !== "string" || !studentToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { registrationId } = await req.json();
+    if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId)) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: registration, error } = await admin.from("student_registrations").select("email,first_name,last_name,grade,board,student_verification_token,approval_status").eq("id", registrationId).single();
-    if (error || !registration || registration.student_verification_token !== studentToken || registration.approval_status !== "pending") return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { data: registration, error } = await admin.from("student_registrations").select("email,first_name,last_name,grade,board,approval_status").eq("id", registrationId).single();
+    if (error || !registration || registration.approval_status !== "pending") return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const { email, first_name: firstName, last_name: lastName, grade, board } = registration;
     const studentName = `${firstName} ${lastName}`;
     const studentEmail = email;

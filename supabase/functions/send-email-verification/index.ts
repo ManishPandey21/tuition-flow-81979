@@ -1,3 +1,4 @@
+import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -53,8 +54,8 @@ export const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  let releaseClaim: (() => Promise<void>) | undefined;
   try {
-    // Validate the registration exists and tokens match before sending emails
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
@@ -62,93 +63,56 @@ export const handler = async (req: Request): Promise<Response> => {
       throw new Error("Server configuration error");
     }
 
-    const {
-      registrationId,
-      studentEmail,
-      studentName,
-      studentToken,
-      parentEmail,
-      parentName,
-      parentToken,
-      sendToStudent = true,
-      sendToParent = true,
-      isReminder = false,
-    } = await req.json();
-
-    // Input validation
-    if (!registrationId || typeof registrationId !== "string") {
+    const { registrationId, sendToStudent = true, sendToParent = true, isReminder = false } = await req.json();
+    if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId)) {
       return new Response(
         JSON.stringify({ error: "Invalid registrationId" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (studentEmail && !emailRegex.test(studentEmail)) {
-      return new Response(
-        JSON.stringify({ error: "Invalid student email format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    if (parentEmail && !emailRegex.test(parentEmail)) {
-      return new Response(
-        JSON.stringify({ error: "Invalid parent email format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Verify registration exists and tokens match using service role
     const adminClient = createClient(supabaseUrl, serviceKey);
-    const { data: registration, error: regError } = await adminClient
+    const administrator = await isPrivilegedCaller(req);
+    // Applicants can trigger one send for their own new registration. Claiming it in a
+    // single update stops repeat calls; only administrators can send reminders.
+    let claim = adminClient
       .from("student_registrations")
-      .select("id, email, student_verification_token, parent_verification_token, parent_email")
+      .update({ verification_sent_at: new Date().toISOString() })
       .eq("id", registrationId)
-      .single();
+      .eq("approval_status", "pending");
+    if (!administrator) claim = claim.is("verification_sent_at", null);
+    const { data: registration, error: regError } = await claim
+      .select("email, first_name, last_name, parent_email, parent_name, student_verification_token, parent_verification_token")
+      .maybeSingle();
+    if (regError) throw new Error("Unable to load registration");
+    if (!registration) {
+      return new Response(
+        JSON.stringify({ error: "Verification emails were already sent, or this registration is not pending" }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    releaseClaim = async () => {
+      await adminClient.from("student_registrations").update({ verification_sent_at: null }).eq("id", registrationId);
+    };
 
-    if (regError || !registration) {
-      console.error("send-email-verification: operation failed");
-      return new Response(
-        JSON.stringify({ error: "Registration not found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Verify tokens match the registration record
-    if (sendToStudent && studentToken && registration.student_verification_token !== studentToken) {
-      return new Response(
-        JSON.stringify({ error: "Invalid student verification token" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    if (sendToParent && parentToken && registration.parent_verification_token !== parentToken) {
-      return new Response(
-        JSON.stringify({ error: "Invalid parent verification token" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Verify email addresses match the registration
-    if (sendToStudent && studentEmail && registration.email !== studentEmail) {
-      return new Response(
-        JSON.stringify({ error: "Student email does not match registration" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    if (sendToParent && parentEmail && registration.parent_email !== parentEmail) {
-      return new Response(
-        JSON.stringify({ error: "Parent email does not match registration" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    // Recipients and codes come from the saved record, never from the request.
+    const studentEmail = registration.email;
+    const studentName = `${registration.first_name} ${registration.last_name}`.trim();
+    const studentToken = registration.student_verification_token;
+    const parentEmail = registration.parent_email;
+    const parentName = registration.parent_name;
+    const parentToken = registration.parent_verification_token;
+    const includeStudent = !administrator || sendToStudent;
+    const includeParent = !administrator || sendToParent;
 
     console.log("send-email-verification: operation processed");
 
     const verifyUrl = `${supabaseUrl}/functions/v1/verify-email`;
     const { senderEmail } = await getEmailConfiguration();
-    const emailSubjectPrefix = isReminder ? "Reminder: " : "";
+    const emailSubjectPrefix = administrator && isReminder ? "Reminder: " : "";
 
     // Send verification email to student
-    if (sendToStudent && studentEmail && studentToken) {
+    if (includeStudent && studentEmail && studentToken) {
       console.log("send-email-verification: operation processed");
       await sendMail({
         from: {
@@ -185,7 +149,7 @@ export const handler = async (req: Request): Promise<Response> => {
     }
 
     // Send verification email to parent
-    if (sendToParent && parentEmail && parentToken) {
+    if (includeParent && parentEmail && parentToken) {
       console.log("send-email-verification: operation processed");
       await sendMail({
         from: {
@@ -228,6 +192,8 @@ export const handler = async (req: Request): Promise<Response> => {
     });
   } catch (error) {
     console.error("send-email-verification: operation failed");
+    // Let the applicant retry when the email provider failed.
+    await releaseClaim?.().catch(() => {});
     return new Response(
       JSON.stringify({ error: "Failed to send verification emails" }),
       {

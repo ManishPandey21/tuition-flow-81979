@@ -228,7 +228,8 @@ export default function TakeTest() {
       const finalAnswers = Object.values(answers).map(answer => ({ ...answer, submission_id: submissionId }));
       if (finalAnswers.length) {
         const { error } = await supabase.from("student_answers").upsert(finalAnswers, { onConflict: "submission_id,question_id" });
-        if (error) throw error;
+        // After time is up the server keeps the answers already saved; still finish the attempt.
+        if (error && error.code !== "LT001") throw error;
       }
       // The database independently computes marks when this status changes.
       const { error: updateError } = await supabase

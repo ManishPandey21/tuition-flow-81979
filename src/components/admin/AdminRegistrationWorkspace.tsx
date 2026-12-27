@@ -19,7 +19,7 @@ export function AdminRegistrationWorkspace({ adminId }: { adminId: string }) {
     return results.map(r => r.count ?? 0);
   } });
   return <section className="space-y-4" aria-label="Registration management">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-xl font-semibold">Registrations & families</h3><p className="text-sm text-muted-foreground">{counts.data ? `${counts.data[1]} students · ${counts.data[2]} linked parents` : "Loading current status…"}</p></div><Button variant="outline" onClick={() => void cache.invalidateQueries()} disabled={counts.isFetching}><RefreshCw className="h-4 w-4 mr-2" />Refresh status</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Registrations & families</h2><p className="text-sm text-muted-foreground">{counts.data ? `${counts.data[1]} students · ${counts.data[2]} linked parents` : "Loading current status…"}</p></div><Button variant="outline" onClick={() => void cache.invalidateQueries()} disabled={counts.isFetching}><RefreshCw className="h-4 w-4 mr-2" />Refresh status</Button></div>
     {counts.isError && <Alert variant="destructive"><AlertDescription>Unable to load current registration counts.</AlertDescription></Alert>}
     <Tabs defaultValue="pending"><TabsList><TabsTrigger value="pending">Pending approvals ({counts.data?.[0] ?? "…"})</TabsTrigger><TabsTrigger value="students">Students & parents</TabsTrigger></TabsList><TabsContent value="pending"><PendingApprovalsPage adminId={adminId} /></TabsContent><TabsContent value="students"><StudentList /></TabsContent></Tabs>
   </section>;

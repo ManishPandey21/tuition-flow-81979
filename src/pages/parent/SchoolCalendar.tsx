@@ -124,7 +124,7 @@ export default function SchoolCalendar() {
               <CardContent>
                 <div className="space-y-3">
                   {(eventsOnSelectedDate.length > 0 ? eventsOnSelectedDate : upcomingEvents).map((event) => (
-                    <div key={event.id} className="p-4 border rounded-lg hover:bg-accent cursor-pointer" onClick={() => setSelectedEvent(event)}>
+                    <button type="button" key={event.id} className="block w-full text-left p-4 border rounded-lg hover:bg-secondary" onClick={() => setSelectedEvent(event)}>
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1">
                           <h3 className="font-semibold">{event.title}</h3>
@@ -140,7 +140,7 @@ export default function SchoolCalendar() {
                       {event.description && (
                         <p className="text-sm text-muted-foreground mt-2">{event.description}</p>
                       )}
-                    </div>
+                    </button>
                   ))}
                   {eventsOnSelectedDate.length === 0 && upcomingEvents.length === 0 && (
                     <p className="text-muted-foreground text-center py-8">No events scheduled</p>
@@ -157,7 +157,7 @@ export default function SchoolCalendar() {
             <CardContent>
               <div className="space-y-2">
                 {events.map((event) => (
-                  <div key={event.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent">
+                  <div key={event.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-secondary">
                     <div className="flex-1">
                       <p className="font-medium">{event.title}</p>
                       <p className="text-sm text-muted-foreground">

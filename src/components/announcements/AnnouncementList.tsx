@@ -114,9 +114,9 @@ const AnnouncementList = () => {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case "urgent": return "bg-red-500";
-      case "high": return "bg-orange-500";
-      default: return "bg-blue-500";
+      case "urgent": return "bg-red-700";
+      case "high": return "bg-orange-700";
+      default: return "bg-blue-700";
     }
   };
 
@@ -214,7 +214,7 @@ const AnnouncementList = () => {
                       <div className="text-sm font-medium mb-2">Attachments</div>
                       <div className="space-y-2">
                         {announcement.announcement_attachments.map((file: any) => (
-                          <Button
+                          <Button aria-label={`Download ${file.file_name}`}
                             key={file.id}
                             variant="outline"
                             size="sm"

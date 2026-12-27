@@ -113,7 +113,7 @@ export const OnlinePaymentAnalytics = () => {
               <p className="text-sm font-medium text-muted-foreground">Successful Payments</p>
               <p className="text-2xl font-bold">{stats.successfulPayments}</p>
             </div>
-            <CheckCircle className="h-8 w-8 text-green-600" />
+            <CheckCircle className="h-8 w-8 text-green-700" />
           </div>
         </Card>
 
@@ -123,7 +123,7 @@ export const OnlinePaymentAnalytics = () => {
               <p className="text-sm font-medium text-muted-foreground">Average Transaction</p>
               <p className="text-2xl font-bold">₹{stats.avgTransactionAmount.toFixed(2)}</p>
             </div>
-            <TrendingUp className="h-8 w-8 text-blue-600" />
+            <TrendingUp className="h-8 w-8 text-blue-700" />
           </div>
         </Card>
 
@@ -133,7 +133,7 @@ export const OnlinePaymentAnalytics = () => {
               <p className="text-sm font-medium text-muted-foreground">Pending Payments</p>
               <p className="text-2xl font-bold">{stats.pendingPayments}</p>
             </div>
-            <Clock className="h-8 w-8 text-yellow-600" />
+            <Clock className="h-8 w-8 text-yellow-800" />
           </div>
         </Card>
 
@@ -143,7 +143,7 @@ export const OnlinePaymentAnalytics = () => {
               <p className="text-sm font-medium text-muted-foreground">Failed Payments</p>
               <p className="text-2xl font-bold">{stats.failedPayments}</p>
             </div>
-            <XCircle className="h-8 w-8 text-red-600" />
+            <XCircle className="h-8 w-8 text-red-700" />
           </div>
         </Card>
 
@@ -153,7 +153,7 @@ export const OnlinePaymentAnalytics = () => {
               <p className="text-sm font-medium text-muted-foreground">Total Transactions</p>
               <p className="text-2xl font-bold">{stats.totalTransactions}</p>
             </div>
-            <CreditCard className="h-8 w-8 text-purple-600" />
+            <CreditCard className="h-8 w-8 text-purple-700" />
           </div>
         </Card>
       </div>

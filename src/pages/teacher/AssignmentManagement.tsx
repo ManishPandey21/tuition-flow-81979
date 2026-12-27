@@ -61,7 +61,7 @@ const AssignmentManagement = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); if (val !== "create") setEditingAssignment(null); }}>
-          <TabsList>
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="list" className="flex items-center gap-2">
               <List className="h-4 w-4" />
               Assignments

@@ -133,16 +133,16 @@ const AttendanceRanking = () => {
   };
 
   const getRankBadgeColor = (rank: number) => {
-    if (rank === 1) return "bg-yellow-500";
+    if (rank === 1) return "bg-yellow-700";
     if (rank === 2) return "bg-gray-400";
-    if (rank === 3) return "bg-orange-600";
+    if (rank === 3) return "bg-orange-700";
     return "bg-muted";
   };
 
   const getAttendanceBadge = (percentage: number) => {
-    if (percentage >= 95) return <Badge className="bg-green-600">Excellent</Badge>;
-    if (percentage >= 85) return <Badge className="bg-blue-600">Good</Badge>;
-    if (percentage >= 75) return <Badge className="bg-yellow-600">Average</Badge>;
+    if (percentage >= 95) return <Badge className="bg-green-700">Excellent</Badge>;
+    if (percentage >= 85) return <Badge className="bg-blue-700">Good</Badge>;
+    if (percentage >= 75) return <Badge className="bg-yellow-700">Average</Badge>;
     return <Badge variant="destructive">Poor</Badge>;
   };
 
@@ -154,7 +154,7 @@ const AttendanceRanking = () => {
           <p className="text-muted-foreground">Students ranked by attendance percentage</p>
         </div>
         <Select value={selectedClass} onValueChange={setSelectedClass}>
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger className="w-[200px]" aria-label="Select class">
             <SelectValue placeholder="Select class" />
           </SelectTrigger>
           <SelectContent>
@@ -207,21 +207,21 @@ const AttendanceRanking = () => {
                     <TableCell className="font-mono text-sm">{student.studentCode}</TableCell>
                     <TableCell className="font-medium">{student.studentName}</TableCell>
                     <TableCell className="text-center">
-                      <span className="text-green-600 font-semibold">{student.presentDays}</span>
+                      <span className="text-green-700 font-semibold">{student.presentDays}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-red-600 font-semibold">{student.absentDays}</span>
+                      <span className="text-red-700 font-semibold">{student.absentDays}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-yellow-600 font-semibold">{student.lateDays}</span>
+                      <span className="text-yellow-800 font-semibold">{student.lateDays}</span>
                     </TableCell>
                     <TableCell className="text-center">
                       <span className="text-lg font-bold">{student.attendancePercentage}%</span>
                     </TableCell>
                     <TableCell className="text-center">{getAttendanceBadge(student.attendancePercentage)}</TableCell>
                     <TableCell className="text-center">
-                      {student.trend === "up" && <TrendingUp className="h-4 w-4 text-green-600 mx-auto" />}
-                      {student.trend === "down" && <TrendingDown className="h-4 w-4 text-red-600 mx-auto" />}
+                      {student.trend === "up" && <TrendingUp className="h-4 w-4 text-green-700 mx-auto" />}
+                      {student.trend === "down" && <TrendingDown className="h-4 w-4 text-red-700 mx-auto" />}
                       {student.trend === "stable" && <span className="text-muted-foreground">-</span>}
                     </TableCell>
                   </TableRow>

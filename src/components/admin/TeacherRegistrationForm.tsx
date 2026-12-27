@@ -178,7 +178,7 @@ export const TeacherRegistrationForm = () => {
                   />
                 </Label>
                 {photoPreview && (
-                  <Button type="button" variant="outline" size="sm" onClick={removePhoto}>
+                  <Button aria-label="Remove photo" type="button" variant="outline" size="sm" onClick={removePhoto}>
                     <X className="w-4 h-4" />
                   </Button>
                 )}

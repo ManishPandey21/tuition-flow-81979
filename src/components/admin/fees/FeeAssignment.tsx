@@ -418,7 +418,7 @@ export const FeeAssignment = () => {
                   <div>
                     <Label>Fee Structure</Label>
                     <Select value={selectedStructure} onValueChange={setSelectedStructure}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Fee Structure">
                         <SelectValue placeholder="Select fee structure" />
                       </SelectTrigger>
                       <SelectContent>
@@ -434,7 +434,7 @@ export const FeeAssignment = () => {
                   <div>
                     <Label>Student</Label>
                     <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Student">
                         <SelectValue placeholder="Select student" />
                       </SelectTrigger>
                       <SelectContent>
@@ -484,7 +484,7 @@ export const FeeAssignment = () => {
                   <div>
                     <Label>Fee Structure</Label>
                     <Select value={selectedStructure} onValueChange={setSelectedStructure}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Fee Structure">
                         <SelectValue placeholder="Select fee structure" />
                       </SelectTrigger>
                       <SelectContent>
@@ -500,7 +500,7 @@ export const FeeAssignment = () => {
                   <div>
                     <Label>Class</Label>
                     <Select value={selectedClass} onValueChange={setSelectedClass}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Class">
                         <SelectValue placeholder="Select class" />
                       </SelectTrigger>
                       <SelectContent>
@@ -593,7 +593,7 @@ export const FeeAssignment = () => {
                         >
                           <Edit className="w-4 h-4" />
                         </Button>
-                        <Button
+                        <Button aria-label="Delete fee assignment"
                           size="sm"
                           variant="destructive"
                           onClick={() => openDeleteDialog(fee.id)}
@@ -630,7 +630,7 @@ export const FeeAssignment = () => {
               <div>
                 <Label>New Fee Structure</Label>
                 <Select value={selectedStructure} onValueChange={setSelectedStructure}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="New Fee Structure">
                     <SelectValue placeholder="Select fee structure" />
                   </SelectTrigger>
                   <SelectContent>

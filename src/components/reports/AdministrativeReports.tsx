@@ -121,7 +121,7 @@ const AdministrativeReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-blue-500" />
+              <GraduationCap className="w-5 h-5 text-blue-700" />
               Active Students
             </CardTitle>
           </CardHeader>
@@ -138,7 +138,7 @@ const AdministrativeReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Users className="w-5 h-5 text-purple-500" />
+              <Users className="w-5 h-5 text-purple-700" />
               Total Teachers
             </CardTitle>
           </CardHeader>
@@ -155,7 +155,7 @@ const AdministrativeReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-green-500" />
+              <UserCheck className="w-5 h-5 text-green-700" />
               Total Classes
             </CardTitle>
           </CardHeader>
@@ -172,7 +172,7 @@ const AdministrativeReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-orange-500" />
+              <TrendingUp className="w-5 h-5 text-orange-700" />
               Enrollment Growth
             </CardTitle>
           </CardHeader>
@@ -204,7 +204,7 @@ const AdministrativeReports = () => {
                   dataKey="count"
                 >
                   {enrollmentByGrade.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`cell-${index}`} aria-label={`${entry.grade}: ${entry.count}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />

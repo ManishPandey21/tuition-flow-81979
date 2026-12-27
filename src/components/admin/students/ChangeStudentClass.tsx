@@ -184,7 +184,7 @@ export const ChangeStudentClass = ({
           <div>
             <Label>Current Class</Label>
             <Select value={selectedCurrentClass} onValueChange={setSelectedCurrentClass}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Current Class">
                 <SelectValue placeholder="Select current class..." />
               </SelectTrigger>
               <SelectContent>
@@ -213,7 +213,7 @@ export const ChangeStudentClass = ({
               onValueChange={setSelectedNewClass}
               disabled={!selectedCurrentClass}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="New Class">
                 <SelectValue placeholder="Select new class..." />
               </SelectTrigger>
               <SelectContent>

@@ -224,7 +224,7 @@ export const EmergencyContacts = ({ studentId }: { studentId: string }) => {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => deleteContact(contact.id)}>
+                    <Button aria-label="Delete emergency contact" variant="ghost" size="sm" onClick={() => deleteContact(contact.id)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </TableCell>

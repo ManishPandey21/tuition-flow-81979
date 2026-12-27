@@ -480,7 +480,7 @@ const TestCreation = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant="outline">{q.marks} marks</Badge>
-                        <Button
+                        <Button aria-label="Remove question"
                           type="button"
                           variant="ghost"
                           size="sm"

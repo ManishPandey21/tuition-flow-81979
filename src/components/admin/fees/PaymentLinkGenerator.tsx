@@ -340,7 +340,7 @@ export const PaymentLinkGenerator = () => {
               <Card className="border-blue-200 bg-blue-50">
                 <CardContent className="pt-4">
                   <div className="flex items-start gap-3">
-                    <User className="h-5 w-5 text-blue-600 mt-1" />
+                    <User className="h-5 w-5 text-blue-700 mt-1" />
                     <div className="flex-1 space-y-3">
                       <div>
                         <h3 className="font-semibold text-lg">
@@ -528,7 +528,7 @@ export const PaymentLinkGenerator = () => {
                     </TableCell>
                     <TableCell>{format(new Date(link.created_at), "PPp")}</TableCell>
                     <TableCell>
-                      <Button
+                      <Button aria-label="Copy payment link"
                         variant="ghost"
                         size="sm"
                         onClick={() => copyToClipboard(link.short_url)}

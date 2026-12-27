@@ -1,3 +1,5 @@
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +28,7 @@ interface SubjectStats {
 }
 
 export default function PerformanceAnalytics() {
+  const user = useCurrentUser();
   const [performanceData, setPerformanceData] = useState<PerformanceData[]>([]);
   const [subjectStats, setSubjectStats] = useState<SubjectStats[]>([]);
   const [overallStats, setOverallStats] = useState({
@@ -250,7 +253,7 @@ export default function PerformanceAnalytics() {
   }
 
   return (
-    <div className="container mx-auto py-6">
+    <DashboardLayout role="student" user={user}>
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Performance Analytics</h1>
         <p className="text-muted-foreground">Track your academic progress and identify areas for improvement</p>
@@ -278,9 +281,9 @@ export default function PerformanceAnalytics() {
                 {overallStats.improvement > 0 ? "+" : ""}{overallStats.improvement.toFixed(1)}%
               </div>
               {overallStats.improvement > 0 ? (
-                <TrendingUp className="h-5 w-5 text-green-500" />
+                <TrendingUp className="h-5 w-5 text-green-700" />
               ) : (
-                <TrendingDown className="h-5 w-5 text-red-500" />
+                <TrendingDown className="h-5 w-5 text-red-700" />
               )}
             </div>
             <p className="text-xs text-muted-foreground">Recent performance change</p>
@@ -319,7 +322,7 @@ export default function PerformanceAnalytics() {
       </div>
 
       <Tabs defaultValue="trends" className="space-y-6">
-        <TabsList>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="trends">Performance Trends</TabsTrigger>
           <TabsTrigger value="subjects">Subject Analysis</TabsTrigger>
           <TabsTrigger value="comparison">vs Class Average</TabsTrigger>
@@ -403,7 +406,7 @@ export default function PerformanceAnalytics() {
                       <div className="flex items-center gap-2">
                         {stat.trend > 0 ? (
                           <>
-                            <Badge variant="default" className="bg-green-500">
+                            <Badge variant="default" className="bg-green-700">
                               <TrendingUp className="h-3 w-3 mr-1" />
                               +{stat.trend.toFixed(1)}%
                             </Badge>
@@ -463,7 +466,7 @@ export default function PerformanceAnalytics() {
                     <div key={stat.subject} className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <AlertCircle className="h-5 w-5 text-orange-500" />
+                          <AlertCircle className="h-5 w-5 text-orange-700" />
                           <h3 className="font-semibold">{stat.subject}</h3>
                         </div>
                         <Badge variant={stat.averageScore < 50 ? "destructive" : "secondary"}>
@@ -489,7 +492,7 @@ export default function PerformanceAnalytics() {
                   ))}
                 {subjectStats.filter((s) => s.weakTopics.length > 0 || s.averageScore < 60).length === 0 && (
                   <div className="text-center py-8">
-                    <Award className="h-12 w-12 mx-auto mb-4 text-green-500" />
+                    <Award className="h-12 w-12 mx-auto mb-4 text-green-700" />
                     <h3 className="font-semibold text-lg mb-2">Great Job!</h3>
                     <p className="text-muted-foreground">
                       You're performing well across all subjects. Keep up the excellent work!
@@ -501,6 +504,6 @@ export default function PerformanceAnalytics() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </DashboardLayout>
   );
 }

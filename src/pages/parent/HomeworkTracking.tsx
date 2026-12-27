@@ -192,40 +192,40 @@ export default function HomeworkTracking() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-yellow-600" />
+                  <Clock className="h-4 w-4 text-yellow-800" />
                   Pending
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-600">{pendingAssignments.length}</div>
+                <div className="text-2xl font-bold text-yellow-800">{pendingAssignments.length}</div>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <CheckCircle className="h-4 w-4 text-green-700" />
                   Submitted
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">{submittedAssignments.length}</div>
+                <div className="text-2xl font-bold text-green-700">{submittedAssignments.length}</div>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <XCircle className="h-4 w-4 text-red-600" />
+                  <XCircle className="h-4 w-4 text-red-700" />
                   Overdue
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-600">{overdueAssignments.length}</div>
+                <div className="text-2xl font-bold text-red-700">{overdueAssignments.length}</div>
               </CardContent>
             </Card>
           </div>
 
           <Tabs defaultValue="all" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="pending">Pending</TabsTrigger>
               <TabsTrigger value="submitted">Submitted</TabsTrigger>
@@ -338,7 +338,7 @@ export default function HomeworkTracking() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm mb-3">{assignment.description}</p>
-                    <span className="text-sm text-red-600">
+                    <span className="text-sm text-red-700">
                       Was due: {format(new Date(assignment.due_date), "PPP")}
                     </span>
                   </CardContent>

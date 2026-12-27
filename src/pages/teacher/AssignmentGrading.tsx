@@ -179,7 +179,7 @@ const AssignmentGrading = () => {
               <CardTitle>Graded</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-green-600">{gradedCount}</div>
+              <div className="text-3xl font-bold text-green-700">{gradedCount}</div>
             </CardContent>
           </Card>
 
@@ -188,7 +188,7 @@ const AssignmentGrading = () => {
               <CardTitle>Pending</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-orange-600">
+              <div className="text-3xl font-bold text-orange-700">
                 {totalSubmissions - gradedCount}
               </div>
             </CardContent>
@@ -281,7 +281,7 @@ const AssignmentGrading = () => {
                               <FileText className="h-4 w-4" />
                               <span className="text-sm">{file.file_name}</span>
                             </div>
-                            <Button
+                            <Button aria-label={`Download ${file.file_name}`}
                               variant="ghost"
                               size="sm"
                               onClick={() => downloadFile(file.file_path, file.file_name)}

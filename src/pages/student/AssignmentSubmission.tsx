@@ -272,13 +272,13 @@ const AssignmentSubmission = () => {
                     <Badge>{assignment.difficulty_level}</Badge>
                   )}
                   {isLate && !isSubmitted && (
-                    <Badge className="bg-red-500">
+                    <Badge className="bg-red-700">
                       <AlertCircle className="h-3 w-3 mr-1" />
                       Overdue
                     </Badge>
                   )}
                   {isSubmitted && (
-                    <Badge className="bg-green-500">
+                    <Badge className="bg-green-700">
                       <CheckCircle className="h-3 w-3 mr-1" />
                       Submitted
                     </Badge>
@@ -314,7 +314,7 @@ const AssignmentSubmission = () => {
                             <FileText className="h-4 w-4" />
                             <span className="text-sm">{file.file_name}</span>
                           </div>
-                          <Button
+                          <Button aria-label={`Download ${file.file_name}`}
                             variant="ghost"
                             size="sm"
                             onClick={() => downloadFile(file.file_path, file.file_name)}
@@ -384,7 +384,7 @@ const AssignmentSubmission = () => {
                         {uploadedFiles.map((file, index) => (
                           <div key={index} className="flex items-center justify-between bg-muted p-2 rounded">
                             <span className="text-sm">{file.name}</span>
-                            <Button
+                            <Button aria-label="Remove attachment"
                               type="button"
                               variant="ghost"
                               size="sm"
@@ -413,7 +413,7 @@ const AssignmentSubmission = () => {
                             <FileText className="h-4 w-4" />
                             <span className="text-sm">{file.file_name}</span>
                           </div>
-                          <Button
+                          <Button aria-label={`Download ${file.file_name}`}
                             variant="ghost"
                             size="sm"
                             onClick={() => downloadFile(file.file_path, file.file_name)}

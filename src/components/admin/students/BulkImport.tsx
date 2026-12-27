@@ -153,8 +153,8 @@ export const BulkImport = () => {
             <div className="p-4 rounded-lg bg-muted">
               <h4 className="font-semibold mb-2">Import Results</h4>
               <div className="space-y-1 text-sm">
-                <p className="text-green-600">✓ Successfully imported: {results.success}</p>
-                <p className="text-red-600">✗ Failed: {results.failed}</p>
+                <p className="text-green-700">✓ Successfully imported: {results.success}</p>
+                <p className="text-red-700">✗ Failed: {results.failed}</p>
               </div>
             </div>
 

@@ -164,7 +164,7 @@ export default function ReportCards() {
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-16">
                 <FileText className="h-16 w-16 text-muted-foreground mb-4" />
-                <h3 className="text-xl font-semibold mb-2">No Report Cards Available</h3>
+                <h2 className="text-xl font-semibold mb-2">No Report Cards Available</h2>
                 <p className="text-muted-foreground">Report cards will appear here once they are generated</p>
               </CardContent>
             </Card>

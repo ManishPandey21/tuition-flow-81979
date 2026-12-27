@@ -192,7 +192,7 @@ export const LateFeeConfig = () => {
                   value={newConfig.fee_structure_id}
                   onValueChange={(v) => setNewConfig({ ...newConfig, fee_structure_id: v })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Fee Structure">
                     <SelectValue placeholder="Select fee structure" />
                   </SelectTrigger>
                   <SelectContent>
@@ -222,7 +222,7 @@ export const LateFeeConfig = () => {
                     value={newConfig.late_fee_type}
                     onValueChange={(v) => setNewConfig({ ...newConfig, late_fee_type: v })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Late Fee Type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -302,7 +302,7 @@ export const LateFeeConfig = () => {
                     {config.max_late_fee ? `$${config.max_late_fee}` : "No cap"}
                   </TableCell>
                   <TableCell>
-                    <Badge className={config.is_active ? "bg-green-500/10 text-green-500" : "bg-muted"}>
+                    <Badge className={config.is_active ? "bg-green-500/10 text-green-700" : "bg-muted"}>
                       {config.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
@@ -310,7 +310,7 @@ export const LateFeeConfig = () => {
                     <Button variant="outline" size="sm" onClick={() => toggleActive(config)}>
                       {config.is_active ? "Deactivate" : "Activate"}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => deleteConfig(config.id)}>
+                    <Button aria-label="Delete late fee rule" variant="ghost" size="sm" onClick={() => deleteConfig(config.id)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </TableCell>

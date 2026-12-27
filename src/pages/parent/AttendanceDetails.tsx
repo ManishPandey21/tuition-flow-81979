@@ -172,7 +172,7 @@ export default function AttendanceDetails() {
                 <CardTitle className="text-sm font-medium">Present</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">{stats.present}</div>
+                <div className="text-2xl font-bold text-green-700">{stats.present}</div>
               </CardContent>
             </Card>
             <Card>
@@ -180,7 +180,7 @@ export default function AttendanceDetails() {
                 <CardTitle className="text-sm font-medium">Absent</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-600">{stats.absent}</div>
+                <div className="text-2xl font-bold text-red-700">{stats.absent}</div>
               </CardContent>
             </Card>
             <Card>
@@ -188,7 +188,7 @@ export default function AttendanceDetails() {
                 <CardTitle className="text-sm font-medium">Late</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-600">{stats.late}</div>
+                <div className="text-2xl font-bold text-yellow-800">{stats.late}</div>
               </CardContent>
             </Card>
             <Card>

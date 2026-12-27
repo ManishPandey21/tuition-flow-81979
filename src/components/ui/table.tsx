@@ -3,11 +3,29 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
-    </div>
-  ),
+  ({ className, ...props }, ref) => {
+    // A table wider than its box needs to be a tab stop so the keyboard can scroll it.
+    const box = React.useRef<HTMLDivElement>(null);
+    const [scrolls, setScrolls] = React.useState(false);
+    React.useEffect(() => {
+      const element = box.current;
+      if (!element) return;
+      const observer = new ResizeObserver(() => setScrolls(element.scrollWidth > element.clientWidth));
+      observer.observe(element);
+      if (element.firstElementChild) observer.observe(element.firstElementChild);
+      return () => observer.disconnect();
+    }, []);
+
+    return (
+      <div
+        ref={box}
+        tabIndex={scrolls ? 0 : undefined}
+        className="relative w-full overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      </div>
+    );
+  },
 );
 Table.displayName = "Table";
 

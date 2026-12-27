@@ -1,3 +1,5 @@
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +35,7 @@ interface SubjectPerformance {
 }
 
 export default function ClassPerformanceAnalytics() {
+  const user = useCurrentUser();
   const [classes, setClasses] = useState<ClassData[]>([]);
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [studentsPerformance, setStudentsPerformance] = useState<StudentPerformance[]>([]);
@@ -276,15 +279,15 @@ export default function ClassPerformanceAnalytics() {
   }
 
   return (
-    <div className="container mx-auto py-6">
-      <div className="flex items-center justify-between mb-6">
+    <DashboardLayout role="teacher" user={user}>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold">Class Performance Analytics</h1>
           <p className="text-muted-foreground">Comprehensive class performance insights</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger className="w-[200px]" aria-label="Select class">
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
             <SelectContent>
@@ -340,7 +343,7 @@ export default function ClassPerformanceAnalytics() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-yellow-500" />
+              <Award className="h-5 w-5 text-yellow-800" />
               <div className="text-2xl font-bold">
                 {studentsPerformance[0]?.averageScore.toFixed(1) || "N/A"}%
               </div>
@@ -369,9 +372,10 @@ export default function ClassPerformanceAnalytics() {
                   cy="50%"
                   outerRadius={100}
                   label
+                  labelLine={{ "aria-label": undefined }}
                 >
                   {getGradeDistribution().map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
+                    <Cell key={`cell-${index}`} aria-label={`${entry.grade}: ${entry.count}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip />
@@ -423,7 +427,7 @@ export default function ClassPerformanceAnalytics() {
                 <TableRow key={student.studentId}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {student.rank <= 3 && <Award className="h-4 w-4 text-yellow-500" />}
+                      {student.rank <= 3 && <Award className="h-4 w-4 text-yellow-800" />}
                       {student.rank}
                     </div>
                   </TableCell>
@@ -439,12 +443,12 @@ export default function ClassPerformanceAnalytics() {
                     <div className="flex items-center gap-1">
                       {student.trend > 0 ? (
                         <>
-                          <TrendingUp className="h-4 w-4 text-green-500" />
-                          <span className="text-green-500">+{student.trend.toFixed(1)}%</span>
+                          <TrendingUp className="h-4 w-4 text-green-700" />
+                          <span className="text-green-700">+{student.trend.toFixed(1)}%</span>
                         </>
                       ) : student.trend < 0 ? (
                         <>
-                          <span className="text-red-500">{student.trend.toFixed(1)}%</span>
+                          <span className="text-red-700">{student.trend.toFixed(1)}%</span>
                         </>
                       ) : (
                         <span className="text-muted-foreground">-</span>
@@ -499,6 +503,6 @@ export default function ClassPerformanceAnalytics() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+    </DashboardLayout>
   );
 }

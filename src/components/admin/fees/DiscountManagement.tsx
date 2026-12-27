@@ -212,7 +212,7 @@ export const DiscountManagement = () => {
                     value={newDiscount.discount_type}
                     onValueChange={(v) => setNewDiscount({ ...newDiscount, discount_type: v })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Discount Type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -300,7 +300,7 @@ export const DiscountManagement = () => {
                       : `$${discount.discount_value}`}
                   </TableCell>
                   <TableCell>
-                    <Badge className={discount.is_active ? "bg-green-500/10 text-green-500" : "bg-muted"}>
+                    <Badge className={discount.is_active ? "bg-green-500/10 text-green-700" : "bg-muted"}>
                       {discount.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
@@ -308,7 +308,7 @@ export const DiscountManagement = () => {
                     <Button variant="outline" size="sm" onClick={() => toggleActive(discount)}>
                       {discount.is_active ? "Deactivate" : "Activate"}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => deleteDiscount(discount.id)}>
+                    <Button aria-label={`Delete discount ${discount.name}`} variant="ghost" size="sm" onClick={() => deleteDiscount(discount.id)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </TableCell>

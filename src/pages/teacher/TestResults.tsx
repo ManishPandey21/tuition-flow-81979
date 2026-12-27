@@ -145,7 +145,7 @@ export default function TestResults() {
   return (
     <div className="container mx-auto py-6">
       <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/admin/tests")}>
+        <Button aria-label="Go back" variant="ghost" size="icon" onClick={() => navigate("/admin/tests")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">
@@ -262,7 +262,7 @@ export default function TestResults() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Button
+                        <Button aria-label="Open submission"
                           variant="ghost"
                           size="sm"
                           onClick={() =>

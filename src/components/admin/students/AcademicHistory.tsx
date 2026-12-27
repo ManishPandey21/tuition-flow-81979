@@ -200,7 +200,7 @@ export const AcademicHistory = ({ studentId }: { studentId: string }) => {
                   <TableCell>{record.gpa?.toFixed(2) || "-"}</TableCell>
                   <TableCell>{record.remarks || "-"}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => deleteRecord(record.id)}>
+                    <Button aria-label="Delete academic record" variant="ghost" size="sm" onClick={() => deleteRecord(record.id)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </TableCell>

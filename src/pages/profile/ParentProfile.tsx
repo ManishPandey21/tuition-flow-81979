@@ -228,7 +228,7 @@ export default function ParentProfile() {
             {parentData?.students && (
               <div className="pt-4 border-t">
                 <Label className="text-sm text-muted-foreground">Child Information</Label>
-                <div className="mt-2 p-3 bg-accent rounded-lg">
+                <div className="mt-2 p-3 bg-muted rounded-lg">
                   <p className="font-medium">{parentData.students.full_name}</p>
                   <p className="text-sm text-muted-foreground">Grade: {parentData.students.grade}</p>
                 </div>
@@ -256,6 +256,7 @@ export default function ParentProfile() {
                 <p className="text-sm text-muted-foreground">Get notified about attendance issues</p>
               </div>
               <Switch
+                aria-label="Attendance Alerts"
                 checked={notifications.attendance_alerts}
                 onCheckedChange={(checked) =>
                   setNotifications({ ...notifications, attendance_alerts: checked })
@@ -269,6 +270,7 @@ export default function ParentProfile() {
                 <p className="text-sm text-muted-foreground">Receive reminders about pending fees</p>
               </div>
               <Switch
+                aria-label="Fee Reminders"
                 checked={notifications.fee_reminders}
                 onCheckedChange={(checked) =>
                   setNotifications({ ...notifications, fee_reminders: checked })
@@ -282,6 +284,7 @@ export default function ParentProfile() {
                 <p className="text-sm text-muted-foreground">Get updates on homework and assignments</p>
               </div>
               <Switch
+                aria-label="Assignment Updates"
                 checked={notifications.assignment_updates}
                 onCheckedChange={(checked) =>
                   setNotifications({ ...notifications, assignment_updates: checked })
@@ -295,6 +298,7 @@ export default function ParentProfile() {
                 <p className="text-sm text-muted-foreground">Receive school announcements</p>
               </div>
               <Switch
+                aria-label="Announcement Alerts"
                 checked={notifications.announcement_alerts}
                 onCheckedChange={(checked) =>
                   setNotifications({ ...notifications, announcement_alerts: checked })
@@ -308,6 +312,7 @@ export default function ParentProfile() {
                 <p className="text-sm text-muted-foreground">Get notified when report cards are available</p>
               </div>
               <Switch
+                aria-label="Report Card Notifications"
                 checked={notifications.report_card_notifications}
                 onCheckedChange={(checked) =>
                   setNotifications({ ...notifications, report_card_notifications: checked })

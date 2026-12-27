@@ -294,7 +294,7 @@ const Settings = () => {
     <DashboardLayout role="admin" user={user}>
       <div className="space-y-6 max-w-4xl">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">Settings</h2>
+          <h1 className="text-3xl font-bold text-foreground">Settings</h1>
           <p className="text-muted-foreground mt-1">Manage institute settings and account preferences</p>
         </div>
 

@@ -200,7 +200,7 @@ export const PaymentRecording = () => {
               <div>
                 <Label>Student</Label>
                 <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Student">
                     <SelectValue placeholder="Select student" />
                   </SelectTrigger>
                   <SelectContent>
@@ -217,7 +217,7 @@ export const PaymentRecording = () => {
                 <div>
                   <Label>Fee Structure</Label>
                   <Select value={selectedFee} onValueChange={setSelectedFee}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Fee Structure">
                       <SelectValue placeholder="Select fee structure" />
                     </SelectTrigger>
                     <SelectContent>
@@ -246,7 +246,7 @@ export const PaymentRecording = () => {
                 <div>
                   <Label>Payment Method *</Label>
                   <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Payment Method">
                       <SelectValue placeholder="Select method" />
                     </SelectTrigger>
                     <SelectContent>

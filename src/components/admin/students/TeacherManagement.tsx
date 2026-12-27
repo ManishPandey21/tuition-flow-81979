@@ -176,10 +176,14 @@ export const TeacherManagement = () => {
                         teacher.assigned_classes.map((cls) => (
                           <Badge key={cls.id} variant="secondary" className="gap-2">
                             {cls.name} (Grade {cls.grade}-{cls.section})
-                            <X
-                              className="w-3 h-3 cursor-pointer hover:text-destructive"
+                            <button
+                              type="button"
+                              className="rounded-sm p-1.5 -m-1 hover:text-destructive"
+                              aria-label={`Unassign ${cls.name} from ${teacher.full_name}`}
                               onClick={() => unassignClassFromTeacher(cls.id)}
-                            />
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
                           </Badge>
                         ))
                       ) : (
@@ -211,7 +215,7 @@ export const TeacherManagement = () => {
                         <div className="space-y-4">
                           <div>
                             <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Select a class">
                                 <SelectValue placeholder="Select a class..." />
                               </SelectTrigger>
                               <SelectContent>

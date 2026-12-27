@@ -182,7 +182,7 @@ const AttendanceMarking = () => {
         <div className="space-y-2">
           <Label>Class</Label>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Class">
               <SelectValue placeholder="Select a class" />
             </SelectTrigger>
             <SelectContent>
@@ -255,7 +255,7 @@ const AttendanceMarking = () => {
                           updateStudentStatus(student.id, "status", value)
                         }
                       >
-                        <SelectTrigger className="w-32">
+                        <SelectTrigger className="w-32" aria-label={`Attendance for ${student.full_name}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

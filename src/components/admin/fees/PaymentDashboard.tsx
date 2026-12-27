@@ -134,8 +134,8 @@ export const PaymentDashboard = () => {
   }) => {
     const variantClasses = {
       default: "bg-primary/10 text-primary",
-      success: "bg-green-500/10 text-green-600",
-      warning: "bg-yellow-500/10 text-yellow-600",
+      success: "bg-green-500/10 text-green-700",
+      warning: "bg-yellow-500/10 text-yellow-800",
       destructive: "bg-destructive/10 text-destructive",
     };
 
@@ -159,7 +159,7 @@ export const PaymentDashboard = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-1">Payment Dashboard</h3>
+        <h2 className="text-lg font-semibold mb-1">Payment Dashboard</h2>
         <p className="text-sm text-muted-foreground">
           Overview of fee collections and outstanding payments
         </p>

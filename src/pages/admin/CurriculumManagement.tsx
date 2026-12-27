@@ -1,25 +1,18 @@
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, BookOpen } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { BookOpen } from "lucide-react";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import SubjectManager from "@/components/admin/curriculum/SubjectManager";
 import TopicManager from "@/components/admin/curriculum/TopicManager";
 
 const CurriculumManagement = () => {
-  const navigate = useNavigate();
+  const user = useCurrentUser();
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <DashboardLayout role="admin" user={user}>
+      <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate("/dashboard/admin")}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
             <div className="flex items-center gap-3">
               <BookOpen className="h-8 w-8 text-primary" />
               <div>
@@ -47,7 +40,7 @@ const CurriculumManagement = () => {
           </TabsContent>
         </Tabs>
       </div>
-    </div>
+    </DashboardLayout>
   );
 };
 

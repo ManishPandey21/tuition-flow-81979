@@ -47,13 +47,13 @@ export const EmailHistory = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'sent':
-        return <CheckCircle className="w-4 h-4 text-green-600" />;
+        return <CheckCircle className="w-4 h-4 text-green-700" />;
       case 'failed':
-        return <XCircle className="w-4 h-4 text-red-600" />;
+        return <XCircle className="w-4 h-4 text-red-700" />;
       case 'sending':
-        return <Clock className="w-4 h-4 text-blue-600" />;
+        return <Clock className="w-4 h-4 text-blue-700" />;
       case 'partially_sent':
-        return <AlertCircle className="w-4 h-4 text-yellow-600" />;
+        return <AlertCircle className="w-4 h-4 text-yellow-800" />;
       default:
         return <Mail className="w-4 h-4" />;
     }
@@ -144,26 +144,26 @@ export const EmailHistory = () => {
                     {log.delivery_stats && typeof log.delivery_stats === 'object' && (
                       <div className="flex items-center gap-4 mt-2">
                         <span className="flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3 text-green-600" />
+                          <CheckCircle className="w-3 h-3 text-green-700" />
                           Sent: {(log.delivery_stats as any).sent || 0}
                         </span>
                         <span className="flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3 text-blue-600" />
+                          <CheckCircle className="w-3 h-3 text-blue-700" />
                           Delivered: {(log.delivery_stats as any).delivered || 0}
                         </span>
                         <span className="flex items-center gap-1">
-                          <Eye className="w-3 h-3 text-purple-600" />
+                          <Eye className="w-3 h-3 text-purple-700" />
                           Opened: {(log.delivery_stats as any).opened || 0}
                         </span>
                         {((log.delivery_stats as any).bounced || 0) > 0 && (
                           <span className="flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3 text-yellow-600" />
+                            <AlertCircle className="w-3 h-3 text-yellow-800" />
                             Bounced: {(log.delivery_stats as any).bounced}
                           </span>
                         )}
                         {((log.delivery_stats as any).failed || 0) > 0 && (
                           <span className="flex items-center gap-1">
-                            <XCircle className="w-3 h-3 text-red-600" />
+                            <XCircle className="w-3 h-3 text-red-700" />
                             Failed: {(log.delivery_stats as any).failed}
                           </span>
                         )}

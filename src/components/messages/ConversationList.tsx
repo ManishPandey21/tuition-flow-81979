@@ -95,12 +95,14 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
       <ScrollArea className="h-full">
         <div className="p-2 space-y-2">
           {conversations.map((conversation: any) => (
-            <div
+            <button
+              type="button"
               key={conversation.id}
               onClick={() => onSelect(conversation.id)}
+              aria-current={selectedId === conversation.id ? "true" : undefined}
               className={cn(
-                "p-4 rounded-lg cursor-pointer transition-colors hover:bg-accent",
-                selectedId === conversation.id && "bg-accent"
+                "block w-full text-left p-4 rounded-lg transition-colors hover:bg-secondary",
+                selectedId === conversation.id && "bg-secondary"
               )}
             >
               <div className="flex items-start justify-between mb-2">
@@ -126,7 +128,7 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
                   </p>
                 </>
               )}
-            </div>
+            </button>
           ))}
         </div>
       </ScrollArea>

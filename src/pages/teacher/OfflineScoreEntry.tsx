@@ -189,7 +189,7 @@ export default function OfflineScoreEntry() {
   return (
     <div className="container mx-auto py-6">
       <div className="flex items-center gap-4 mb-6">
-        <Button
+        <Button aria-label="Go back"
           variant="ghost"
           size="icon"
           onClick={() => navigate(`/teacher/test-results/${testId}`)}

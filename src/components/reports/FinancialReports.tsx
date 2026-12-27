@@ -116,7 +116,7 @@ const FinancialReports = () => {
         </CardHeader>
         <CardContent className="flex gap-4">
           <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-40" aria-label="Time range">
               <SelectValue placeholder="Time range" />
             </SelectTrigger>
             <SelectContent>
@@ -128,7 +128,7 @@ const FinancialReports = () => {
           </Select>
 
           <Select value={exportFormat} onValueChange={setExportFormat}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger className="w-32" aria-label="Format">
               <SelectValue placeholder="Format" />
             </SelectTrigger>
             <SelectContent>
@@ -145,7 +145,7 @@ const FinancialReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-green-500" />
+              <DollarSign className="w-5 h-5 text-green-700" />
               Total Revenue
             </CardTitle>
           </CardHeader>
@@ -162,12 +162,12 @@ const FinancialReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <AlertCircle className="w-5 h-5 text-orange-500" />
+              <AlertCircle className="w-5 h-5 text-orange-700" />
               Outstanding Fees
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">₹{totalOutstanding.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-orange-700">₹{totalOutstanding.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground mt-1">{outstandingData.length} students</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('outstanding')}>
               <Download className="w-4 h-4 mr-2" />
@@ -179,7 +179,7 @@ const FinancialReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-blue-500" />
+              <TrendingUp className="w-5 h-5 text-blue-700" />
               Late Fees Collected
             </CardTitle>
           </CardHeader>
@@ -239,7 +239,7 @@ const FinancialReports = () => {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-orange-600">₹{fee.outstanding.toLocaleString()}</p>
+                  <p className="font-bold text-orange-700">₹{fee.outstanding.toLocaleString()}</p>
                   <p className="text-xs text-muted-foreground">
                     Paid: ₹{fee.totalPaid.toLocaleString()}
                   </p>

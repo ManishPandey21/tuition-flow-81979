@@ -108,11 +108,11 @@ export const StudentList = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active":
-        return "bg-green-500/10 text-green-500";
+        return "bg-green-500/10 text-green-700";
       case "inactive":
-        return "bg-yellow-500/10 text-yellow-500";
+        return "bg-yellow-500/10 text-yellow-800";
       case "graduated":
-        return "bg-blue-500/10 text-blue-500";
+        return "bg-blue-500/10 text-blue-700";
       default:
         return "bg-muted text-muted-foreground";
     }
@@ -144,7 +144,7 @@ export const StudentList = () => {
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full md:w-48">
+            <SelectTrigger className="w-full md:w-48" aria-label="Filter by status">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
@@ -155,7 +155,7 @@ export const StudentList = () => {
             </SelectContent>
           </Select>
           <Select value={gradeFilter} onValueChange={setGradeFilter}>
-            <SelectTrigger className="w-full md:w-48">
+            <SelectTrigger className="w-full md:w-48" aria-label="Filter by grade">
               <SelectValue placeholder="Filter by grade" />
             </SelectTrigger>
             <SelectContent>

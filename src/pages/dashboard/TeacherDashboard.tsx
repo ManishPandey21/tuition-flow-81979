@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
@@ -239,7 +239,7 @@ const TeacherDashboard = () => {
     <DashboardLayout role="teacher" user={user}>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">Welcome back, {user?.user_metadata?.full_name || "Teacher"}!</h2>
+          <h1 className="text-3xl font-bold text-foreground">Welcome back, {user?.user_metadata?.full_name || "Teacher"}!</h1>
           <p className="text-muted-foreground mt-1">Here's an overview of your teaching activities</p>
         </div>
 
@@ -286,7 +286,7 @@ const TeacherDashboard = () => {
                       <Icon className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-foreground">{action.title}</h4>
+                      <h3 className="font-semibold text-foreground">{action.title}</h3>
                       <p className="text-sm text-muted-foreground mt-1">{action.description}</p>
                     </div>
                   </button>
@@ -309,7 +309,7 @@ const TeacherDashboard = () => {
                   <p className="text-sm text-muted-foreground">No classes assigned yet</p>
                 ) : (
                   classes.slice(0, 5).map((classItem) => (
-                    <div key={classItem.id} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer">
+                    <div key={classItem.id} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded bg-gradient-primary flex items-center justify-center">
                           <BookOpen className="w-4 h-4 text-white" />
@@ -399,7 +399,7 @@ const TeacherDashboard = () => {
                 ) : (
                   announcements.map((announcement) => (
                     <div key={announcement.id} className="p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
-                      <h4 className="font-semibold text-foreground text-sm">{announcement.title}</h4>
+                      <h3 className="font-semibold text-foreground text-sm">{announcement.title}</h3>
                       <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{announcement.content}</p>
                       <div className="flex items-center gap-2 mt-2">
                         <Badge variant="outline" className="text-xs">{announcement.audience}</Badge>
@@ -426,7 +426,7 @@ const TeacherDashboard = () => {
             <CardContent>
               <div className="space-y-3">
                 {pendingGrading > 0 && (
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer" onClick={() => navigate("/teacher/grading")}>
+                  <Link to="/teacher/assignments" className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
                         <FileText className="w-4 h-4 text-white" />
@@ -434,9 +434,9 @@ const TeacherDashboard = () => {
                       <span className="font-medium text-foreground">Grade Assignments</span>
                     </div>
                     <Badge variant="destructive">{pendingGrading}</Badge>
-                  </div>
+                  </Link>
                 )}
-                <div className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base cursor-pointer" onClick={() => navigate("/teacher/attendance")}>
+                <Link to="/teacher/attendance" className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
                       <ClipboardCheck className="w-4 h-4 text-white" />
@@ -444,7 +444,7 @@ const TeacherDashboard = () => {
                     <span className="font-medium text-foreground">Mark Today's Attendance</span>
                   </div>
                   <Badge>Today</Badge>
-                </div>
+                </Link>
               </div>
             </CardContent>
           </Card>

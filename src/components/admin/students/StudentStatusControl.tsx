@@ -35,7 +35,7 @@ export function StudentStatusControl({ student, onSaved }: {
   };
 
   return <>
-    <Button variant="outline" size="sm" onClick={() => setOpen(true)} aria-label={`Make ${student.full_name} ${nextStatus}`}>
+    <Button variant="outline" size="sm" onClick={() => setOpen(true)} aria-label={`${nextStatus === "active" ? "Activate" : "Deactivate"} ${student.full_name}`}>
       {nextStatus === "active" ? <UserCheck className="mr-1 h-4 w-4" /> : <UserMinus className="mr-1 h-4 w-4" />}
       {nextStatus === "active" ? "Activate" : "Deactivate"}
     </Button>

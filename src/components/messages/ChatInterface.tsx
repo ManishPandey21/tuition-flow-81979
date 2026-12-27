@@ -382,8 +382,8 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                     {msg.priority !== "normal" && (
                       <Badge
                         className={cn(
-                          msg.priority === "urgent" && "bg-red-500",
-                          msg.priority === "high" && "bg-orange-500"
+                          msg.priority === "urgent" && "bg-red-700",
+                          msg.priority === "high" && "bg-orange-700"
                         )}
                       >
                         {msg.priority}
@@ -422,7 +422,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                       <>
                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                         {msg.edited_at && (
-                          <span className="text-xs opacity-60 italic">(edited)</span>
+                          <span className="text-xs italic">(edited)</span>
                         )}
                       </>
                     )}
@@ -430,7 +430,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                     {msg.message_attachments && msg.message_attachments.length > 0 && (
                       <div className="space-y-1">
                         {msg.message_attachments.map((file: any) => (
-                          <Button
+                          <Button aria-label={`Download ${file.file_name}`}
                             key={file.id}
                             variant="outline"
                             size="sm"
@@ -444,7 +444,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                       </div>
                     )}
                     
-                    <div className="flex items-center gap-2 text-xs opacity-70">
+                    <div className="flex items-center gap-2 text-xs">
                       <span>{format(new Date(msg.created_at), "p")}</span>
                       {isOwn && messageStatus && (
                         <div className="flex items-center gap-1">
@@ -461,10 +461,10 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                     </div>
 
                     {canEdit && !isEditing && (
-                      <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button
+                            <Button aria-label="Message options"
                               variant="secondary"
                               size="icon"
                               className="h-6 w-6 rounded-full"
@@ -509,7 +509,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
             <div className="flex items-center gap-2 p-2 bg-muted rounded">
               <Paperclip className="h-4 w-4" />
               <span className="text-sm flex-1 truncate">{uploadedFile.name}</span>
-              <Button
+              <Button aria-label="Remove attachment"
                 variant="ghost"
                 size="sm"
                 onClick={() => setUploadedFile(null)}
@@ -529,7 +529,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                 }
               }}
             />
-            <Button
+            <Button aria-label="Attach a file"
               variant="outline"
               size="icon"
               onClick={() => document.getElementById("message-file")?.click()}
@@ -547,7 +547,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                 }
               }}
             />
-            <Button
+            <Button aria-label="Send message"
               onClick={() => sendMutation.mutate()}
               disabled={!message.trim() && !uploadedFile}
             >

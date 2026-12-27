@@ -71,11 +71,11 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
   const getDifficultyColor = (level: string) => {
     switch (level) {
       case "easy":
-        return "bg-green-500";
+        return "bg-green-700";
       case "medium":
-        return "bg-yellow-500";
+        return "bg-yellow-700";
       case "hard":
-        return "bg-red-500";
+        return "bg-red-700";
       default:
         return "bg-gray-500";
     }
@@ -122,7 +122,7 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
               </div>
               <div className="flex gap-2">
                 {onEdit && (
-                  <Button
+                  <Button aria-label="Edit question"
                     variant="ghost"
                     size="sm"
                     onClick={() => onEdit(question)}
@@ -130,7 +130,7 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
                     <Edit className="h-4 w-4" />
                   </Button>
                 )}
-                <Button
+                <Button aria-label="Delete question"
                   variant="ghost"
                   size="sm"
                   onClick={() => onDelete(question.id)}
@@ -152,7 +152,7 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
                   >
                     {String.fromCharCode(65 + index)}. {option.text}
                     {option.is_correct && (
-                      <span className="ml-2 text-green-600">(Correct)</span>
+                      <span className="ml-2 text-green-700">(Correct)</span>
                     )}
                   </div>
                 ))}

@@ -758,7 +758,7 @@ export default function FeeManagement() {
                 <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">
+                <div className="text-2xl font-bold text-green-700">
                   ₹{feeDetails.reduce((sum, fee) => sum + (fee.paid_amount || 0), 0).toFixed(2)}
                 </div>
               </CardContent>
@@ -768,7 +768,7 @@ export default function FeeManagement() {
                 <CardTitle className="text-sm font-medium">Balance Due</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-600">
+                <div className="text-2xl font-bold text-red-700">
                   ₹{feeDetails.reduce((sum, fee) => sum + ((fee.total_amount || 0) - (fee.paid_amount || 0)), 0).toFixed(2)}
                 </div>
               </CardContent>
@@ -792,7 +792,7 @@ export default function FeeManagement() {
                           Due: {fee.due_date ? format(new Date(fee.due_date), "PPP") : "N/A"}
                         </p>
                         {fee.discount_amount > 0 && (
-                          <p className="text-sm text-green-600">
+                          <p className="text-sm text-green-700">
                             Discount Applied: ₹{fee.discount_amount}
                           </p>
                         )}
@@ -834,7 +834,7 @@ export default function FeeManagement() {
                                     {fee.discount_amount > 0 && (
                                       <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">Discount:</span>
-                                        <span className="font-medium text-green-600">-₹{fee.discount_amount}</span>
+                                        <span className="font-medium text-green-700">-₹{fee.discount_amount}</span>
                                       </div>
                                     )}
                                     <div className="h-px bg-border my-1" />

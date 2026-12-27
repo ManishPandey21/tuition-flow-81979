@@ -160,7 +160,7 @@ const TeacherProfile = () => {
     <DashboardLayout role="teacher" user={user}>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">My Profile</h2>
+          <h1 className="text-3xl font-bold text-foreground">My Profile</h1>
           <p className="text-muted-foreground mt-1">Manage your personal information</p>
         </div>
 
@@ -192,7 +192,7 @@ const TeacherProfile = () => {
                       />
                     </Label>
                     {photoFile && (
-                      <Button type="button" variant="outline" size="sm" onClick={removePhoto}>
+                      <Button aria-label="Remove photo" type="button" variant="outline" size="sm" onClick={removePhoto}>
                         <X className="w-4 h-4" />
                       </Button>
                     )}
@@ -214,8 +214,8 @@ const TeacherProfile = () => {
                     )}
                   />
                   <div>
-                    <Label>Email</Label>
-                    <Input value={teacherData?.email || ""} disabled />
+                    <Label htmlFor="profile-email">Email</Label>
+                    <Input id="profile-email" value={teacherData?.email || ""} disabled />
                   </div>
                   <FormField
                     control={form.control}

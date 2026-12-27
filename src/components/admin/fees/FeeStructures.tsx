@@ -295,7 +295,7 @@ export const FeeStructures = () => {
               <div>
                 <Label>Grade</Label>
                 <Select value={newStructure.grade} onValueChange={(v) => setNewStructure({ ...newStructure, grade: v })}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Grade">
                     <SelectValue placeholder="Select grade" />
                   </SelectTrigger>
                   <SelectContent>
@@ -340,7 +340,7 @@ export const FeeStructures = () => {
                             setFeeItems(updated);
                           }}
                         >
-                          <SelectTrigger className="h-9">
+                          <SelectTrigger className="h-9" aria-label="Type">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -392,7 +392,7 @@ export const FeeStructures = () => {
                             setFeeItems(updated);
                           }}
                         >
-                          <SelectTrigger className="h-9">
+                          <SelectTrigger className="h-9" aria-label="Frequency">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -473,7 +473,7 @@ export const FeeStructures = () => {
                   <TableCell>{structure.academic_year}</TableCell>
                   <TableCell>
                     <Badge
-                      className={structure.is_active ? "bg-green-500/10 text-green-500" : "bg-muted"}
+                      className={structure.is_active ? "bg-green-500/10 text-green-700" : "bg-muted"}
                     >
                       {structure.is_active ? "Active" : "Inactive"}
                     </Badge>
@@ -486,7 +486,7 @@ export const FeeStructures = () => {
                     <Button variant="outline" size="sm" onClick={() => toggleActive(structure)}>
                       {structure.is_active ? "Deactivate" : "Activate"}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => deleteStructure(structure.id)}>
+                    <Button aria-label={`Delete fee structure ${structure.name}`} variant="ghost" size="sm" onClick={() => deleteStructure(structure.id)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </TableCell>

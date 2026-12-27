@@ -127,7 +127,7 @@ const AttendanceView = () => {
         <div className="space-y-2">
           <Label>Class</Label>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Class">
               <SelectValue placeholder="Select a class" />
             </SelectTrigger>
             <SelectContent>
@@ -176,19 +176,19 @@ const AttendanceView = () => {
             </div>
             <div className="p-4 border rounded-lg bg-card">
               <p className="text-sm text-muted-foreground">Present</p>
-              <p className="text-2xl font-bold text-green-600">{stats.present}</p>
+              <p className="text-2xl font-bold text-green-700">{stats.present}</p>
             </div>
             <div className="p-4 border rounded-lg bg-card">
               <p className="text-sm text-muted-foreground">Absent</p>
-              <p className="text-2xl font-bold text-red-600">{stats.absent}</p>
+              <p className="text-2xl font-bold text-red-700">{stats.absent}</p>
             </div>
             <div className="p-4 border rounded-lg bg-card">
               <p className="text-sm text-muted-foreground">Late</p>
-              <p className="text-2xl font-bold text-yellow-600">{stats.late}</p>
+              <p className="text-2xl font-bold text-yellow-800">{stats.late}</p>
             </div>
             <div className="p-4 border rounded-lg bg-card">
               <p className="text-sm text-muted-foreground">Excused</p>
-              <p className="text-2xl font-bold text-blue-600">{stats.excused}</p>
+              <p className="text-2xl font-bold text-blue-700">{stats.excused}</p>
             </div>
           </div>
 

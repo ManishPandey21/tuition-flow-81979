@@ -177,7 +177,7 @@ const AttendanceReports = () => {
         <div className="space-y-2">
           <Label>Class</Label>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Class">
               <SelectValue placeholder="Select a class" />
             </SelectTrigger>
             <SelectContent>
@@ -193,7 +193,7 @@ const AttendanceReports = () => {
         <div className="space-y-2">
           <Label>Report Type</Label>
           <Select value={reportType} onValueChange={setReportType}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Report Type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -287,10 +287,10 @@ const AttendanceReports = () => {
                       className={cn(
                         "font-semibold",
                         row.attendance_percentage >= 75
-                          ? "text-green-600"
+                          ? "text-green-700"
                           : row.attendance_percentage >= 50
-                          ? "text-yellow-600"
-                          : "text-red-600"
+                          ? "text-yellow-800"
+                          : "text-red-700"
                       )}
                     >
                       {row.attendance_percentage}%

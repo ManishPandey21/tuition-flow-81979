@@ -194,7 +194,7 @@ const QuestionBank = () => {
         
         <div className="flex gap-2 flex-wrap">
           <Select value={selectedBoard} onValueChange={setSelectedBoard}>
-            <SelectTrigger className="w-[130px]">
+            <SelectTrigger className="w-[130px]" aria-label="Board">
               <SelectValue placeholder="Board" />
             </SelectTrigger>
             <SelectContent>
@@ -205,7 +205,7 @@ const QuestionBank = () => {
           </Select>
 
           <Select value={selectedGrade} onValueChange={setSelectedGrade}>
-            <SelectTrigger className="w-[130px]">
+            <SelectTrigger className="w-[130px]" aria-label="Grade">
               <SelectValue placeholder="Grade" />
             </SelectTrigger>
             <SelectContent>
@@ -219,7 +219,7 @@ const QuestionBank = () => {
           </Select>
 
           <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[140px]" aria-label="Subject">
               <SelectValue placeholder="Subject" />
             </SelectTrigger>
             <SelectContent>
@@ -232,7 +232,7 @@ const QuestionBank = () => {
           </Select>
 
           <Select value={selectedTopic} onValueChange={setSelectedTopic}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[140px]" aria-label="Topic">
               <SelectValue placeholder="Topic" />
             </SelectTrigger>
             <SelectContent>
@@ -246,7 +246,7 @@ const QuestionBank = () => {
           </Select>
 
           <Select value={selectedType} onValueChange={setSelectedType}>
-            <SelectTrigger className="w-[130px]">
+            <SelectTrigger className="w-[130px]" aria-label="Type">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>

@@ -84,18 +84,18 @@ const StudentAssignments = () => {
   const getUrgencyBadge = (dueDate: string) => {
     const days = differenceInDays(new Date(dueDate), new Date());
     if (days < 0) {
-      return <Badge className="bg-red-500">Overdue</Badge>;
+      return <Badge className="bg-red-700">Overdue</Badge>;
     } else if (days <= 2) {
-      return <Badge className="bg-orange-500">Due Soon</Badge>;
+      return <Badge className="bg-orange-700">Due Soon</Badge>;
     }
     return null;
   };
 
   const getDifficultyColor = (level: string | null) => {
     switch (level) {
-      case "easy": return "bg-blue-500";
-      case "medium": return "bg-orange-500";
-      case "hard": return "bg-red-500";
+      case "easy": return "bg-blue-700";
+      case "medium": return "bg-orange-700";
+      case "hard": return "bg-red-700";
       default: return "bg-gray-500";
     }
   };
@@ -115,7 +115,7 @@ const StudentAssignments = () => {
               )}
               {!isSubmitted && getUrgencyBadge(assignment.due_date)}
               {isSubmitted && (
-                <Badge className="bg-green-500">
+                <Badge className="bg-green-700">
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Submitted
                 </Badge>
@@ -206,7 +206,7 @@ const StudentAssignments = () => {
             ) : (
               <Card>
                 <CardContent className="py-8 text-center">
-                  <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500" />
+                  <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-700" />
                   <p className="text-muted-foreground">No pending assignments</p>
                 </CardContent>
               </Card>

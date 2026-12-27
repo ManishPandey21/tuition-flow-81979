@@ -8,11 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PublicHeader } from "@/components/PublicHeader";
+import { BrandMark } from "@/components/BrandMark";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { clearUserData } from "@/lib/auth/clearUserSession";
-import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 import { z } from "zod";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
 
@@ -28,7 +29,6 @@ const Auth = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const role = searchParams.get("role") || "student";
-  const { data: branding } = useBrandingSettings();
 
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -164,7 +164,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-subtle flex flex-col">
+    <div className="locus-brand brand-page">
       <Helmet>
         <title>Sign In — Locus Learning Centre</title>
         <meta name="description" content="Sign in to Locus Learning Centre — secure portal for students, parents, teachers, and administrators to manage classes, fees, and reports." />
@@ -174,44 +174,21 @@ const Auth = () => {
         <meta property="og:url" content="https://locuslearningcentre.com/auth" />
         <meta property="og:type" content="website" />
       </Helmet>
-      {/* Top Bar */}
-      <header className="border-b bg-card shadow-sm">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img 
-              src={branding?.logoDarkUrl || "/images/logo-dark.webp"} 
-              alt={branding?.instituteName || "Institute"} 
-              className="w-10 h-10 rounded-xl object-contain"
-            />
-            <div>
-              <p className="text-lg font-bold text-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
-              <p className="text-xs text-muted-foreground">Tuition Management System</p>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/")}
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Home
-          </Button>
-        </div>
-      </header>
+      <PublicHeader>
+        <Link to="/" className="brand-nav-link inline-flex items-center gap-2 px-2 py-2"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> <span className="whitespace-nowrap">Back<span className="hidden sm:inline"> to home</span></span></Link>
+      </PublicHeader>
 
       {/* Main Content */}
-      <main className="flex-1 flex items-center justify-center p-4">
+      <div className="brand-auth">
+        <div className="brand-navy brand-auth-aside" aria-hidden="true"><BrandMark /></div>
+      <main className="brand-auth-main">
         <div className="w-full max-w-md">
-          <Card className="shadow-large">
+          <Card className="shadow-large rounded-2xl">
           <CardHeader className="space-y-1">
-            <img
-              src={branding?.logoDarkUrl || "/images/logo-dark.webp"}
-              alt=""
-              className="mb-4 w-[200px] aspect-square rounded-lg object-contain mx-auto"
-            />
-            <h1 className="text-2xl font-semibold leading-none tracking-tight text-center">
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight">
               {getRoleTitle()} Portal
             </h1>
-            <CardDescription className="text-center">
+            <CardDescription className="text-base">
               {role === "student" 
                 ? "Sign in to access your account" 
                 : "Sign in or create your account to continue"}
@@ -331,6 +308,7 @@ const Auth = () => {
         </Card>
         </div>
       </main>
+      </div>
     </div>
   );
 };

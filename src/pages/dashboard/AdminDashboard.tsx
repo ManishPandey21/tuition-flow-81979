@@ -12,7 +12,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { toast } from "sonner";
-import * as XLSX from 'xlsx';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -313,6 +312,7 @@ const AdminDashboard = () => {
         'Notes': payment.notes || ''
       })) || [];
 
+      const XLSX = await import("xlsx");
       const ws = XLSX.utils.json_to_sheet(exportData);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Payment Reports");
@@ -354,6 +354,7 @@ const AdminDashboard = () => {
         'Notes': record.notes || ''
       })) || [];
 
+      const XLSX = await import("xlsx");
       const ws = XLSX.utils.json_to_sheet(exportData);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Attendance Data");
@@ -398,6 +399,7 @@ const AdminDashboard = () => {
         'Current Class': (student.student_classes as any)?.[0]?.classes?.name || 'Not Assigned'
       })) || [];
 
+      const XLSX = await import("xlsx");
       const ws = XLSX.utils.json_to_sheet(exportData);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Student Records");
@@ -449,7 +451,7 @@ const AdminDashboard = () => {
         {user && <AdminRegistrationWorkspace adminId={user.id} />}
 
         {/* Stats Overview */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {stats.map((stat) => {
             const Icon = stat.icon;
             return (
@@ -458,7 +460,7 @@ const AdminDashboard = () => {
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
                   </CardTitle>
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
+                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} hidden sm:flex items-center justify-center`}>
                     <Icon className="w-5 h-5 text-white" />
                   </div>
                 </CardHeader>

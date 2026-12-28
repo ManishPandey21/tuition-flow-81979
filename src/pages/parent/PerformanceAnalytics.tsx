@@ -134,26 +134,30 @@ export default function PerformanceAnalytics() {
 
   const selectedChild = children.find((c) => c.student_id === selectedChildId);
 
+  // Tests still waiting for marks don't count towards averages.
+  const markedTests = testResults.filter((test) => test.obtained_marks != null && test.tests?.total_marks > 0);
+  const percentOf = (test: any) => (test.obtained_marks / test.tests.total_marks) * 100;
+
   // Calculate subject-wise performance
-  const subjectPerformance = testResults.reduce((acc: any, test) => {
+  const subjectPerformance = markedTests.reduce((acc: any, test) => {
     const subject = test.tests?.subject || "Unknown";
     if (!acc[subject]) {
       acc[subject] = { subject, totalMarks: 0, obtainedMarks: 0, count: 0 };
     }
-    acc[subject].totalMarks += test.tests?.total_marks || 0;
-    acc[subject].obtainedMarks += test.score || 0;
+    acc[subject].totalMarks += test.tests.total_marks;
+    acc[subject].obtainedMarks += test.obtained_marks;
     acc[subject].count += 1;
     return acc;
   }, {});
 
   const subjectData = Object.values(subjectPerformance).map((item: any) => ({
     subject: item.subject,
-    percentage: ((item.obtainedMarks / item.totalMarks) * 100).toFixed(1),
+    percentage: Number(((item.obtainedMarks / item.totalMarks) * 100).toFixed(1)),
   }));
 
   // Calculate overall average
-  const overallAverage = testResults.length > 0
-    ? (testResults.reduce((sum, test) => sum + ((test.score / (test.tests?.total_marks || 1)) * 100), 0) / testResults.length).toFixed(1)
+  const overallAverage = markedTests.length > 0
+    ? (markedTests.reduce((sum, test) => sum + percentOf(test), 0) / markedTests.length).toFixed(1)
     : 0;
 
   if (loading) {
@@ -286,10 +290,14 @@ export default function PerformanceAnalytics() {
                       <p className="text-sm text-muted-foreground">{test.tests?.subject || "N/A"}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold">{test.score}/{test.tests?.total_marks}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {((test.score / (test.tests?.total_marks || 1)) * 100).toFixed(1)}%
-                      </p>
+                      {markedTests.includes(test) ? (
+                        <>
+                          <p className="font-bold">{test.obtained_marks}/{test.tests.total_marks}</p>
+                          <p className="text-sm text-muted-foreground">{percentOf(test).toFixed(1)}%</p>
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">Not marked yet</p>
+                      )}
                     </div>
                   </div>
                 ))}

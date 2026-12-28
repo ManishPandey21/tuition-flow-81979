@@ -8,48 +8,51 @@ import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-ro
 import { useClearCacheOnUserChange } from "@/hooks/useClearCacheOnUserChange";
 import { BrandingHead } from "@/components/BrandingHead";
 import Landing from "./pages/Landing";
-import Auth from "./pages/Auth";
-import StudentDashboard from "./pages/dashboard/StudentDashboard";
-import TeacherDashboard from "./pages/dashboard/TeacherDashboard";
-import ParentDashboard from "./pages/dashboard/ParentDashboard";
-import AdminDashboard from "./pages/dashboard/AdminDashboard";
-import UserManagement from "./pages/admin/UserManagement";
-import StudentManagement from "./pages/admin/StudentManagement";
-import StudentDetails from "./pages/admin/StudentDetails";
-import AdminFeeManagement from "./pages/admin/FeeManagement";
-import AttendanceManagement from "./pages/admin/AttendanceManagement";
-import TestManagement from "./pages/admin/TestManagement";
-import CurriculumManagement from "./pages/admin/CurriculumManagement";
-import EmailCommunications from "./pages/admin/EmailCommunications";
-import Settings from "./pages/admin/Settings";
-import StudentProfile from "./pages/profile/StudentProfile";
-import TeacherProfile from "./pages/profile/TeacherProfile";
-import TakeTest from "./pages/student/TakeTest";
-import StudentPerformanceAnalytics from "./pages/student/PerformanceAnalytics";
-import TestResults from "./pages/teacher/TestResults";
-import GradeSubmission from "./pages/teacher/GradeSubmission";
-import OfflineScoreEntry from "./pages/teacher/OfflineScoreEntry";
-import ClassPerformanceAnalytics from "./pages/teacher/ClassPerformanceAnalytics";
-import AssignmentManagement from "./pages/teacher/AssignmentManagement";
-import StudentAssignments from "./pages/student/StudentAssignments";
-import AssignmentSubmission from "./pages/student/AssignmentSubmission";
-import AssignmentGrading from "./pages/teacher/AssignmentGrading";
-import TeacherAttendanceManagement from "./pages/teacher/AttendanceManagement";
-import Messages from "./pages/Messages";
-import Announcements from "./pages/Announcements";
-import Reports from "./pages/admin/Reports";
 import NotFound from "./pages/NotFound";
-import ParentFeeManagement from "./pages/parent/FeeManagement";
-import ParentAttendanceDetails from "./pages/parent/AttendanceDetails";
-import ParentPerformanceAnalytics from "./pages/parent/PerformanceAnalytics";
-import ParentHomeworkTracking from "./pages/parent/HomeworkTracking";
-import ParentSchoolCalendar from "./pages/parent/SchoolCalendar";
-import ParentReportCards from "./pages/parent/ReportCards";
-import StudentSignupPage from "./pages/student/StudentSignup";
-import ParentProfile from "./pages/profile/ParentProfile";
-import ResetPassword from "./pages/ResetPassword";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { RouteTitle } from "@/components/RouteTitle";
+import { PageLoading } from "@/components/PageLoading";
+
+// Each page loads when it is first opened, so visitors don't download every portal.
+const Auth = React.lazy(() => import("./pages/Auth"));
+const StudentDashboard = React.lazy(() => import("./pages/dashboard/StudentDashboard"));
+const TeacherDashboard = React.lazy(() => import("./pages/dashboard/TeacherDashboard"));
+const ParentDashboard = React.lazy(() => import("./pages/dashboard/ParentDashboard"));
+const AdminDashboard = React.lazy(() => import("./pages/dashboard/AdminDashboard"));
+const UserManagement = React.lazy(() => import("./pages/admin/UserManagement"));
+const StudentManagement = React.lazy(() => import("./pages/admin/StudentManagement"));
+const StudentDetails = React.lazy(() => import("./pages/admin/StudentDetails"));
+const AdminFeeManagement = React.lazy(() => import("./pages/admin/FeeManagement"));
+const AttendanceManagement = React.lazy(() => import("./pages/admin/AttendanceManagement"));
+const TestManagement = React.lazy(() => import("./pages/admin/TestManagement"));
+const CurriculumManagement = React.lazy(() => import("./pages/admin/CurriculumManagement"));
+const EmailCommunications = React.lazy(() => import("./pages/admin/EmailCommunications"));
+const Settings = React.lazy(() => import("./pages/admin/Settings"));
+const StudentProfile = React.lazy(() => import("./pages/profile/StudentProfile"));
+const TeacherProfile = React.lazy(() => import("./pages/profile/TeacherProfile"));
+const TakeTest = React.lazy(() => import("./pages/student/TakeTest"));
+const StudentPerformanceAnalytics = React.lazy(() => import("./pages/student/PerformanceAnalytics"));
+const TestResults = React.lazy(() => import("./pages/teacher/TestResults"));
+const GradeSubmission = React.lazy(() => import("./pages/teacher/GradeSubmission"));
+const OfflineScoreEntry = React.lazy(() => import("./pages/teacher/OfflineScoreEntry"));
+const ClassPerformanceAnalytics = React.lazy(() => import("./pages/teacher/ClassPerformanceAnalytics"));
+const AssignmentManagement = React.lazy(() => import("./pages/teacher/AssignmentManagement"));
+const StudentAssignments = React.lazy(() => import("./pages/student/StudentAssignments"));
+const AssignmentSubmission = React.lazy(() => import("./pages/student/AssignmentSubmission"));
+const AssignmentGrading = React.lazy(() => import("./pages/teacher/AssignmentGrading"));
+const TeacherAttendanceManagement = React.lazy(() => import("./pages/teacher/AttendanceManagement"));
+const Messages = React.lazy(() => import("./pages/Messages"));
+const Announcements = React.lazy(() => import("./pages/Announcements"));
+const Reports = React.lazy(() => import("./pages/admin/Reports"));
+const ParentFeeManagement = React.lazy(() => import("./pages/parent/FeeManagement"));
+const ParentAttendanceDetails = React.lazy(() => import("./pages/parent/AttendanceDetails"));
+const ParentPerformanceAnalytics = React.lazy(() => import("./pages/parent/PerformanceAnalytics"));
+const ParentHomeworkTracking = React.lazy(() => import("./pages/parent/HomeworkTracking"));
+const ParentSchoolCalendar = React.lazy(() => import("./pages/parent/SchoolCalendar"));
+const ParentReportCards = React.lazy(() => import("./pages/parent/ReportCards"));
+const StudentSignupPage = React.lazy(() => import("./pages/student/StudentSignup"));
+const ParentProfile = React.lazy(() => import("./pages/profile/ParentProfile"));
+const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 
 // Reset links open the home page if the reset address isn't on the project's allowed list.
 const PasswordRecoveryRedirect = () => {
@@ -79,6 +82,7 @@ const AppContent = () => {
       <RouteTitle />
       <PasswordRecoveryRedirect />
       <PageErrorBoundary>
+      <React.Suspense fallback={<PageLoading />}>
       <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
@@ -123,6 +127,7 @@ const AppContent = () => {
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+      </React.Suspense>
       </PageErrorBoundary>
       </BrowserRouter>
     </>

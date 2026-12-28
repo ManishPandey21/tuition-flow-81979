@@ -67,7 +67,7 @@ const FinancialReports = () => {
     return acc;
   }, []).slice(-6);
 
-  const handleExport = (reportType: string) => {
+  const handleExport = async (reportType: string) => {
     toast({
       title: "Exporting report",
       description: `Generating ${reportType} report in ${exportFormat.toUpperCase()} format...`,
@@ -98,7 +98,7 @@ const FinancialReports = () => {
     }
 
     // Download CSV
-    downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
+    await downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
       title: "Export complete",

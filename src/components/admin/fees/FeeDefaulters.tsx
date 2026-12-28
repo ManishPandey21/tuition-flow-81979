@@ -100,7 +100,7 @@ export const FeeDefaulters = () => {
     }
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     const headers = ["Student ID", "Name", "Grade", "Email", "Phone", "Outstanding Amount", "Fee Structures"];
     const rows = defaulters.map((d) => [
       d.student_id,
@@ -112,7 +112,7 @@ export const FeeDefaulters = () => {
       d.fee_structures.join("; "),
     ]);
 
-    downloadExcel([headers, ...rows], `fee-defaulters-${new Date().toISOString().split("T")[0]}.xlsx`);
+    await downloadExcel([headers, ...rows], `fee-defaulters-${new Date().toISOString().split("T")[0]}.xlsx`);
 
     toast({
       title: "Success",

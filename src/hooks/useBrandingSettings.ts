@@ -20,8 +20,8 @@ export function useBrandingSettings() {
       
       return {
         instituteName: data?.institute_name || "Locus Learning Centre",
-        logoLightUrl: data?.logo_light_url || "/images/logo-light.jpg",
-        logoDarkUrl: data?.logo_dark_url || "/images/logo-dark.jpg",
+        logoLightUrl: data?.logo_light_url || "/images/logo-light.webp",
+        logoDarkUrl: data?.logo_dark_url || "/images/logo-dark.webp",
         faviconUrl: data?.favicon_url || "/favicon.ico",
         promoVideoUrl: data?.promo_video_url || "/videos/promo.mp4",
       };

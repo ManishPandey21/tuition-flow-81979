@@ -101,5 +101,9 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // Bigger tap targets on touch screens, without changing the mouse layout.
+    ({ addVariant }) => addVariant("pointer-coarse", "@media (pointer: coarse)"),
+  ],
 } satisfies Config;

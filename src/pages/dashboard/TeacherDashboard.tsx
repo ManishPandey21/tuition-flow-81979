@@ -244,7 +244,7 @@ const TeacherDashboard = () => {
         </div>
 
         {/* Stats Overview */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {stats.map((stat) => {
             const Icon = stat.icon;
             return (
@@ -253,7 +253,7 @@ const TeacherDashboard = () => {
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
                   </CardTitle>
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
+                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} hidden sm:flex items-center justify-center`}>
                     <Icon className="w-5 h-5 text-white" />
                   </div>
                 </CardHeader>

@@ -159,11 +159,11 @@ const AttendanceReports = () => {
     }
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     if (reportData.length === 0) return;
 
     const headers = ["Student ID", "Student Name", "Total Days", "Present", "Absent", "Late", "Excused", "Attendance %"];
-    downloadExcel([headers, ...reportData.map(row => [row.student_number, row.student_name, row.total_days, row.present, row.absent, row.late, row.excused, row.attendance_percentage])], `attendance_report_${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+    await downloadExcel([headers, ...reportData.map(row => [row.student_number, row.student_name, row.total_days, row.present, row.absent, row.late, row.excused, row.attendance_percentage])], `attendance_report_${format(new Date(), "yyyy-MM-dd")}.xlsx`);
 
     toast({
       title: "Success",

@@ -203,7 +203,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
           </Badge>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             <div className="flex items-center gap-2 md:col-span-2">
               <Search className="h-4 w-4 text-muted-foreground" />
               <Input
@@ -227,9 +227,9 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
               </SelectContent>
             </Select>
             <Input type="text" placeholder="Grade" aria-label="Grade" value={filters.grade} onChange={(e) => setFilters((prev) => ({ ...prev, grade: e.target.value }))} />
-            <div className="flex gap-2">
-              <Input type="date" aria-label="Registered from" value={filters.startDate} onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))} />
-              <Input type="date" aria-label="Registered until" value={filters.endDate} onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))} />
+            <div className="flex flex-wrap gap-2">
+              <Input type="date" className="min-w-0 flex-1 basis-36" aria-label="Registered from" value={filters.startDate} onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))} />
+              <Input type="date" className="min-w-0 flex-1 basis-36" aria-label="Registered until" value={filters.endDate} onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))} />
             </div>
           </div>
 

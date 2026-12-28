@@ -14,6 +14,8 @@ export interface PrintPage {
   details?: [label: string, value: string][];
   tables?: PrintTable[];
   note?: string;
+  /** For wide tables. */
+  landscape?: boolean;
 }
 
 const STYLES = `
@@ -43,7 +45,7 @@ const build = (page: Document, content: PrintPage) => {
   };
   // Browsers offer the page title as the PDF's file name.
   page.title = content.title;
-  add(page.head, "style", STYLES);
+  add(page.head, "style", content.landscape ? `${STYLES} @page { size: A4 landscape; } body { font-size: 9pt; }` : STYLES);
   const header = add(page.body, "header");
   add(header, "p", content.institute);
   add(header, "h1", content.title);

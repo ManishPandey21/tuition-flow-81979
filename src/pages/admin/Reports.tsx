@@ -2,35 +2,17 @@ import { useState } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { IndianRupee, GraduationCap, Users } from "lucide-react";
 import FinancialReports from "@/components/reports/FinancialReports";
 import AcademicReports from "@/components/reports/AcademicReports";
 import AdministrativeReports from "@/components/reports/AdministrativeReports";
+import ReportBuilder from "@/components/reports/ReportBuilder";
+import ScheduledReports from "@/components/reports/ScheduledReports";
+
+const TABS = [["all", "All Reports"], ["scheduled", "Scheduled Emails"], ["financial", "Fee Charts"], ["academic", "Learning Charts"], ["administrative", "Enrolment Charts"]];
 
 const Reports = () => {
   const user = useCurrentUser();
-  const [activeTab, setActiveTab] = useState("financial");
-
-  const reportCategories = [
-    {
-      id: 'financial',
-      title: 'Financial Reports',
-      description: 'Fee collection, revenue, and outstanding payments',
-      icon: IndianRupee
-    },
-    {
-      id: 'academic',
-      title: 'Academic Reports',
-      description: 'Performance, attendance, and test results',
-      icon: GraduationCap
-    },
-    {
-      id: 'administrative',
-      title: 'Administrative Reports',
-      description: 'Enrollment, teacher performance, and operations',
-      icon: Users
-    }
-  ];
+  const [activeTab, setActiveTab] = useState("all");
 
   return (
     <DashboardLayout role="admin" user={user}>
@@ -39,20 +21,23 @@ const Reports = () => {
           <div>
             <h1 className="text-3xl font-bold text-foreground">Reports & Analytics</h1>
             <p className="text-muted-foreground mt-2">
-              View figures and export them to Excel
+              Download, print or email any report, or see the figures as charts
             </p>
           </div>
         </div>
 
-        {/* Report Categories */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid h-auto w-full grid-cols-3">
-            {reportCategories.map(category => (
-              <TabsTrigger key={category.id} value={category.id}>
-                {category.title.split(' ')[0]}
-              </TabsTrigger>
-            ))}
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">
+            {TABS.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
           </TabsList>
+
+          <TabsContent value="all" className="space-y-4">
+            <ReportBuilder />
+          </TabsContent>
+
+          <TabsContent value="scheduled" className="space-y-4">
+            <ScheduledReports />
+          </TabsContent>
 
           <TabsContent value="financial" className="space-y-4">
             <FinancialReports />

@@ -7,9 +7,10 @@ interface EmailPayload {
   to: { address: string; display_name: string };
   subject: string;
   html: string;
+  attachments?: { file_name: string; content_type: string; content: string }[];
 }
 
-export const sendMail = async ({ to, subject, html }: EmailPayload) => {
+export const sendMail = async ({ to, subject, html, attachments }: EmailPayload) => {
   const { apiKey: mailerooApiKey, senderEmail, senderName } = await getEmailConfiguration();
   if (!mailerooApiKey) {
     throw new Error("MAILEROO_API_KEY not configured");
@@ -26,6 +27,7 @@ export const sendMail = async ({ to, subject, html }: EmailPayload) => {
       to: [to],
       subject,
       html,
+      ...(attachments?.length ? { attachments } : {}),
     }),
   });
 

@@ -197,6 +197,13 @@
       "when": 1798559911428,
       "tag": "0027_due_dates_late_fees_discounts_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798560390955,
+      "tag": "0028_reports_and_schedules",
+      "breakpoints": true
     }
   ]
 }

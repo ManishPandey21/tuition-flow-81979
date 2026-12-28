@@ -31,8 +31,8 @@ INSERT INTO message_attachments(message_id,file_name,file_path) VALUES
 INSERT INTO storage.objects(bucket_id,name) VALUES ('message-files','old.txt'),('message-files','recent.txt');
 INSERT INTO report_configurations(id,name,report_type,category,created_by,is_public) VALUES
  (test.id('report',1),'Private','academic','student',test.id('user-teacher',0),false);
-INSERT INTO scheduled_reports(id,name,schedule_type,recipients,format,created_by) VALUES
- (test.id('schedule',1),'Private','monthly','[]','excel',test.id('user-teacher',0));
+INSERT INTO scheduled_reports(id,name,schedule_type,recipients,format,created_by,is_active) VALUES
+ (test.id('schedule',1),'Private','monthly','[]','excel',test.id('user-teacher',0),false);
 
 SET ROLE authenticated;
 SELECT test.act_as('student');

@@ -60,3 +60,6 @@
 - Assign fee plans through `assign_fee_plan`, which makes one charge per billing frequency. The database sets the due date from the plan and takes off the student's discounts; `apply_late_fees` runs daily, adds a late fee once, and never touches charges due before its rule was switched on.
 - Judge a fee late only through `isOverdue` and its saved `due_date`.
 - Number receipts in the `number_receipt` trigger only. Print receipts, statements and other papers through `printDocument`, which writes text and never HTML.
+- Define each report's columns and figures once, in the database function `run_report`, and list it in `src/lib/reports.ts`; the page and the scheduled emails both use it. It runs with the caller's own access.
+- Only administrators may schedule reports, because the emails are written with full access. Take due ones through `claim_scheduled_reports`, which moves each to its next date before it is sent.
+- Start timed work with `call_job`, which sends the backend's own job key; functions accept it through `isPrivilegedCaller`. Never put a key in a migration.

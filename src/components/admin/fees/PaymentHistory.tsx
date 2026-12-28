@@ -104,6 +104,7 @@ export const PaymentHistory = () => {
       bank_transfer: "outline",
       upi: "default",
       card: "secondary",
+      refund: "outline",
     };
 
     return (
@@ -158,6 +159,8 @@ export const PaymentHistory = () => {
                   <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                   <SelectItem value="upi">UPI</SelectItem>
                   <SelectItem value="card">Card</SelectItem>
+                  <SelectItem value="razorpay">Online (Razorpay)</SelectItem>
+                  <SelectItem value="refund">Refund</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -203,7 +206,7 @@ export const PaymentHistory = () => {
                         {payment.transaction_id || "-"}
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        ₹{parseFloat(payment.amount.toString()).toFixed(2)}
+                        {payment.amount < 0 ? "-" : ""}₹{Math.abs(Number(payment.amount)).toFixed(2)}
                       </TableCell>
                       <TableCell className="text-right text-destructive">
                         {payment.late_fee > 0 ? `₹${parseFloat(payment.late_fee.toString()).toFixed(2)}` : "-"}

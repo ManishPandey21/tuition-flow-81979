@@ -1,4 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.190.0/testing/asserts.ts";
+import { signHmac } from "../_shared/razorpay.ts";
+import { json, withFakes } from "../_shared/testing.ts";
 import { handler } from "./index.ts";
 
 Deno.test("payment verification rejects a signed order attached to a different transaction without writes", async () => {
@@ -20,27 +22,35 @@ Deno.test("payment verification rejects a signed order attached to a different t
  }
 });
 
-Deno.test("a confirmed payment that was never credited is credited once on retry", async () => {
- const originalFetch=globalThis.fetch;
- const keys=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY']; const saved=keys.map(key=>Deno.env.get(key));
- Deno.env.set('SUPABASE_URL','https://database.example.test'); Deno.env.set('SUPABASE_SERVICE_ROLE_KEY','test-only-key');
- const transaction={id:'00000000-0000-4000-8000-000000000001',student_id:'student',student_fee_id:'fee',amount:500,razorpay_order_id:'order_actual',razorpay_payment_id:'pay_valid',status:'successful'};
- const credits:Record<string,unknown>[]=[];
- const json=(data:unknown)=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
- globalThis.fetch=(async (input: RequestInfo | URL, init?:RequestInit) => {
-  const url=new URL(input instanceof Request?input.url:String(input));
-  if(url.pathname==='/rest/v1/payment_transactions') return json(transaction);
-  if(url.pathname==='/rest/v1/fee_payments'){ if((init?.method||'GET')==='GET') return json(credits); credits.push(JSON.parse(String(init?.body))); return new Response(null,{status:201}); }
-  throw new Error(`Unexpected test request: ${url.pathname}`);
- }) as typeof fetch;
- try {
-  for(const _ of [1,2]){
-   const response=await handler(new Request('https://example.test',{method:'POST',body:JSON.stringify({transactionId:transaction.id,razorpayOrderId:'order_actual',razorpayPaymentId:'pay_valid',razorpaySignature:'signed_value'})}));
-   assertEquals(response.status,200); await response.text();
-  }
-  assertEquals(credits.map(({id,amount,student_fee_id,transaction_id})=>({id,amount,student_fee_id,transaction_id})),[{id:transaction.id,amount:500,student_fee_id:'fee',transaction_id:'pay_valid'}]);
- } finally {
-  globalThis.fetch=originalFetch;
-  keys.forEach((key,i)=>saved[i]===undefined?Deno.env.delete(key):Deno.env.set(key,saved[i]!));
- }
+const transactionId = '00000000-0000-4000-8000-000000000001';
+const paidOrder = { id: transactionId, student_id: 'student', student_fee_id: 'fee', amount: 500, currency: 'INR', razorpay_order_id: 'order_actual' };
+const confirm = (razorpaySignature: string) => handler(new Request('https://example.test', { method: 'POST', body: JSON.stringify({ transactionId, razorpayOrderId: 'order_actual', razorpayPaymentId: 'pay_valid', razorpaySignature }) }));
+const credit = { p_order_id: 'order_actual', p_payment_id: 'pay_valid', p_amount_paise: 50000, p_currency: 'INR' };
+
+Deno.test('a confirmed payment that was never credited is credited on retry', async () => {
+  await withFakes(({ url }) => {
+    if (url.pathname.endsWith('/payment_transactions')) return json({ ...paidOrder, status: 'successful', razorpay_payment_id: 'pay_valid' });
+    if (url.pathname.endsWith('/rpc/credit_online_payment')) return json({ outcome: 'credited' });
+    throw new Error(`Unexpected test request: ${url}`);
+  }, async (sent) => {
+    const response = await confirm('signed_value');
+    assertEquals(response.status, 200); await response.text();
+    assertEquals(sent.at(-1)!.body, { ...credit, p_signature: null });
+  });
+});
+
+Deno.test('the payer sees success and no second receipt when the webhook was first, and a forged signature credits nothing', async () => {
+  await withFakes(({ url }) => {
+    if (url.pathname.endsWith('/payment_transactions')) return json({ ...paidOrder, status: 'pending', razorpay_payment_id: null });
+    if (url.hostname === 'api.razorpay.com') return json({ order_id: 'order_actual', status: 'captured', currency: 'INR', amount: 50000 });
+    if (url.pathname.endsWith('/rpc/credit_online_payment')) return json({ outcome: 'already' });
+    throw new Error(`Unexpected test request: ${url}`);
+  }, async (sent) => {
+    let response = await confirm('0'.repeat(64));
+    assertEquals([response.status, sent.length], [400, 1]); await response.text();
+    const signature = await signHmac('test-only-secret', 'order_actual|pay_valid');
+    response = await confirm(signature);
+    assertEquals([response.status, await response.json()], [200, { success: true, transactionId, paymentId: 'pay_valid' }]);
+    assertEquals(sent.at(-1)!.body, { ...credit, p_signature: signature });
+  });
 });

@@ -11,9 +11,8 @@ const corsHeaders = {
 const createLinkSchema = z.object({
   studentId: z.string().uuid(),
   studentFeeId: z.string().uuid(),
-  amount: z.number().positive().max(10000000),
-  description: z.string().max(500).optional(),
-  expiresAt: z.string().datetime().optional()
+  description: z.string().max(500).nullish(),
+  expiresAt: z.string().datetime({ offset: true }).nullish()
 });
 
 export const handler = async (req: Request): Promise<Response> => {
@@ -26,15 +25,17 @@ export const handler = async (req: Request): Promise<Response> => {
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       {
+        auth: { persistSession: false, autoRefreshToken: false },
         global: {
           headers: { Authorization: req.headers.get('Authorization')! },
         },
       }
     );
 
-    const {
-      data: { user },
-    } = await supabaseClient.auth.getUser();
+    // Pass the token: without a stored session, getUser() on its own reports nobody signed in.
+    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+    if (!token) throw new Error('Unauthorized');
+    const { data: { user } } = await supabaseClient.auth.getUser(token);
 
     if (!user) {
       throw new Error('Unauthorized');
@@ -46,10 +47,9 @@ export const handler = async (req: Request): Promise<Response> => {
     const { studentId, studentFeeId, description, expiresAt } = validatedData;
 
 
-
-    // Verify expiry date is in the future
-    if (expiresAt && new Date(expiresAt) <= new Date()) {
-      throw new Error('Expiry date must be in the future');
+    // Razorpay refuses links that expire in under 15 minutes; the extra minute covers the time the request takes.
+    if (expiresAt && new Date(expiresAt).getTime() < Date.now() + 16 * 60 * 1000) {
+      throw new Error('The link must stay open for at least 15 minutes');
     }
 
     // Verify admin access
@@ -81,7 +81,8 @@ export const handler = async (req: Request): Promise<Response> => {
       description: description || 'Fee Payment',
       accept_partial: false,
       expire_by: expiresAt ? Math.floor(new Date(expiresAt).getTime() / 1000) : undefined,
-      reference_id: `${studentId}_${studentFeeId}_${Date.now()}`,
+      // Razorpay allows 40 characters; the notes carry the student and fee.
+      reference_id: crypto.randomUUID(),
       notes: {
         student_id: studentId,
         student_fee_id: studentFeeId,

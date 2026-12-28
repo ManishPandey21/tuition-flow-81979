@@ -4,6 +4,7 @@ import { matchPath, useLocation } from "react-router-dom";
 /** Pages that set their own title (home, sign-in, registration) are not listed. */
 const TITLES: [pattern: string, title: string][] = [
   ["/reset-password", "Reset Password"],
+  ["/verify-email", "Email Verification"],
   ["/dashboard/student", "Student Dashboard"],
   ["/dashboard/teacher", "Teacher Dashboard"],
   ["/dashboard/parent", "Parent Dashboard"],
@@ -23,6 +24,7 @@ const TITLES: [pattern: string, title: string][] = [
   ["/student/performance", "Performance"],
   ["/student/assignments", "Assignments"],
   ["/student/assignment/:assignmentId", "Assignment"],
+  ["/teacher/tests", "Test Management"],
   ["/teacher/test-results/:testId", "Test Results"],
   ["/teacher/test-results/:testId/submission/:submissionId", "Grade Submission"],
   ["/teacher/offline-scores/:testId", "Offline Scores"],

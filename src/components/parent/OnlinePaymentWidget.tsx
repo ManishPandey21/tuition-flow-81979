@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { payFeeOnline } from "@/lib/razorpayCheckout";
+import { unpaidBalance } from "@/lib/feeBalance";
 import { toast } from "sonner";
 import { CreditCard, Loader2 } from "lucide-react";
 
@@ -36,12 +38,6 @@ interface StudentFee {
 interface OnlinePaymentWidgetProps {
   student: Student;
   onPaymentComplete?: () => void;
-}
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
 }
 
 export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymentWidgetProps) => {
@@ -80,10 +76,7 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
 
     if (feesData) {
       const unpaidFees = feesData
-        .map((fee) => {
-          const paid = (fee.fee_payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0);
-          return { ...fee, unpaid: Math.max(0, Math.round((Number(fee.final_amount) - paid) * 100) / 100) };
-        })
+        .map((fee) => ({ ...fee, unpaid: unpaidBalance(fee) }))
         .filter((fee) => fee.unpaid > 0);
       setFees(unpaidFees);
       setOutstandingBalance(unpaidFees.reduce((sum, fee) => sum + fee.unpaid, 0));
@@ -98,93 +91,33 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
   }, [selectedFee]);
 
   const handlePayment = async () => {
-    if (!selectedFee || !amount || !email || !contact) {
+    if (!selectedFee || !email || !contact) {
       toast.error("Please fill in all fields");
       return;
     }
 
-    const paymentAmount = parseFloat(amount);
-    if (isNaN(paymentAmount) || paymentAmount <= 0) {
-      toast.error("Please enter a valid amount");
-      return;
-    }
-
-    if (paymentAmount > selectedFee.unpaid) {
-      toast.error("Amount cannot exceed the unpaid balance");
-      return;
-    }
-
     setIsLoading(true);
-
     try {
-      const { data, error } = await supabase.functions.invoke("create-razorpay-order", {
-        body: {
-          studentId: student.id,
-          studentFeeId: selectedFee.id,
-          amount: paymentAmount,
-          email,
-          contact,
-        },
-      });
-
-      if (error) throw error;
-
-      const options = {
-        key: data.keyId,
-        amount: data.order.amount,
-        currency: data.order.currency,
-        name: "School Fee Payment",
+      const paid = await payFeeOnline({
+        studentId: student.id,
+        studentFeeId: selectedFee.id,
+        email,
+        contact,
+        name: student.full_name,
         description: `Payment for ${selectedFee.fee_structures?.name || "Fee"}`,
-        order_id: data.order.id,
-        prefill: {
-          name: student.full_name,
-          email,
-          contact,
-        },
-        theme: {
-          color: "#11305F",
-        },
-        handler: async (response: any) => {
-          await verifyPayment(response, data.transactionId);
-        },
-        modal: {
-          ondismiss: () => {
-            setIsLoading(false);
-            toast.error("Payment cancelled");
-          },
-        },
-      };
-
-      const razorpay = new window.Razorpay(options);
-      razorpay.open();
-    } catch (error: any) {
-      console.error("Payment error:", error);
-      toast.error(error.message || "Failed to initiate payment");
-      setIsLoading(false);
-    }
-  };
-
-  const verifyPayment = async (response: any, transactionId: string) => {
-    try {
-      const { error } = await supabase.functions.invoke("verify-razorpay-payment", {
-        body: {
-          razorpayOrderId: response.razorpay_order_id,
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpaySignature: response.razorpay_signature,
-          transactionId,
-        },
       });
-
-      if (error) throw error;
-
+      if (!paid) {
+        toast.error("Payment cancelled");
+        return;
+      }
       toast.success("Payment successful!");
       setSelectedFee(null);
       setAmount("");
       fetchStudentFees();
       onPaymentComplete?.();
     } catch (error: any) {
-      console.error("Verification error:", error);
-      toast.error("Payment verification failed");
+      console.error("Payment error:", error);
+      toast.error(error.message || "Failed to take the payment");
     } finally {
       setIsLoading(false);
     }

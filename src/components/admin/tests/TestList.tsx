@@ -9,7 +9,10 @@ import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import type { Tables } from "@/integrations/supabase/types";
 import TestPreviewDialog from "./TestPreviewDialog";
+import EditTestDialog from "./EditTestDialog";
+import DeleteTestDialog from "./DeleteTestDialog";
 
 const TestList = () => {
   const navigate = useNavigate();
@@ -18,6 +21,8 @@ const TestList = () => {
   const [downloadingAnswerSheetId, setDownloadingAnswerSheetId] = useState<string | null>(null);
   const [previewTestId, setPreviewTestId] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [editing, setEditing] = useState<Tables<"tests"> | null>(null);
+  const [deleting, setDeleting] = useState<Tables<"tests"> | null>(null);
   const { data: tests, isLoading } = useQuery({
     queryKey: ["tests"],
     queryFn: async () => {
@@ -127,6 +132,8 @@ const TestList = () => {
         open={showPreview}
         onOpenChange={setShowPreview}
       />
+      <EditTestDialog test={editing} onClose={() => setEditing(null)} />
+      <DeleteTestDialog test={deleting} onClose={() => setDeleting(null)} />
       
       <div className="space-y-4">
         {tests.map((test) => (
@@ -142,7 +149,7 @@ const TestList = () => {
                 )}
                 <div className="flex gap-2 flex-wrap">
                   <Badge className={getStatusColor(test.status)}>
-                    {test.status}
+                    {{ active: "open", scheduled: "announced" }[test.status as string] ?? test.status}
                   </Badge>
                   {test.board && (
                     <Badge variant="secondary">{test.board}</Badge>
@@ -224,12 +231,12 @@ const TestList = () => {
                 <Button aria-label="Edit"
                   variant="ghost" 
                   size="sm"
-                  onClick={() => navigate(`/admin/tests/edit/${test.id}`)}
+                  onClick={() => setEditing(test)}
                   title="Edit"
                 >
                   <Edit className="h-4 w-4" />
                 </Button>
-                <Button aria-label="Delete" variant="ghost" size="sm" title="Delete">
+                <Button aria-label="Delete" variant="ghost" size="sm" title="Delete" onClick={() => setDeleting(test)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

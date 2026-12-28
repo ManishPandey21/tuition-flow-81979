@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { usePortalRole } from "@/components/RequireRole";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import TestCreation from "@/components/admin/tests/TestCreation";
 import QuestionBank from "@/components/admin/tests/QuestionBank";
@@ -12,9 +13,10 @@ import AITestGeneration from "@/components/admin/tests/AITestGeneration";
 const TestManagement = () => {
   const [activeTab, setActiveTab] = useState("tests");
   const user = useCurrentUser();
+  const role = usePortalRole();
 
   return (
-    <DashboardLayout role="admin" user={user}>
+    <DashboardLayout role={role} user={user}>
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Test Management</h1>
@@ -37,7 +39,7 @@ const TestManagement = () => {
             <CardHeader>
               <CardTitle>All Tests</CardTitle>
               <CardDescription>
-                View and manage all created tests
+                {role === "admin" ? "View and manage all created tests" : "Tests you made, and tests for the classes you teach"}
               </CardDescription>
             </CardHeader>
             <CardContent>

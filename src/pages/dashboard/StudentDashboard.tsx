@@ -23,6 +23,7 @@ import {
   Clock,
   Target,
 } from "lucide-react";
+import { summariseFees } from "@/lib/feeBalance";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import {
   LineChart,
@@ -88,28 +89,11 @@ const StudentDashboard = () => {
       if (!studentData) return null;
       const { data: fees, error } = await supabase
         .from("student_fees")
-        .select(`
-          *,
-          fee_payments(amount)
-        `)
-        .eq("student_id", studentData.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
-      
-      if (error && error.code !== "PGRST116") throw error;
-      
-      if (!fees) return { total: 0, paid: 0, pending: 0, status: "none" };
-      
-      const totalPaid = fees.fee_payments?.reduce((sum: number, p: any) => sum + parseFloat(p.amount), 0) || 0;
-      const pending = fees.final_amount - totalPaid;
-      
-      return {
-        total: fees.final_amount,
-        paid: totalPaid,
-        pending: pending,
-        status: pending > 0 ? "pending" : "paid",
-      };
+        .select("final_amount, fee_payments(amount)")
+        .eq("student_id", studentData.id);
+
+      if (error) throw error;
+      return summariseFees(fees || []);
     },
     enabled: !!studentData,
   });
@@ -153,17 +137,29 @@ const StudentDashboard = () => {
       if (classError) throw classError;
       const classIds = classes?.map(c => c.class_id) || [];
       
-      const { data, error } = await supabase
-        .from("tests")
-        .select("*")
-        .in("class_id", classIds)
-        .eq("status", "active")
-        .gte("starts_at", new Date().toISOString())
-        .order("starts_at")
-        .limit(5);
-      
-      if (error) throw error;
-      return data;
+      const now = new Date().toISOString();
+      const [tests, taken] = await Promise.all([
+        supabase
+          .from("tests")
+          .select("id, title, subject, total_marks, status, starts_at, scheduled_at, ends_at")
+          .in("class_id", classIds)
+          .in("status", ["active", "scheduled"])
+          .or(`ends_at.is.null,ends_at.gt.${now}`)
+          .order("starts_at", { nullsFirst: true }),
+        supabase.from("test_submissions").select("test_id, status").eq("student_id", studentData.id),
+      ]);
+      if (tests.error) throw tests.error;
+      if (taken.error) throw taken.error;
+
+      return tests.data
+        .filter((test) => !taken.data.some((s) => s.test_id === test.id && s.status !== "in_progress"))
+        .map((test) => ({
+          ...test,
+          opens: test.starts_at ?? test.scheduled_at,
+          isOpen: test.status === "active" && (!test.starts_at || new Date(test.starts_at) <= new Date()),
+          started: taken.data.some((s) => s.test_id === test.id),
+        }))
+        .slice(0, 5);
     },
     enabled: !!studentData,
   });
@@ -490,8 +486,8 @@ const StudentDashboard = () => {
           {/* Upcoming Tests */}
           <Card className="shadow-soft">
             <CardHeader>
-              <CardTitle>Upcoming Tests</CardTitle>
-              <CardDescription>Scheduled assessments</CardDescription>
+              <CardTitle>Tests</CardTitle>
+              <CardDescription>Open now and coming up</CardDescription>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[250px]">
@@ -512,8 +508,15 @@ const StudentDashboard = () => {
                         </div>
                         <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
                           <Clock className="h-4 w-4" />
-                          {format(new Date(test.starts_at), "PPp")}
+                          {test.isOpen
+                            ? test.ends_at ? `Open until ${format(new Date(test.ends_at), "PPp")}` : "Open now"
+                            : test.opens ? `Opens ${format(new Date(test.opens), "PPp")}` : "Date to be announced"}
                         </div>
+                        {test.isOpen && (
+                          <Button asChild size="sm" className="mt-3">
+                            <Link to={`/student/test/${test.id}`}>{test.started ? "Continue test" : "Take test"}</Link>
+                          </Button>
+                        )}
                       </div>
                     ))}
                   </div>

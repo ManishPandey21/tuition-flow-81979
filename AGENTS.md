@@ -34,3 +34,8 @@
 - Students submit work but never set marks, feedback, grade, board, fees or enrolment; hide answer correctness until an attempt is submitted, and enforce test windows in database triggers.
 - Run supabase/tests/run.sh against a local PostgreSQL after changing any access rule, and add a check for the new rule there.
 - Bind public registration mail requests to a private per-submission capability, validate actual registration-photo bytes server-side without issuing upload tokens, and use secure random temporary passwords; this prevents cross-applicant requests and forged upload metadata.
+- Group portal routes under `RequireRole`, which reads saved roles only, and take a shared page's menu from `usePortalRole`; the database rules still protect the data.
+- Parents read their own children's records through `parent_has_access_to_student` and never write them; teachers reach only classes they teach and tests they wrote.
+- Students load test questions through `get_test_questions` after starting, and marking uses `answer_is_correct`; never send correct answers to the browser.
+- List message recipients through `messaging_contacts` and names through `conversation_people`, so families never see other families' profiles.
+- Take online fee payments through `payFeeOnline`, and work out what is owed with `unpaidBalance` from recorded payments.

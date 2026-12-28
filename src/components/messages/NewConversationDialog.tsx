@@ -61,10 +61,12 @@ const NewConversationDialog = ({
 
       if (selectedClassIds.length > 0) {
         // Get all students in selected classes
-        const { data: studentClasses } = await supabase
+        const { data: studentClasses, error: classError } = await supabase
           .from("student_classes")
           .select("student_id")
           .in("class_id", selectedClassIds);
+
+        if (classError) throw classError;
 
         if (studentClasses && studentClasses.length > 0) {
           const studentIds = studentClasses.map(sc => sc.student_id);
@@ -81,7 +83,8 @@ const NewConversationDialog = ({
       }
 
       // Remove duplicates
-      allParticipantIds = [...new Set(allParticipantIds)];
+      allParticipantIds = [...new Set(allParticipantIds)].filter(id => id !== user.id);
+      if (allParticipantIds.length === 0) throw new Error("Nobody in that class can receive messages yet");
 
       // Create conversation
       const { data: conversation, error: convError } = await supabase

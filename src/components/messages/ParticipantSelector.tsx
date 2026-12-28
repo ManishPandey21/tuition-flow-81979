@@ -10,6 +10,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { usePortalRole } from "@/components/RequireRole";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Users, GraduationCap, User, UserCircle, Shield } from "lucide-react";
 
@@ -47,379 +48,46 @@ export const ParticipantSelector = ({
   onClassToggle,
 }: ParticipantSelectorProps) => {
   const [searchTerm, setSearchTerm] = useState("");
+  const role = usePortalRole();
+  const canPickClasses = role === "admin" || role === "teacher";
 
-  const { data: participantGroups, isLoading } = useQuery({
-    queryKey: ["participant-groups"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+  const { data: participantGroups, isLoading, isError } = useQuery({
+    queryKey: ["participant-groups", role],
+    queryFn: async (): Promise<ParticipantGroups> => {
+      // The server decides whom this person may write to.
+      const [contacts, classes] = await Promise.all([
+        supabase.rpc("messaging_contacts"),
+        canPickClasses ? supabase.from("classes").select("id, name, grade, section, student_classes(count)").order("name") : null,
+      ]);
+      if (contacts.error) throw contacts.error;
+      if (classes?.error) throw classes.error;
 
-      // Check user role
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id);
+      const group = (wanted: string): Participant[] =>
+        contacts.data
+          .filter((contact) => contact.role === wanted)
+          .map((contact) => ({ id: contact.user_id, name: contact.full_name, metadata: contact.detail ?? "" }))
+          .sort((a, b) => a.name.localeCompare(b.name));
 
-      const isAdmin = roles?.some(r => r.role === "admin");
-      const isTeacher = roles?.some(r => r.role === "teacher");
-      const isParent = roles?.some(r => r.role === "parent");
-
-      const groups: ParticipantGroups = {
-        classes: [],
-        teachers: [],
-        students: [],
-        parents: [],
-        admins: [],
-      };
-
-      if (isAdmin) {
-        // Admin can see everything
-        // Fetch classes
-        const { data: classesData } = await supabase
-          .from("classes")
-          .select(`
-            id,
-            name,
-            grade,
-            section,
-            student_classes(count)
-          `);
-
-        groups.classes = classesData?.map(c => ({
+      return {
+        classes: (classes?.data ?? []).map((c) => ({
           id: c.id,
-          name: `${c.name} ${c.grade || ''} ${c.section || ''}`.trim(),
+          name: `${c.name} ${c.grade || ""} ${c.section || ""}`.trim(),
           studentCount: c.student_classes?.[0]?.count || 0,
-        })) || [];
-
-        // Fetch all teachers
-        const { data: teachersData } = await supabase
-          .from("teachers")
-          .select("id, user_id")
-          .neq("user_id", user.id);
-
-        if (teachersData && teachersData.length > 0) {
-          const teacherUserIds = teachersData.map(t => t.user_id).filter(Boolean);
-          const { data: teacherProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", teacherUserIds);
-
-          groups.teachers = teacherProfiles?.map(p => ({
-            id: p.id,
-            name: p.full_name || "Unknown Teacher",
-          })) || [];
-        }
-
-        // Fetch all students with their class info
-        const { data: studentsData } = await supabase
-          .from("students")
-          .select(`
-            id,
-            user_id,
-            student_classes(
-              classes(name)
-            )
-          `);
-
-        if (studentsData && studentsData.length > 0) {
-          const studentUserIds = studentsData.map(s => s.user_id).filter(Boolean);
-          const { data: studentProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", studentUserIds);
-
-          groups.students = studentsData.map(s => {
-            const profile = studentProfiles?.find(p => p.id === s.user_id);
-            return {
-              id: s.user_id!,
-              name: profile?.full_name || "Unknown Student",
-              metadata: (s.student_classes as any)?.[0]?.classes?.name || "",
-            };
-          }).filter(s => s.id);
-        }
-
-        // Fetch all parents
-        const { data: parentsData } = await supabase
-          .from("parents")
-          .select(`
-            id,
-            user_id,
-            full_name,
-            student_id,
-            students(
-              user_id
-            )
-          `);
-
-        if (parentsData && parentsData.length > 0) {
-          const studentUserIds = parentsData.map(p => (p.students as any)?.user_id).filter(Boolean);
-          const { data: studentProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", studentUserIds);
-
-          groups.parents = parentsData.map(p => {
-            const studentProfile = studentProfiles?.find(sp => sp.id === (p.students as any)?.user_id);
-            return {
-              id: p.user_id!,
-              name: p.full_name || "Unknown Parent",
-              metadata: studentProfile?.full_name || "",
-            };
-          }).filter(p => p.id);
-        }
-
-        // Fetch admins
-        const { data: adminRoles } = await supabase
-          .from("user_roles")
-          .select("user_id")
-          .eq("role", "admin")
-          .neq("user_id", user.id);
-
-        if (adminRoles && adminRoles.length > 0) {
-          const { data: adminProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", adminRoles.map(r => r.user_id));
-
-          groups.admins = adminProfiles?.map(a => ({
-            id: a.id,
-            name: a.full_name || "Unknown Admin",
-          })) || [];
-        }
-
-      } else if (isTeacher) {
-        // Teacher can see their classes, students in their classes, and parents of their students
-        const { data: teacher } = await supabase
-          .from("teachers")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-
-        if (teacher) {
-          // Fetch teacher's classes
-          const { data: classesData } = await supabase
-            .from("classes")
-            .select(`
-              id,
-              name,
-              grade,
-              section,
-              student_classes(count)
-            `)
-            .eq("teacher_id", teacher.id);
-
-          groups.classes = classesData?.map(c => ({
-            id: c.id,
-            name: `${c.name} ${c.grade || ''} ${c.section || ''}`.trim(),
-            studentCount: c.student_classes?.[0]?.count || 0,
-          })) || [];
-
-          const classIds = classesData?.map(c => c.id) || [];
-
-          if (classIds.length > 0) {
-            // Fetch students in these classes
-            const { data: studentClassData } = await supabase
-              .from("student_classes")
-              .select("student_id, class_id")
-              .in("class_id", classIds);
-
-            const studentIds = studentClassData?.map(sc => sc.student_id) || [];
-
-            if (studentIds.length > 0) {
-              const { data: studentsData } = await supabase
-                .from("students")
-                .select("id, user_id")
-                .in("id", studentIds);
-
-              if (studentsData && studentsData.length > 0) {
-                const studentUserIds = studentsData.map(s => s.user_id).filter(Boolean);
-                const { data: studentProfiles } = await supabase
-                  .from("profiles")
-                  .select("id, full_name")
-                  .in("id", studentUserIds);
-
-                // Get class names
-                const classMap = new Map();
-                for (const sc of studentClassData || []) {
-                  const cls = classesData?.find(c => c.id === sc.class_id);
-                  if (cls) {
-                    classMap.set(sc.student_id, cls.name);
-                  }
-                }
-
-                groups.students = studentsData.map(s => {
-                  const profile = studentProfiles?.find(p => p.id === s.user_id);
-                  return {
-                    id: s.user_id!,
-                    name: profile?.full_name || "Unknown Student",
-                    metadata: classMap.get(s.id) || "",
-                  };
-                }).filter(s => s.id);
-              }
-
-              // Fetch parents of students in teacher's classes
-              const { data: parentsData } = await supabase
-                .from("parents")
-                .select(`
-                  id,
-                  user_id,
-                  full_name,
-                  student_id,
-                  students(user_id)
-                `)
-                .in("student_id", studentIds);
-
-              if (parentsData && parentsData.length > 0) {
-                const parentStudentUserIds = parentsData.map(p => (p.students as any)?.user_id).filter(Boolean);
-                const { data: parentStudentProfiles } = await supabase
-                  .from("profiles")
-                  .select("id, full_name")
-                  .in("id", parentStudentUserIds);
-
-                groups.parents = parentsData.map(p => {
-                  const studentProfile = parentStudentProfiles?.find(sp => sp.id === (p.students as any)?.user_id);
-                  return {
-                    id: p.user_id!,
-                    name: p.full_name || "Unknown Parent",
-                    metadata: studentProfile?.full_name || "",
-                  };
-                }).filter(p => p.id);
-              }
-            }
-          }
-        }
-
-      } else if (isParent) {
-        // Parent can only see admins and their child's teachers
-        const { data: parent } = await supabase
-          .from("parents")
-          .select("student_id")
-          .eq("user_id", user.id)
-          .single();
-
-        if (parent) {
-          // Fetch child's classes
-          const { data: studentClasses } = await supabase
-            .from("student_classes")
-            .select("class_id")
-            .eq("student_id", parent.student_id);
-
-          const classIds = studentClasses?.map(sc => sc.class_id) || [];
-
-          if (classIds.length > 0) {
-            // Fetch teachers of these classes
-            const { data: classesData } = await supabase
-              .from("classes")
-              .select("teacher_id, teachers(user_id)")
-              .in("id", classIds);
-
-            if (classesData && classesData.length > 0) {
-              const teacherUserIds = classesData
-                .map(c => (c.teachers as any)?.user_id)
-                .filter(Boolean);
-
-              if (teacherUserIds.length > 0) {
-                const { data: teacherProfiles } = await supabase
-                  .from("profiles")
-                  .select("id, full_name")
-                  .in("id", teacherUserIds);
-
-                groups.teachers = teacherProfiles?.map(p => ({
-                  id: p.id,
-                  name: p.full_name || "Unknown Teacher",
-                })) || [];
-              }
-            }
-          }
-        }
-
-        // Fetch admins
-        const { data: adminRoles } = await supabase
-          .from("user_roles")
-          .select("user_id")
-          .eq("role", "admin");
-
-        if (adminRoles && adminRoles.length > 0) {
-          const { data: adminProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", adminRoles.map(r => r.user_id));
-
-          groups.admins = adminProfiles?.map(a => ({
-            id: a.id,
-            name: a.full_name || "Unknown Admin",
-          })) || [];
-        }
-
-      } else {
-        // Student can see teachers and admins
-        const { data: student } = await supabase
-          .from("students")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-
-        if (student) {
-          // Fetch student's classes
-          const { data: studentClasses } = await supabase
-            .from("student_classes")
-            .select("class_id")
-            .eq("student_id", student.id);
-
-          const classIds = studentClasses?.map(sc => sc.class_id) || [];
-
-          if (classIds.length > 0) {
-            // Fetch teachers
-            const { data: classesData } = await supabase
-              .from("classes")
-              .select("teacher_id, teachers(user_id)")
-              .in("id", classIds);
-
-            if (classesData && classesData.length > 0) {
-              const teacherUserIds = classesData
-                .map(c => (c.teachers as any)?.user_id)
-                .filter(Boolean);
-
-              if (teacherUserIds.length > 0) {
-                const { data: teacherProfiles } = await supabase
-                  .from("profiles")
-                  .select("id, full_name")
-                  .in("id", teacherUserIds);
-
-                groups.teachers = teacherProfiles?.map(p => ({
-                  id: p.id,
-                  name: p.full_name || "Unknown Teacher",
-                })) || [];
-              }
-            }
-          }
-        }
-
-        // Fetch admins
-        const { data: adminRoles } = await supabase
-          .from("user_roles")
-          .select("user_id")
-          .eq("role", "admin");
-
-        if (adminRoles && adminRoles.length > 0) {
-          const { data: adminProfiles } = await supabase
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", adminRoles.map(r => r.user_id));
-
-          groups.admins = adminProfiles?.map(a => ({
-            id: a.id,
-            name: a.full_name || "Unknown Admin",
-          })) || [];
-        }
-      }
-
-      return groups;
+        })),
+        teachers: group("teacher"),
+        students: group("student"),
+        parents: group("parent"),
+        admins: group("admin"),
+      };
     },
   });
 
   if (isLoading) {
     return <div className="text-sm text-muted-foreground">Loading participants...</div>;
+  }
+
+  if (isError) {
+    return <p role="alert" className="text-sm text-destructive">We couldn't load the people you can write to. Close this and try again.</p>;
   }
 
   const filterItems = (items: any[], searchField: string) => {
@@ -570,7 +238,7 @@ export const ParticipantSelector = ({
                         {parent.name}
                         {parent.metadata && (
                           <Badge variant="outline" className="text-xs">
-                            {parent.metadata}'s parent
+                            Parent of {parent.metadata}
                           </Badge>
                         )}
                       </label>

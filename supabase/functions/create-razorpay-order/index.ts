@@ -45,7 +45,7 @@ export const handler = async (req: Request): Promise<Response> => {
     const validatedData = createOrderSchema.parse(rawBody);
     const { studentId, studentFeeId, email, contact } = validatedData;
 
-    // Verify student ownership or admin access
+    // The caller must be the student, one of the student's linked parents, or an administrator.
     const { data: student, error: studentError } = await supabaseClient
       .from('students')
       .select('user_id')
@@ -56,15 +56,15 @@ export const handler = async (req: Request): Promise<Response> => {
       throw new Error('Student not found');
     }
 
-    // Check if user owns this student record or is admin
-    const { data: isAdmin } = await supabaseClient.rpc('has_role', {
-      _user_id: user.id,
-      _role: 'admin'
-    });
-
-    if (student.user_id !== user.id && !isAdmin) {
-      console.error('Unauthorized payment attempt:', { userId: user.id, studentId, studentUserId: student.user_id });
-      throw new Error('Unauthorized: You can only create payments for your own account');
+    if (student.user_id !== user.id) {
+      const [{ data: isAdmin }, { data: isParent }] = await Promise.all([
+        supabaseClient.rpc('has_role', { _user_id: user.id, _role: 'admin' }),
+        supabaseClient.rpc('parent_has_access_to_student', { _user_id: user.id, _student_id: studentId }),
+      ]);
+      if (isAdmin !== true && isParent !== true) {
+        console.error('Unauthorized payment attempt:', { userId: user.id, studentId });
+        throw new Error('Unauthorized: You can only pay fees for your own account or your children');
+      }
     }
 
     // Derive pricing from the student's saved charge, never from the request.
@@ -163,6 +163,8 @@ export const handler = async (req: Request): Promise<Response> => {
         amount: order.amount,
         currency: order.currency,
         transactionId: transaction.id,
+        // Public half of the key pair: checkout needs it, and it must match the key that made the order.
+        keyId: razorpayKeyId,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

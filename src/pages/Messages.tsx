@@ -1,39 +1,18 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import ConversationList from "@/components/messages/ConversationList";
 import ChatInterface from "@/components/messages/ChatInterface";
 import NewConversationDialog from "@/components/messages/NewConversationDialog";
 import { Button } from "@/components/ui/button";
 import { MessageSquarePlus } from "lucide-react";
-import { ensureUserRole, AppRole } from "@/lib/auth/ensureUserRole";
+import { usePortalRole } from "@/components/RequireRole";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 const Messages = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<any>(null);
-  const [userRole, setUserRole] = useState<AppRole>("student");
+  const user = useCurrentUser();
+  const userRole = usePortalRole();
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showNewConversation, setShowNewConversation] = useState(false);
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        navigate("/auth");
-        return;
-      }
-      const role = (session.user.user_metadata?.role || "student") as AppRole;
-      await ensureUserRole(session.user, role);
-      setUser(session.user);
-      setUserRole(role);
-    };
-    checkAuth();
-  }, [navigate]);
-
-  if (!user) {
-    return <div>Loading...</div>;
-  }
 
   return (
     <DashboardLayout role={userRole} user={user}>

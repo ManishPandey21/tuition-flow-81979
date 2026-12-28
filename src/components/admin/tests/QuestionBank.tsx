@@ -87,11 +87,13 @@ const QuestionBank = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (questionId: string) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("questions")
         .delete()
-        .eq("id", questionId);
+        .eq("id", questionId)
+        .select("id");
       if (error) throw error;
+      if (!data.length) throw new Error("Only the teacher who wrote this question, or an administrator, can delete it");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["questions"] });
@@ -143,6 +145,7 @@ const QuestionBank = () => {
       try {
         const content = e.target?.result as string;
         const importedQuestions = JSON.parse(content);
+        const { data: { user } } = await supabase.auth.getUser();
         
         const { error } = await supabase
           .from("questions")
@@ -159,6 +162,7 @@ const QuestionBank = () => {
             board: q.board,
             grade: q.grade,
             image_url: q.image_url,
+            created_by: user?.id,
           })));
 
         if (error) throw error;

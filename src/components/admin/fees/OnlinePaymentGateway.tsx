@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { payFeeOnline } from "@/lib/razorpayCheckout";
+import { unpaidBalance } from "@/lib/feeBalance";
 import { toast } from "sonner";
 import { CreditCard, Loader2, User, Mail, Phone } from "lucide-react";
 
@@ -25,6 +27,8 @@ interface StudentFee {
   id: string;
   total_amount: number;
   final_amount: number;
+  /** What is still owed after recorded payments; matches what checkout charges. */
+  unpaid: number;
   fee_structure_id: string;
   fee_structures: any;
 }
@@ -43,12 +47,6 @@ interface ParentInfo {
   whatsapp_number?: string;
 }
 
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
-
 export const OnlinePaymentGateway = () => {
   const [classes, setClasses] = useState<Class[]>([]);
   const [selectedClass, setSelectedClass] = useState<string | null>(null);
@@ -61,20 +59,6 @@ export const OnlinePaymentGateway = () => {
   const [email, setEmail] = useState("");
   const [contact, setContact] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isRazorpayLoaded, setIsRazorpayLoaded] = useState(false);
-
-  // Load Razorpay script
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => setIsRazorpayLoaded(true);
-    document.body.appendChild(script);
-
-    return () => {
-      document.body.removeChild(script);
-    };
-  }, []);
 
   useEffect(() => {
     fetchClasses();
@@ -174,7 +158,7 @@ export const OnlinePaymentGateway = () => {
   const fetchStudentFees = async (studentId: string) => {
     const { data, error } = await supabase
       .from("student_fees")
-      .select("id, total_amount, final_amount, fee_structure_id")
+      .select("id, total_amount, final_amount, fee_structure_id, fee_payments(amount)")
       .eq("student_id", studentId);
 
     if (error) {
@@ -192,95 +176,40 @@ export const OnlinePaymentGateway = () => {
 
       const mappedData = data.map(fee => ({
         ...fee,
+        unpaid: unpaidBalance(fee),
         fee_structures: feeStructures?.find(fs => fs.id === fee.fee_structure_id) || { name: "Unknown" }
       }));
 
-      setStudentFees(mappedData);
+      setStudentFees(mappedData.filter((fee) => fee.unpaid > 0));
     } else {
       setStudentFees([]);
     }
   };
 
   const handlePayment = async () => {
-    if (!selectedStudent || !selectedFee || !amount || !email || !contact) {
+    if (!selectedStudent || !selectedFee || !email || !contact) {
       toast.error("Please fill in all required fields");
       return;
     }
 
-    const paymentAmount = parseFloat(amount);
-    if (isNaN(paymentAmount) || paymentAmount <= 0) {
-      toast.error("Please enter a valid amount");
-      return;
-    }
-
     setIsLoading(true);
-
     try {
-      // Create Razorpay order
-      const { data: orderData, error: orderError } = await supabase.functions.invoke(
-        "create-razorpay-order",
-        {
-          body: {
-            studentId: selectedStudent.id,
-            studentFeeId: selectedFee.id,
-            amount: paymentAmount,
-            email: email,
-            contact: contact,
-          },
-        }
-      );
-
-      if (orderError) throw orderError;
-
-      // Open Razorpay checkout
-      const options = {
-        key: orderData.keyId,
-        amount: orderData.amount,
-        currency: orderData.currency,
-        name: "School Fee Payment",
+      const paid = await payFeeOnline({
+        studentId: selectedStudent.id,
+        studentFeeId: selectedFee.id,
+        email,
+        contact,
+        name: selectedStudent.full_name,
         description: `Payment for ${selectedStudent.full_name}`,
-        order_id: orderData.orderId,
-        handler: async (response: any) => {
-          await verifyPayment(response, orderData.transactionId);
-        },
-        prefill: {
-          email: email,
-          contact: contact,
-          name: selectedStudent.full_name,
-        },
-        theme: {
-          color: "#11305F",
-        },
-      };
-
-      const razorpay = new window.Razorpay(options);
-      razorpay.open();
-    } catch (error: any) {
-      console.error("Payment error:", error);
-      toast.error(error.message || "Failed to initiate payment");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const verifyPayment = async (response: any, transactionId: string) => {
-    try {
-      const { data, error } = await supabase.functions.invoke("verify-razorpay-payment", {
-        body: {
-          razorpayOrderId: response.razorpay_order_id,
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpaySignature: response.razorpay_signature,
-          transactionId: transactionId,
-        },
       });
-
-      if (error) throw error;
-
+      if (!paid) return;
       toast.success("Payment successful!");
       resetForm();
     } catch (error: any) {
-      console.error("Verification error:", error);
-      toast.error("Payment verification failed");
+      console.error("Payment error:", error);
+      toast.error(error.message || "Failed to take the payment");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -422,7 +351,7 @@ export const OnlinePaymentGateway = () => {
                   const fee = studentFees.find((f) => f.id === value);
                   setSelectedFee(fee || null);
                   if (fee) {
-                    setAmount(fee.final_amount.toString());
+                    setAmount(fee.unpaid.toFixed(2));
                   }
                 }}
               >
@@ -432,7 +361,7 @@ export const OnlinePaymentGateway = () => {
                 <SelectContent>
                   {studentFees.map((fee) => (
                     <SelectItem key={fee.id} value={fee.id}>
-                      {fee.fee_structures.name} - ₹{fee.final_amount}
+                      {fee.fee_structures.name} - ₹{fee.unpaid.toFixed(2)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -477,7 +406,7 @@ export const OnlinePaymentGateway = () => {
 
           <Button
             onClick={handlePayment}
-            disabled={isLoading || !isRazorpayLoaded || !selectedStudent || !selectedFee}
+            disabled={isLoading || !selectedStudent || !selectedFee}
             className="w-full"
           >
             {isLoading ? (

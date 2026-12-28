@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { usePortalRole } from "@/components/RequireRole";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, FileText, Download } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,6 +42,9 @@ export default function TestResults() {
   const { testId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const user = useCurrentUser();
+  const role = usePortalRole();
+  const testList = `/${role}/tests`;
 
   const [test, setTest] = useState<any>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -98,13 +104,14 @@ export default function TestResults() {
         lowestScore: scores.length > 0 ? Math.min(...scores) : 0,
       });
 
-      setIsLoading(false);
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message,
         variant: "destructive",
       });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -139,13 +146,24 @@ export default function TestResults() {
   };
 
   if (isLoading) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+    return <DashboardLayout role={role} user={user}><p role="status" className="text-muted-foreground">Loading...</p></DashboardLayout>;
+  }
+
+  if (!test) {
+    return (
+      <DashboardLayout role={role} user={user}>
+        <h1 className="text-3xl font-bold">Test not found</h1>
+        <p className="mt-2 text-muted-foreground">It may have been deleted, or it belongs to a class you don't teach.</p>
+        <Button className="mt-4" onClick={() => navigate(testList)}>Back to tests</Button>
+      </DashboardLayout>
+    );
   }
 
   return (
-    <div className="container mx-auto py-6">
+    <DashboardLayout role={role} user={user}>
+    <div>
       <div className="flex items-center gap-4 mb-6">
-        <Button aria-label="Go back" variant="ghost" size="icon" onClick={() => navigate("/admin/tests")}>
+        <Button aria-label="Go back" variant="ghost" size="icon" onClick={() => navigate(testList)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">
@@ -415,5 +433,6 @@ export default function TestResults() {
         </TabsContent>
       </Tabs>
     </div>
+    </DashboardLayout>
   );
 }

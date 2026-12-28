@@ -206,7 +206,7 @@ export default function PerformanceAnalytics() {
 
       const firstHalf = allPerformance.slice(0, Math.floor(totalTests / 2));
       const secondHalf = allPerformance.slice(Math.floor(totalTests / 2));
-      const improvement = secondHalf.length > 0
+      const improvement = firstHalf.length > 0
         ? (secondHalf.reduce((sum, p) => sum + p.percentage, 0) / secondHalf.length) -
           (firstHalf.reduce((sum, p) => sum + p.percentage, 0) / firstHalf.length)
         : 0;

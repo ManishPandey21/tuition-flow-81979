@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PageLoading } from "@/components/PageLoading";
+import { optionTexts } from "@/lib/questionOptions";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Clock, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface Test {
@@ -16,7 +19,10 @@ interface Test {
   subject: string;
   duration_minutes: number;
   total_marks: number;
-  instructions: string;
+  instructions: string | null;
+  status: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
 }
 
 interface Question {
@@ -25,6 +31,7 @@ interface Question {
   question_type: string;
   options: any;
   marks: number;
+  image_url: string | null;
 }
 
 interface Answer {
@@ -39,6 +46,9 @@ export default function TakeTest() {
   const { toast } = useToast();
   
   const [test, setTest] = useState<Test | null>(null);
+  const [studentId, setStudentId] = useState<string | null>(null);
+  const [questionCount, setQuestionCount] = useState(0);
+  const [isStarting, setIsStarting] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
@@ -49,143 +59,105 @@ export default function TakeTest() {
 
   useEffect(() => {
     if (testId) {
-      loadTestAndStartSubmission();
+      loadTest();
     }
   }, [testId]);
 
   useEffect(() => {
-    if (timeRemaining > 0) {
-      const timer = setInterval(() => {
-        setTimeRemaining((prev) => {
-          if (prev <= 1) {
-            handleSubmit(true);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-      return () => clearInterval(timer);
+    if (!submissionId || isLoading) return;
+    if (timeRemaining <= 0) {
+      handleSubmit(true);
+      return;
     }
-  }, [timeRemaining]);
+    const timer = setTimeout(() => setTimeRemaining((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [timeRemaining, submissionId, isLoading]);
 
-  const loadTestAndStartSubmission = async () => {
+  const leave = (title: string, description: string) => {
+    toast({ title, description, variant: "destructive" });
+    navigate("/dashboard/student");
+  };
+
+  const loadTest = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      // Get student record
-      const { data: student } = await supabase
-        .from("students")
-        .select("id")
-        .eq("user_id", user.id)
-        .single();
-
+      const { data: student } = await supabase.from("students").select("id").eq("user_id", user.id).maybeSingle();
       if (!student) throw new Error("Student record not found");
+      setStudentId(student.id);
 
-      // Get test details
       const { data: testData, error: testError } = await supabase
         .from("tests")
-        .select("*")
-        .eq("id", testId)
-        .single();
-
+        .select("id, title, subject, duration_minutes, total_marks, instructions, status, starts_at, ends_at")
+        .eq("id", testId!)
+        .maybeSingle();
       if (testError) throw testError;
+      if (!testData) return;
       setTest(testData);
 
-      // Get test questions
-      const { data: testQuestions, error: questionsError } = await supabase
-        .from("test_questions")
-        .select("question_id, marks, questions(id, question_text, question_type, options)")
-        .eq("test_id", testId)
-        .order("question_order");
-
-      if (questionsError) throw questionsError;
-
-      const formattedQuestions = testQuestions.map((tq: any) => ({
-        id: tq.questions.id,
-        question_text: tq.questions.question_text,
-        question_type: tq.questions.question_type,
-        options: tq.questions.options,
-        marks: tq.marks,
-      }));
-      setQuestions(formattedQuestions);
-
-      // Check for existing submission
-      const { data: existingSubmission } = await supabase
+      const { data: submission, error: submissionError } = await supabase
         .from("test_submissions")
         .select("id, started_at, status")
-        .eq("test_id", testId)
+        .eq("test_id", testData.id)
         .eq("student_id", student.id)
-        .single();
+        .maybeSingle();
+      if (submissionError) throw submissionError;
 
-      if (existingSubmission && existingSubmission.status !== "in_progress") {
-        toast({
-          title: "Test Already Submitted",
-          description: "You have already submitted this test",
-          variant: "destructive",
-        });
-        navigate("/dashboard/student");
+      if (submission && submission.status !== "in_progress") {
+        leave("Test Already Submitted", "You have already submitted this test");
         return;
       }
-
-      let submission = existingSubmission;
-
-      if (!submission) {
-        // Create new submission
-        const { data: newSubmission, error: submissionError } = await supabase
-          .from("test_submissions")
-          .insert({
-            test_id: testId,
-            student_id: student.id,
-            total_marks: testData.total_marks,
-            status: "in_progress",
-          })
-          .select()
-          .single();
-
-        if (submissionError) throw submissionError;
-        submission = newSubmission;
-      }
-
-      setSubmissionId(submission.id);
-
-      // Load existing answers if resuming
       if (submission) {
-        const { data: existingAnswers } = await supabase
-          .from("student_answers")
-          .select("*")
-          .eq("submission_id", submission.id);
-
-        if (existingAnswers) {
-          const answersMap: Record<string, Answer> = {};
-          existingAnswers.forEach((ans: any) => {
-            answersMap[ans.question_id] = {
-              question_id: ans.question_id,
-              answer_text: ans.answer_text,
-              selected_option: ans.selected_option,
-            };
-          });
-          setAnswers(answersMap);
-        }
+        await openQuestions(testData, submission);
+        return;
       }
-
-      // Calculate time remaining
-      const startTime = new Date(submission.started_at).getTime();
-      const now = new Date().getTime();
-      const elapsed = Math.floor((now - startTime) / 1000);
-      const totalTime = testData.duration_minutes * 60;
-      const remaining = Math.max(0, totalTime - elapsed);
-      setTimeRemaining(remaining);
-
-      setIsLoading(false);
+      const { count } = await supabase.from("test_questions").select("id", { count: "exact", head: true }).eq("test_id", testData.id);
+      setQuestionCount(count ?? 0);
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-      navigate("/dashboard/student");
+      leave("Error", error.message);
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  /** Starting is a separate step because the clock can't be paused or restarted. */
+  const startTest = async () => {
+    if (!test || !studentId) return;
+    setIsStarting(true);
+    try {
+      const { data: submission, error } = await supabase
+        .from("test_submissions")
+        .insert({ test_id: test.id, student_id: studentId, total_marks: test.total_marks, status: "in_progress" })
+        .select("id, started_at")
+        .single();
+      if (error) throw error;
+      await openQuestions(test, submission);
+    } catch (error: any) {
+      toast({ title: "Test not started", description: error.message, variant: "destructive" });
+    } finally {
+      setIsStarting(false);
+    }
+  };
+
+  const openQuestions = async (current: Test, submission: { id: string; started_at: string }) => {
+    // The server gives out questions only after the test is started, and never the answers.
+    const { data: testQuestions, error: questionsError } = await supabase.rpc("get_test_questions", { p_test: current.id });
+    if (questionsError) throw questionsError;
+    if (testQuestions.length === 0) throw new Error("This test has no questions yet. Please tell your teacher.");
+
+    const { data: existingAnswers, error: answersError } = await supabase
+      .from("student_answers")
+      .select("question_id, answer_text, selected_option")
+      .eq("submission_id", submission.id);
+    if (answersError) throw answersError;
+
+    const startedAt = new Date(submission.started_at).getTime();
+    const closesAt = Math.min(startedAt + current.duration_minutes * 60_000, current.ends_at ? new Date(current.ends_at).getTime() : Infinity);
+    setQuestions(testQuestions);
+    setAnswers(Object.fromEntries(existingAnswers.map((answer) => [answer.question_id, answer as Answer])));
+    setTimeRemaining(Math.max(0, Math.floor((closesAt - Date.now()) / 1000)));
+    setSubmissionId(submission.id);
   };
 
   const saveAnswer = async (questionId: string, answer: Answer) => {
@@ -268,19 +240,58 @@ export default function TakeTest() {
       .padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  if (isLoading) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  if (isLoading) return <PageLoading />;
+
+  if (!test) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-4 text-center">
+        <div className="space-y-4">
+          <h1 className="text-2xl font-bold">Test not found</h1>
+          <p className="text-muted-foreground">It may have closed, or it is for another class.</p>
+          <Button onClick={() => navigate("/dashboard/student")}>Back to dashboard</Button>
+        </div>
+      </main>
+    );
   }
 
-  if (!test || questions.length === 0) {
-    return <div className="flex items-center justify-center h-screen">Test not found</div>;
+  if (!submissionId) {
+    const now = Date.now();
+    const notYet = test.status !== "active" || (test.starts_at && new Date(test.starts_at).getTime() > now);
+    const closed = test.ends_at && new Date(test.ends_at).getTime() <= now;
+    const blocked = closed
+      ? "This test has closed."
+      : notYet
+        ? test.starts_at ? `This test opens on ${format(new Date(test.starts_at), "PPp")}.` : "Your teacher hasn't opened this test yet."
+        : questionCount === 0 ? "This test has no questions yet. Please tell your teacher." : null;
+    return (
+      <main className="container mx-auto max-w-2xl px-4 py-10">
+        <Card>
+          <CardHeader>
+            <CardTitle><h1>{test.title}</h1></CardTitle>
+            <CardDescription>{test.subject}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p>{questionCount} {questionCount === 1 ? "question" : "questions"}, {test.total_marks} marks, {test.duration_minutes} minutes.</p>
+            {test.instructions && <p className="whitespace-pre-wrap text-sm">{test.instructions}</p>}
+            <Alert>
+              <Clock className="h-4 w-4" />
+              <AlertDescription>{blocked ?? "The clock starts when you press Start and can't be paused. You can take this test once."}</AlertDescription>
+            </Alert>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => navigate("/dashboard/student")}>Back</Button>
+              {!blocked && <Button onClick={startTest} disabled={isStarting}>{isStarting ? "Starting..." : "Start test"}</Button>}
+            </div>
+          </CardContent>
+        </Card>
+      </main>
+    );
   }
 
   const currentQuestion = questions[currentQuestionIndex];
   const currentAnswer = answers[currentQuestion.id];
 
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
+    <main className="container mx-auto max-w-4xl px-4 py-6">
       {/* Header */}
       <Card className="mb-6">
         <CardHeader>
@@ -335,6 +346,7 @@ export default function TakeTest() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-base">{currentQuestion.question_text}</p>
+          {currentQuestion.image_url && <img src={currentQuestion.image_url} alt="Picture for this question" className="max-h-80 max-w-full rounded-lg" />}
 
           {currentQuestion.question_type === "mcq" && currentQuestion.options && (
             <RadioGroup
@@ -346,11 +358,11 @@ export default function TakeTest() {
                 })
               }
             >
-              {Object.entries(currentQuestion.options).map(([key, value]) => (
-                <div key={key} className="flex items-center space-x-2">
-                  <RadioGroupItem value={key} id={`option-${key}`} />
-                  <Label htmlFor={`option-${key}`} className="cursor-pointer">
-                    {String(value)}
+              {optionTexts(currentQuestion.options).map((option, index) => (
+                <div key={index} className="flex items-center space-x-2">
+                  <RadioGroupItem value={option} id={`option-${index}`} />
+                  <Label htmlFor={`option-${index}`} className="cursor-pointer">
+                    {option}
                   </Label>
                 </div>
               ))}
@@ -433,6 +445,6 @@ export default function TakeTest() {
           </AlertDescription>
         </Alert>
       )}
-    </div>
+    </main>
   );
 }

@@ -15,6 +15,26 @@ const verifyPaymentSchema = z.object({
   transactionId: z.string().uuid()
 });
 
+interface PaidTransaction { id: string; student_id: string; student_fee_id: string; amount: number; razorpay_order_id: string }
+
+/** Records the payment against the fee once. The transaction's id is reused as the payment's id, so a repeat cannot credit twice. */
+async function creditFee(client: any, transaction: PaidTransaction, paymentId: string) {
+  const { data: existing, error: readError } = await client.from('fee_payments').select('id').eq('transaction_id', paymentId).limit(1);
+  if (readError) throw new Error(`Payment recording error: ${readError.message}`);
+  if (existing.length) return;
+  const { error } = await client.from('fee_payments').insert({
+    id: transaction.id,
+    student_id: transaction.student_id,
+    student_fee_id: transaction.student_fee_id,
+    amount: transaction.amount,
+    payment_method: 'razorpay',
+    transaction_id: paymentId,
+    payment_date: new Date().toISOString(),
+    notes: `Online payment via Razorpay - Order ID: ${transaction.razorpay_order_id}`,
+  });
+  if (error && error.code !== '23505') throw new Error(`Payment recording error: ${error.message}`);
+}
+
 export const handler = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -41,11 +61,13 @@ export const handler = async (req: Request): Promise<Response> => {
 
     // Bind the signed provider order to the saved transaction before any write.
     const { data: saved, error: savedError } = await supabaseClient.from('payment_transactions')
-      .select('id, student_id, razorpay_order_id, amount, currency, status, razorpay_payment_id')
+      .select('id, student_id, student_fee_id, razorpay_order_id, amount, currency, status, razorpay_payment_id')
       .eq('id', transactionId).single();
     if (savedError || !saved || saved.razorpay_order_id !== razorpayOrderId) throw new Error('Payment does not match transaction');
     if (saved.status === 'successful') {
       if (saved.razorpay_payment_id !== razorpayPaymentId) throw new Error('Payment does not match transaction');
+      // An earlier attempt may have stopped between confirming the payment and crediting the fee.
+      await creditFee(supabaseClient, saved, razorpayPaymentId);
       return new Response(JSON.stringify({ success: true, transactionId: saved.id, paymentId: razorpayPaymentId }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
@@ -115,45 +137,9 @@ export const handler = async (req: Request): Promise<Response> => {
       throw new Error(`Database error: ${updateError.message}`);
     }
 
-    // Create fee payment record
-    const { error: paymentError } = await supabaseClient
-      .from('fee_payments')
-      .insert({
-        student_id: transaction.student_id,
-        student_fee_id: transaction.student_fee_id,
-        amount: transaction.amount,
-        payment_method: 'razorpay',
-        transaction_id: razorpayPaymentId,
-        payment_date: new Date().toISOString(),
-        notes: `Online payment via Razorpay - Order ID: ${razorpayOrderId}`,
-      });
-
-    if (paymentError) {
-      console.error('Error creating fee payment:', paymentError);
-      throw new Error(`Payment recording error: ${paymentError.message}`);
-    }
+    await creditFee(supabaseClient, transaction, razorpayPaymentId);
 
     try {
-      const { error: notificationError } = await supabaseClient.functions.invoke('send-fee-notifications', {
-        body: {
-          eventType: 'paid',
-          studentId: transaction.student_id,
-          payment: {
-            amount: Number(transaction.amount ?? 0),
-            method: 'Razorpay',
-            reference: razorpayPaymentId,
-            paidAt: new Date().toISOString(),
-          },
-        },
-        headers: {
-          'X-Service-Role': 'true',
-        },
-      });
-
-      if (notificationError) {
-        console.error('Failed to queue payment confirmation email', notificationError);
-      }
-      
       const { apiKey: mailerooApiKey, senderEmail, senderName } = await getEmailConfiguration();
       const mailerooFrom = `${senderName} <${senderEmail}>`;
 

@@ -62,8 +62,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
         .from("messages")
         .select(`
           *,
-          message_attachments(*),
-          profiles!messages_sender_id_fkey(full_name)
+          message_attachments(*)
         `)
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true });
@@ -76,17 +75,14 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
 
   // Fetch read receipts for messages
   const { data: readReceipts } = useQuery({
-    queryKey: ["readReceipts", conversationId],
+    queryKey: ["readReceipts", conversationId, messages?.length],
     queryFn: async () => {
       if (!messages || messages.length === 0) return [];
       
       const messageIds = messages.map(m => m.id);
       const { data, error } = await supabase
         .from("message_read_receipts")
-        .select(`
-          *,
-          profiles!message_read_receipts_user_id_fkey(full_name)
-        `)
+        .select("message_id, user_id")
         .in("message_id", messageIds);
 
       if (error) throw error;
@@ -99,13 +95,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
   const { data: participants } = useQuery({
     queryKey: ["participants", conversationId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("conversation_participants")
-        .select(`
-          user_id,
-          profiles!conversation_participants_user_id_fkey(full_name)
-        `)
-        .eq("conversation_id", conversationId);
+      const { data, error } = await supabase.rpc("conversation_people", { p_conversation: conversationId });
 
       if (error) throw error;
       return data;
@@ -176,7 +166,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
             .upsert({
               message_id: msg.id,
               user_id: currentUserId,
-            }, { onConflict: "message_id,user_id" });
+            }, { onConflict: "message_id,user_id", ignoreDuplicates: true });
         }
       }
     };
@@ -203,7 +193,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
       // Upload file if exists
       if (uploadedFile && messageData) {
         const fileExt = uploadedFile.name.split('.').pop();
-        const fileName = `${messageData.id}/${Date.now()}.${fileExt}`;
+        const fileName = `${currentUserId}/${messageData.id}/${Date.now()}.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
           .from('message-files')
@@ -211,20 +201,15 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
 
         if (uploadError) throw uploadError;
 
-        await supabase.from('message_attachments').insert({
+        const { error: attachmentError } = await supabase.from('message_attachments').insert({
           message_id: messageData.id,
           file_name: uploadedFile.name,
           file_path: fileName,
           file_size: uploadedFile.size,
           file_type: uploadedFile.type,
         });
+        if (attachmentError) throw attachmentError;
       }
-
-      // Update conversation updated_at
-      await supabase
-        .from("conversations")
-        .update({ updated_at: new Date().toISOString() })
-        .eq("id", conversationId);
     },
     onSuccess: () => {
       setMessage("");
@@ -376,7 +361,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
                   >
                     {!isOwn && (
                       <div className="text-xs font-semibold">
-                        {msg.profiles?.full_name || "Unknown"}
+                        {participants?.find((p) => p.user_id === msg.sender_id)?.full_name || "Former member"}
                       </div>
                     )}
                     {msg.priority !== "normal" && (

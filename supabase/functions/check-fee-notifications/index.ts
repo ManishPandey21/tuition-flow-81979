@@ -51,7 +51,7 @@ export const handler = async (req: Request): Promise<Response> => {
     console.log("Checking fees with due dates:", { today: todayStr, threeDays: threeDaysStr });
 
     // Query unpaid fees with their parent information
-    const { data: unpaidFees, error: feesError } = await supabase
+    const { data: fees, error: feesError } = await supabase
       .from("student_fees")
       .select(`
         id,
@@ -68,19 +68,26 @@ export const handler = async (req: Request): Promise<Response> => {
             phone
           )
         ),
+        fee_payments (
+          amount
+        ),
         payment_links (
           short_url,
           status,
           expires_at
         )
       `)
-      .is("paid_date", null)
       .not("students.parents.email", "is", null);
 
     if (feesError) {
       console.error("Error fetching unpaid fees:", feesError);
       throw feesError;
     }
+
+    // A fee's balance is its final amount less the payments recorded against it.
+    const unpaidFees = (fees ?? [])
+      .map((fee) => ({ ...fee, balance: Math.round((Number(fee.final_amount) - (fee.fee_payments ?? []).reduce((sum: number, p: any) => sum + Number(p.amount), 0)) * 100) / 100 }))
+      .filter((fee) => fee.balance > 0);
 
     console.log(`Found ${unpaidFees?.length || 0} unpaid fees`);
 
@@ -145,7 +152,6 @@ export const handler = async (req: Request): Promise<Response> => {
             body: {
               studentId: fee.student_id,
               studentFeeId: fee.id,
-              amount: fee.final_amount,
               description: `Payment for ${(fee.fee_structures as any)?.name || 'School Fee'}`,
               expiresAt: linkExpiry.toISOString(),
             },
@@ -166,7 +172,7 @@ export const handler = async (req: Request): Promise<Response> => {
         parent_email: parent?.email,
         parent_phone: parent?.phone,
         fee_name: (fee.fee_structures as any)?.name || 'School Fee',
-        final_amount: fee.final_amount,
+        final_amount: fee.balance,
         assigned_date: fee.assigned_date,
         notification_type: isOverdue ? "overdue" : "due",
         payment_link: paymentLink,
@@ -190,7 +196,7 @@ export const handler = async (req: Request): Promise<Response> => {
               amount: notification.final_amount,
               dueDate: new Date(new Date(notification.assigned_date).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
               eventType: notification.notification_type,
-              paymentLink: notification.payment_link,
+              paymentLink: notification.payment_link ?? undefined,
             },
           }
         );

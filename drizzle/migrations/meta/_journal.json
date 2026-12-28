@@ -141,6 +141,13 @@
       "when": 1798478826546,
       "tag": "0019_online_payment_and_refund_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798479702117,
+      "tag": "0020_apply_pending_online_payment_and_refund_ledger",
+      "breakpoints": true
     }
   ]
 }

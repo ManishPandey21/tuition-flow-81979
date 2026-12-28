@@ -3034,6 +3034,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answer_is_correct: {
+        Args: {
+          p_correct: string
+          p_options: Json
+          p_selected: string
+          p_type: Database["public"]["Enums"]["question_type"]
+        }
+        Returns: boolean
+      }
       can_delete_assignment_file: { Args: { p_path: string }; Returns: boolean }
       can_download_assignment_file: {
         Args: { p_path: string }
@@ -3101,12 +3110,31 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      conversation_people: {
+        Args: { p_conversation: string }
+        Returns: {
+          full_name: string
+          user_id: string
+        }[]
+      }
+      family_can_read_test: { Args: { p_test: string }; Returns: boolean }
       generate_monthly_student_charges: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
       generate_student_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_branding_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_test_questions: {
+        Args: { p_test: string }
+        Returns: {
+          id: string
+          image_url: string
+          marks: number
+          options: Json
+          question_text: string
+          question_type: Database["public"]["Enums"]["question_type"]
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3114,11 +3142,29 @@ export type Database = {
         }
         Returns: boolean
       }
+      messaging_contacts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          detail: string
+          full_name: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
       normalize_contact_phone: { Args: { p: string }; Returns: string }
+      parent_can_read_assignment: {
+        Args: { p_assignment: string }
+        Returns: boolean
+      }
+      parent_has_access_to_class: {
+        Args: { p_class: string }
+        Returns: boolean
+      }
       parent_has_access_to_student: {
         Args: { _student_id: string; _user_id: string }
         Returns: boolean
       }
+      person_name: { Args: { p_user: string }; Returns: string }
       phone_login_accounts: {
         Args: { p_phone: string }
         Returns: {
@@ -3155,6 +3201,7 @@ export type Database = {
         Args: { _assignment_id: string; _student_id: string }
         Returns: boolean
       }
+      teacher_can_manage_test: { Args: { p_test: string }; Returns: boolean }
       teacher_has_access_to_class: {
         Args: { _class_id: string; _user_id: string }
         Returns: boolean

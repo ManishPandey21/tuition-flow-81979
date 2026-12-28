@@ -1,0 +1,1 @@
+-- Apply the pending 0021_limit_public_registrations migration exactly as written.

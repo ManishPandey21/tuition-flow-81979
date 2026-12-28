@@ -1908,6 +1908,28 @@ export type Database = {
           },
         ]
       }
+      registration_attempts: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          network: unknown
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          kind: string
+          network?: unknown
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          kind?: string
+          network?: unknown
+        }
+        Relationships: []
+      }
       report_cards: {
         Row: {
           academic_year: string
@@ -2450,6 +2472,7 @@ export type Database = {
           academic_year: string | null
           address: string | null
           address_line1: string | null
+          admin_notified_at: string | null
           alternate_phone_number: string | null
           approval_date: string | null
           approval_status: string | null
@@ -2500,6 +2523,7 @@ export type Database = {
           academic_year?: string | null
           address?: string | null
           address_line1?: string | null
+          admin_notified_at?: string | null
           alternate_phone_number?: string | null
           approval_date?: string | null
           approval_status?: string | null
@@ -2549,6 +2573,7 @@ export type Database = {
           academic_year?: string | null
           address?: string | null
           address_line1?: string | null
+          admin_notified_at?: string | null
           alternate_phone_number?: string | null
           approval_date?: string | null
           approval_status?: string | null
@@ -3109,6 +3134,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      claim_registration_attempt: {
+        Args: { p_address: string; p_kind: string }
+        Returns: boolean
       }
       conversation_people: {
         Args: { p_conversation: string }

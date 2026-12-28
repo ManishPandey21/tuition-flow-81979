@@ -155,6 +155,13 @@
       "when": 1798480727274,
       "tag": "0021_limit_public_registrations",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798482975883,
+      "tag": "0022_apply_pending_registration_limits",
+      "breakpoints": true
     }
   ]
 }

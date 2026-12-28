@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { averageBySubject, loadMarkedResults } from "@/lib/testResults";
+import { TodayCard } from "@/components/calendar/TodayCard";
 
 const TeacherDashboard = () => {
   const navigate = useNavigate();
@@ -237,6 +238,8 @@ const TeacherDashboard = () => {
             );
           })}
         </div>
+
+        <TodayCard />
 
         {/* Quick Actions */}
         <Card className="shadow-soft">

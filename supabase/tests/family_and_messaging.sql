@@ -23,7 +23,7 @@ INSERT INTO attendance_records (student_id, class_id, attendance_date, status) S
 INSERT INTO fee_structures (id, name, academic_year) VALUES (test.id('plan', 1), 'Tuition', '2026');
 INSERT INTO student_fees (id, student_id, fee_structure_id, academic_year, total_amount, final_amount) SELECT test.id('due', n), test.id('fam', n), test.id('plan', 1), '2026', 1000, 1000 FROM generate_series(1, 3) n;
 INSERT INTO fee_payments (student_id, student_fee_id, amount) SELECT test.id('fam', n), test.id('due', n), 400 FROM generate_series(1, 3) n;
-INSERT INTO report_cards (id, student_id, academic_year, term) SELECT test.id('card', n), test.id('fam', n), '2026', 'One' FROM generate_series(1, 3) n;
+INSERT INTO report_cards (id, student_id, academic_year, term, published_at) SELECT test.id('card', n), test.id('fam', n), '2026', 'One', now() FROM generate_series(1, 3) n;
 INSERT INTO assignments (id, title, subject, due_date, class_id, created_by, status, assign_to) VALUES
  (test.id('hw', 1), 'Everyone', 'Maths', now() + interval '1 day', test.id('cls', 1), test.id('user-tara', 0), 'published', 'all'),
  (test.id('hw', 2), 'Not for this family', 'Maths', now() + interval '1 day', test.id('cls', 1), test.id('user-tara', 0), 'published', 'specific'),
@@ -92,7 +92,7 @@ SELECT test.act_as('uma');
 SELECT test.ok((SELECT string_agg(id::text, ',') = test.id('sit', 3)::text FROM test_submissions), 'a teacher sees only their classes'' test results');
 SELECT test.ok((SELECT count(*) = 0 FROM student_answers), 'a teacher cannot read another class''s answers');
 UPDATE test_submissions SET obtained_marks = 0;
-UPDATE report_cards SET overall_grade = 'F';
+UPDATE report_cards SET teacher_remarks = 'F' WHERE student_id <> test.id('fam', 3);
 UPDATE questions SET correct_answer = 'x' WHERE id = test.id('ask', 1);
 UPDATE tests SET title = 'Taken over' WHERE id = test.id('exam', 1);
 UPDATE assignment_submissions SET marks_obtained = 0;
@@ -104,7 +104,7 @@ UPDATE test_submissions SET obtained_marks = 5, status = 'graded' WHERE id = tes
 INSERT INTO tests (title, subject, duration_minutes, total_marks, passing_marks, class_id, created_by) VALUES ('Mine', 'Maths', 1, 1, 1, test.id('cls', 1), auth.uid()) RETURNING id;
 RESET ROLE;
 SELECT test.ok((SELECT obtained_marks = 5 FROM test_submissions WHERE id = test.id('sit', 1)), 'a teacher can still grade their own class, and another class''s teacher did not change it');
-SELECT test.ok((SELECT bool_and(overall_grade IS NULL) FROM report_cards WHERE id IN (test.id('card', 1), test.id('card', 2))), 'a teacher cannot change another class''s report cards');
+SELECT test.ok((SELECT bool_and(teacher_remarks IS NULL) FROM report_cards WHERE id IN (test.id('card', 1), test.id('card', 2))), 'a teacher cannot change another class''s report cards');
 SELECT test.ok((SELECT correct_answer = '' FROM questions WHERE id = test.id('ask', 1)), 'a teacher cannot change another teacher''s question');
 SELECT test.ok((SELECT title = 'Ten' FROM tests WHERE id = test.id('exam', 1)), 'a teacher cannot change another class''s test');
 SET ROLE authenticated;

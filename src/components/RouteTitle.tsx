@@ -35,11 +35,13 @@ const TITLES: [pattern: string, title: string][] = [
   ["/messages", "Messages"],
   ["/announcements", "Announcements"],
   ["/notifications", "Alerts"],
+  ["/calendar", "Calendar"],
+  ["/report-cards", "Report Cards"],
+  ["/student/reports", "Report Cards"],
   ["/parent/fees", "Fees"],
   ["/parent/attendance", "Attendance"],
   ["/parent/performance", "Performance"],
   ["/parent/homework", "Homework"],
-  ["/parent/calendar", "School Calendar"],
   ["/parent/reports", "Report Cards"],
 ];
 const OWN_TITLE = ["/", "/auth", "/student-signup"];

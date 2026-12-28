@@ -7,16 +7,16 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Download, CreditCard, Calendar, Bell } from "lucide-react";
+import { Download, CreditCard, Calendar } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
+import { payFeeOnline } from "@/lib/razorpayCheckout";
 import { RecurringPaymentDialog } from "@/components/parent/RecurringPaymentDialog";
 
 declare global {
   interface Window {
-    Razorpay: any;
     pdfMake: any;
   }
 }
@@ -31,33 +31,19 @@ export default function FeeManagement() {
   const [feeDetails, setFeeDetails] = useState<any[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [processingPayment, setProcessingPayment] = useState(false);
-  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
   const [recurringDialogOpen, setRecurringDialogOpen] = useState(false);
   const [selectedFeeForRecurring, setSelectedFeeForRecurring] = useState<any>(null);
   const [recurringPayments, setRecurringPayments] = useState<any[]>([]);
   const [pdfReady, setPdfReady] = useState(false);
   const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
   const [exportingHistory, setExportingHistory] = useState<"csv" | "pdf" | null>(null);
-  const [sendingReminder, setSendingReminder] = useState<string | null>(null);
   const [notificationLogs, setNotificationLogs] = useState<Record<string, any>>({});
   const [expandedFeeId, setExpandedFeeId] = useState<string | null>(null);
-  const [paymentAmount, setPaymentAmount] = useState<string>("");
   const [paymentEmail, setPaymentEmail] = useState<string>("");
   const [paymentContact, setPaymentContact] = useState<string>("");
 
   useEffect(() => {
     checkAuth();
-
-    // Load Razorpay script
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => setRazorpayLoaded(true);
-    document.body.appendChild(script);
-
-    return () => {
-      document.body.removeChild(script);
-    };
   }, []);
 
   useEffect(() => {
@@ -86,13 +72,6 @@ export default function FeeManagement() {
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (selectedChildId && !loading) {
-      fetchFeeData();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedChildId]);
 
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -153,57 +132,6 @@ export default function FeeManagement() {
     if (!selectedChild) return "Student";
     return selectedChild.students?.full_name || selectedChild.full_name || "Student";
   }, [selectedChild]);
-
-  const notifyFeeStatus = useCallback(
-    async (status: "due" | "overdue", feesToNotify: any[]) => {
-      if (!selectedChildId || feesToNotify.length === 0) {
-        return;
-      }
-
-      try {
-        const storageKey = `fee-notification-${selectedChildId}-${status}`;
-        const lastSent = typeof window !== "undefined" ? window.localStorage.getItem(storageKey) : null;
-
-        if (lastSent && Date.now() - Number(lastSent) < 24 * 60 * 60 * 1000) {
-          return;
-        }
-
-        const { data, error } = await supabase.functions.invoke("send-fee-notifications", {
-          body: {
-            eventType: status,
-            studentId: selectedChildId,
-            fees: feesToNotify.map((fee) => ({
-              id: fee.id,
-              name: fee.fee_structure_items?.fee_name || "Fee",
-              dueDate: fee.due_date,
-              amount: fee.total_amount || 0,
-              balance: Math.max(0, (fee.total_amount || 0) - (fee.paid_amount || 0)),
-            })),
-          },
-        });
-
-        if (error) {
-          throw error;
-        }
-
-        if (data?.skipped) {
-          return;
-        }
-
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem(storageKey, Date.now().toString());
-        }
-      } catch (err: any) {
-        console.error(`Failed to send ${status} notification`, err);
-        toast({
-          title: "Notification error",
-          description: err.message || `Unable to send ${status} reminder email`,
-          variant: "destructive",
-        });
-      }
-    },
-    [selectedChildId, toast]
-  );
 
   const downloadBlob = useCallback((blob: Blob, fileName: string) => {
     const url = URL.createObjectURL(blob);
@@ -288,7 +216,7 @@ export default function FeeManagement() {
       const feesWithStatus = (fees || []).map((fee) => {
         const feePayments = (payments || []).filter(p => p.student_fee_id === fee.id);
         const paid_amount = feePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-        const balance = (fee.final_amount || 0) - paid_amount;
+        const balance = Math.max(0, Math.round(((fee.final_amount || 0) - paid_amount) * 100) / 100);
         
         // Determine due date (use assigned_date + 30 days as default)
         const assignedDate = new Date(fee.assigned_date);
@@ -306,6 +234,7 @@ export default function FeeManagement() {
         return {
           ...fee,
           paid_amount,
+          balance,
           due_date: due_date.toISOString(),
           status,
           fee_structure_items: feeItem,
@@ -313,12 +242,6 @@ export default function FeeManagement() {
       });
 
       setFeeDetails(feesWithStatus);
-
-      const dueFees = feesWithStatus.filter((fee) => fee.status === "due");
-      const overdueFees = feesWithStatus.filter((fee) => fee.status === "overdue");
-
-      await notifyFeeStatus("due", dueFees);
-      await notifyFeeStatus("overdue", overdueFees);
 
       // Fetch recurring payments
       const { data: recurring, error: recurringError } = await supabase
@@ -339,7 +262,7 @@ export default function FeeManagement() {
     } finally {
       setLoading(false);
     }
-  }, [notifyFeeStatus, selectedChildId, toast]);
+  }, [selectedChildId, toast]);
 
   useEffect(() => {
     if (selectedChildId) {
@@ -348,85 +271,31 @@ export default function FeeManagement() {
   }, [fetchFeeData, selectedChildId]);
 
   const handlePayment = async (fee: any) => {
-    if (!selectedChild) {
-      toast({
-        title: "No student selected",
-        description: "Please choose a student before initiating a payment.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!razorpayLoaded) {
-      toast({
-        title: "Payment gateway not ready",
-        description: "Please wait a moment and try again",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!selectedChild.students?.email || !selectedChild.students?.phone) {
+    if (!selectedChildId || !paymentEmail || !paymentContact) {
       toast({
         title: "Missing contact information",
-        description: "Please update your profile with email and phone number",
+        description: "Please enter an email address and phone number for the receipt",
         variant: "destructive",
       });
       return;
     }
 
     setProcessingPayment(true);
-
     try {
-      const amount = Math.max(0, (fee.total_amount || 0) - (fee.paid_amount || 0));
-
-      if (amount <= 0) {
-        toast({
-          title: "Fee already settled",
-          description: "No outstanding balance remains for this fee item.",
-        });
-        return;
-      }
-      
-      const { data, error } = await supabase.functions.invoke("create-razorpay-order", {
-        body: {
-          studentId: selectedChildId,
-          studentFeeId: fee.id,
-          amount: amount,
-          email: selectedChild.students.email,
-          contact: selectedChild.students.phone,
-        },
+      const paid = await payFeeOnline({
+        studentId: selectedChildId,
+        studentFeeId: fee.id,
+        email: paymentEmail,
+        contact: paymentContact,
+        name: studentName,
+        description: fee.fee_structures?.name || "Fee Payment",
       });
-
-      if (error) throw error;
-
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: data.order.amount,
-        currency: data.order.currency,
-        name: "School Fee Payment",
-        description: fee.fee_structure_items?.fee_name || "Fee Payment",
-        order_id: data.order.id,
-        handler: async (response: any) => {
-          await verifyPayment(response, data.transactionId);
-        },
-        prefill: {
-          email: selectedChild.students.email,
-          contact: selectedChild.students.phone,
-        },
-        theme: {
-          color: "#11305F",
-        },
-      };
-
-      const razorpay = new window.Razorpay(options);
-      razorpay.open();
+      if (!paid) return;
+      toast({ title: "Payment successful", description: "Your payment has been recorded successfully" });
+      setExpandedFeeId(null);
+      await fetchFeeData();
     } catch (err: any) {
-      toast({
-        title: "Payment initiation failed",
-        description: err.message || "Failed to start payment process",
-        variant: "destructive",
-      });
+      toast({ title: "Payment problem", description: err.message || "Failed to take the payment", variant: "destructive" });
     } finally {
       setProcessingPayment(false);
     }
@@ -458,84 +327,6 @@ export default function FeeManagement() {
         description: error.message || "Failed to cancel recurring payment",
         variant: "destructive",
       });
-    }
-  };
-
-  const verifyPayment = async (response: any, transactionId: string) => {
-    try {
-      const { error } = await supabase.functions.invoke("verify-razorpay-payment", {
-        body: {
-          razorpayOrderId: response.razorpay_order_id,
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpaySignature: response.razorpay_signature,
-          transactionId: transactionId,
-        },
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Payment successful",
-        description: "Your payment has been recorded successfully",
-      });
-
-      // Refresh fee data
-      await fetchFeeData();
-    } catch (err: any) {
-      toast({
-        title: "Payment verification failed",
-        description: err.message || "Payment may still be processing",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleSendReminder = async (fee: any) => {
-    try {
-      setSendingReminder(fee.id);
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({ title: "Error", description: "Please log in to send reminders", variant: "destructive" });
-        return;
-      }
-
-      const { data: parentData } = await supabase
-        .from("parents")
-        .select("email, students!inner(full_name)")
-        .eq("user_id", user.id)
-        .eq("student_id", selectedChildId)
-        .single();
-
-      if (!parentData) {
-        toast({ title: "Error", description: "Parent information not found", variant: "destructive" });
-        return;
-      }
-
-      const dueDate = new Date(fee.assigned_date);
-      dueDate.setDate(dueDate.getDate() + 30);
-
-      const { error } = await supabase.functions.invoke("send-fee-notifications", {
-        body: {
-          studentFeeId: fee.id,
-          parentEmail: parentData.email,
-          studentName: parentData.students.full_name,
-          feeName: fee.fee_structures.name,
-          amount: fee.final_amount,
-          dueDate: dueDate.toISOString(),
-          eventType: "reminder",
-        },
-      });
-
-      if (error) throw error;
-
-      toast({ title: "Success", description: "Reminder sent successfully!" });
-      fetchFeeData();
-    } catch (error: any) {
-      console.error("Error sending reminder:", error);
-      toast({ title: "Error", description: "Failed to send reminder", variant: "destructive" });
-    } finally {
-      setSendingReminder(null);
     }
   };
 
@@ -749,7 +540,7 @@ export default function FeeManagement() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  ₹{feeDetails.reduce((sum, fee) => sum + (fee.total_amount || 0), 0).toFixed(2)}
+                  ₹{feeDetails.reduce((sum, fee) => sum + (fee.final_amount || 0), 0).toFixed(2)}
                 </div>
               </CardContent>
             </Card>
@@ -769,7 +560,7 @@ export default function FeeManagement() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-red-700">
-                  ₹{feeDetails.reduce((sum, fee) => sum + ((fee.total_amount || 0) - (fee.paid_amount || 0)), 0).toFixed(2)}
+                  ₹{feeDetails.reduce((sum, fee) => sum + fee.balance, 0).toFixed(2)}
                 </div>
               </CardContent>
             </Card>
@@ -785,7 +576,7 @@ export default function FeeManagement() {
               ) : (
                 <div className="space-y-4">
                   {feeDetails.map((fee) => (
-                    <div key={fee.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div key={fee.id} className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg">
                       <div className="flex-1">
                         <p className="font-medium">{fee.fee_structure_items?.fee_name || "Fee"}</p>
                         <p className="text-sm text-muted-foreground">
@@ -798,13 +589,16 @@ export default function FeeManagement() {
                         )}
                       </div>
                       <div className="text-right">
-                        <p className="font-bold">₹{fee.total_amount}</p>
+                        <p className="font-bold">₹{fee.final_amount}</p>
+                        {fee.status !== "paid" && fee.paid_amount > 0 && (
+                          <p className="text-sm text-muted-foreground">₹{fee.balance.toFixed(2)} left to pay</p>
+                        )}
                         <Badge variant={fee.status === "paid" ? "default" : fee.status === "overdue" ? "destructive" : "secondary"}>
                           {fee.status}
                         </Badge>
                       </div>
                       {fee.status !== "paid" && (
-                        <div className="flex flex-col gap-2 ml-4 w-full">
+                        <div className="flex w-full flex-col gap-2">
                           {notificationLogs[fee.id] && (
                             <p className="text-xs text-muted-foreground">
                               Last reminder: {format(new Date(notificationLogs[fee.id].sent_at), "PPp")}
@@ -837,26 +631,21 @@ export default function FeeManagement() {
                                         <span className="font-medium text-green-700">-₹{fee.discount_amount}</span>
                                       </div>
                                     )}
+                                    {fee.paid_amount > 0 && (
+                                      <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Already Paid:</span>
+                                        <span className="font-medium">-₹{fee.paid_amount.toFixed(2)}</span>
+                                      </div>
+                                    )}
                                     <div className="h-px bg-border my-1" />
                                     <div className="flex justify-between">
-                                      <span className="font-semibold">Final Amount:</span>
-                                      <span className="font-bold text-primary text-lg">₹{fee.total_amount - (fee.discount_amount || 0)}</span>
+                                      <span className="font-semibold">Amount to Pay:</span>
+                                      <span className="font-bold text-primary text-lg">₹{fee.balance.toFixed(2)}</span>
                                     </div>
                                   </div>
                                 </div>
 
                                 <div className="space-y-3">
-                                  <div className="space-y-2">
-                                    <Label htmlFor={`amount-${fee.id}`}>Amount to Pay (₹)</Label>
-                                    <Input
-                                      id={`amount-${fee.id}`}
-                                      type="number"
-                                      value={paymentAmount}
-                                      onChange={(e) => setPaymentAmount(e.target.value)}
-                                      placeholder="Enter amount"
-                                    />
-                                  </div>
-
                                   <div className="space-y-2">
                                     <Label htmlFor={`email-${fee.id}`} className="flex items-center gap-2">
                                       <Download className="h-3.5 w-3.5" />
@@ -889,7 +678,7 @@ export default function FeeManagement() {
                                     className="w-full"
                                     size="lg"
                                     onClick={() => handlePayment(fee)}
-                                    disabled={processingPayment || !razorpayLoaded}
+                                    disabled={processingPayment}
                                   >
                                     <CreditCard className="h-4 w-4 mr-2" />
                                     {processingPayment ? "Processing..." : "Proceed to Secure Payment"}
@@ -907,11 +696,10 @@ export default function FeeManagement() {
                                 size="sm"
                                 onClick={() => {
                                   setExpandedFeeId(fee.id);
-                                  setPaymentAmount((fee.total_amount - (fee.discount_amount || 0)).toString());
                                   setPaymentEmail(selectedChild?.students?.email || "");
                                   setPaymentContact(selectedChild?.students?.phone || "");
                                 }}
-                                disabled={processingPayment || !razorpayLoaded}
+                                disabled={processingPayment}
                               >
                                 <CreditCard className="h-4 w-4 mr-2" />
                                 Pay Now
@@ -937,15 +725,6 @@ export default function FeeManagement() {
                                   Set Up Auto-Pay
                                 </Button>
                               )}
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleSendReminder(fee)}
-                                disabled={sendingReminder === fee.id}
-                              >
-                                <Bell className="h-4 w-4 mr-2" />
-                                {sendingReminder === fee.id ? "Sending..." : "Send Reminder"}
-                              </Button>
                             </div>
                           )}
                         </div>

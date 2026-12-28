@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast";
 type ClassAssignment = {
   id: string;
   class_id: string;
-  enrolled_date: string;
+  enrolled_at: string;
   class: {
     name: string;
     grade: string;
@@ -40,7 +40,7 @@ export const ClassAssignments = ({ studentId }: ClassAssignmentsProps) => {
         .select(`
           id,
           class_id,
-          enrolled_date,
+          enrolled_at,
           class:classes(
             name,
             grade,
@@ -52,7 +52,7 @@ export const ClassAssignments = ({ studentId }: ClassAssignmentsProps) => {
           )
         `)
         .eq("student_id", studentId)
-        .order("enrolled_date", { ascending: false });
+        .order("enrolled_at", { ascending: false });
 
       if (error) throw error;
       setAssignments(data as any || []);
@@ -165,7 +165,7 @@ export const ClassAssignments = ({ studentId }: ClassAssignmentsProps) => {
                       {assignment.class.teacher?.full_name || "Not Assigned"}
                     </TableCell>
                     <TableCell>
-                      {new Date(assignment.enrolled_date).toLocaleDateString()}
+                      {new Date(assignment.enrolled_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
                       <Badge className="bg-green-500/10 text-green-700">

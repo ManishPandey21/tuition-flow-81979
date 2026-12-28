@@ -105,11 +105,18 @@ const TestCreation = () => {
 
       const totalMarks = selectedQuestions.reduce((sum, q) => sum + q.marks, 0);
 
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
       const { data: test, error: testError } = await supabase
         .from("tests")
         .insert({
           ...values,
           total_marks: totalMarks,
+          created_by: user.id,
+          // An empty date field is an empty string, which the database refuses.
+          scheduled_at: values.scheduled_at ? new Date(values.scheduled_at).toISOString() : null,
+          starts_at: values.scheduled_at ? new Date(values.scheduled_at).toISOString() : null,
           status: values.scheduled_at ? "scheduled" : "draft",
         } as any)
         .select()
@@ -136,7 +143,7 @@ const TestCreation = () => {
       queryClient.invalidateQueries({ queryKey: ["tests"] });
       toast({
         title: "Success",
-        description: "Test created successfully",
+        description: "Test created. Open it for students from the Tests tab when it is ready.",
       });
       form.reset();
       setSelectedQuestions([]);

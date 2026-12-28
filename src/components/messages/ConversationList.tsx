@@ -39,7 +39,9 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
           )
         `)
         .eq("user_id", user.id)
-        .order("conversations(updated_at)", { ascending: false });
+        .order("conversations(updated_at)", { ascending: false })
+        .order("created_at", { referencedTable: "conversations.messages", ascending: false })
+        .limit(1, { referencedTable: "conversations.messages" });
 
       if (error) throw error;
 
@@ -54,6 +56,7 @@ const ConversationList = ({ selectedId, onSelect }: ConversationListProps) => {
             .from("messages")
             .select("id", { count: "exact", head: true })
             .eq("conversation_id", conversation.id)
+            .neq("sender_id", user.id)
             .gt("created_at", conv.last_read_at || "1970-01-01");
 
           return {

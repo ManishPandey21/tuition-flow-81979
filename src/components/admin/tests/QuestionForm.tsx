@@ -172,13 +172,16 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
       };
 
       if (isEditing) {
-        const { error } = await supabase
+        const { data: saved, error } = await supabase
           .from("questions")
           .update(questionData as any)
-          .eq("id", question.id);
+          .eq("id", question.id)
+          .select("id");
         if (error) throw error;
+        if (!saved.length) throw new Error("Only the teacher who wrote this question, or an administrator, can change it");
       } else {
-        const { error } = await supabase.from("questions").insert(questionData as any);
+        const { data: { user } } = await supabase.auth.getUser();
+        const { error } = await supabase.from("questions").insert({ ...questionData, created_by: user?.id } as any);
         if (error) throw error;
       }
     },

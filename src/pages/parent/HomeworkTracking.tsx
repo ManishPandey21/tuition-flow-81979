@@ -109,9 +109,13 @@ export default function HomeworkTracking() {
           assignment_submissions (
             id,
             status,
+            student_id,
             submission_date,
             marks_obtained,
             feedback
+          ),
+          assignment_students (
+            student_id
           )
         `)
         .in("class_id", classIds)
@@ -120,7 +124,13 @@ export default function HomeworkTracking() {
 
       if (error) throw error;
 
-      setAssignments(assignmentsData || []);
+      // A parent may read both siblings' work, so keep only what belongs to the selected child.
+      setAssignments((assignmentsData || [])
+        .filter((assignment) => assignment.assign_to === "all" || assignment.assignment_students.some((s) => s.student_id === selectedChildId))
+        .map((assignment) => ({
+          ...assignment,
+          assignment_submissions: assignment.assignment_submissions.filter((s) => s.student_id === selectedChildId),
+        })));
     } catch (err: any) {
       toast({ 
         title: "Error loading assignments", 

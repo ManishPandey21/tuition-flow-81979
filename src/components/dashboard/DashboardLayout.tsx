@@ -110,6 +110,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
         return [
           ...baseNav,
           { icon: FileText, label: "Assignments", path: `/teacher/assignments` },
+          { icon: Award, label: "Tests", path: `/teacher/tests` },
           { icon: ClipboardCheck, label: "Attendance", path: `/teacher/attendance` },
           { icon: BarChart3, label: "Class Analytics", path: `/teacher/class-analytics` },
           { icon: UserCircle, label: "My Profile", path: `/profile/teacher` },

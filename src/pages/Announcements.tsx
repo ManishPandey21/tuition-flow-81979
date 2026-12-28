@@ -1,45 +1,16 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AnnouncementList from "@/components/announcements/AnnouncementList";
 import CreateAnnouncement from "@/components/announcements/CreateAnnouncement";
 import { Megaphone, Plus } from "lucide-react";
-import { ensureUserRole, AppRole } from "@/lib/auth/ensureUserRole";
+import { usePortalRole } from "@/components/RequireRole";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 const Announcements = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<any>(null);
-  const [role, setRole] = useState<AppRole>("student");
+  const user = useCurrentUser();
+  const role = usePortalRole();
   const [activeTab, setActiveTab] = useState("view");
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        navigate("/auth");
-        return;
-      }
-      const fallbackRole = (session.user.user_metadata?.role || "student") as AppRole;
-      await ensureUserRole(session.user, fallbackRole);
-      setUser(session.user);
-
-      // Check user role
-      const { data: roleData } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", session.user.id)
-        .single();
-
-      setRole((roleData?.role as AppRole | null) || fallbackRole);
-    };
-    checkAuth();
-  }, [navigate]);
-
-  if (!user) {
-    return <div>Loading...</div>;
-  }
 
   const canCreate = role === "admin" || role === "teacher";
 

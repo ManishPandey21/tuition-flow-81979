@@ -10,6 +10,7 @@ Deno.test("online orders derive the full balance and reject mismatched or settle
   const feeId = "00000000-0000-4000-8000-000000000002";
   const userId = "00000000-0000-4000-8000-000000000003";
   let mode = "unpaid";
+  let caller = "student";
   let providerAmount = 0;
   let transactionAmount = 0;
   let outboundOrders = 0;
@@ -17,8 +18,9 @@ Deno.test("online orders derive the full balance and reject mismatched or settle
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.pathname === "/auth/v1/user") return json({ id: userId });
-    if (url.pathname === "/rest/v1/students") return json({ user_id: userId });
+    if (url.pathname === "/rest/v1/students") return json({ user_id: caller === "student" ? userId : "someone-else" });
     if (url.pathname === "/rest/v1/rpc/has_role") return json(false);
+    if (url.pathname === "/rest/v1/rpc/parent_has_access_to_student") return json(caller === "parent");
     if (url.pathname === "/rest/v1/student_fees") {
       assertEquals(url.searchParams.get("student_id"), `eq.${studentId}`);
       return json(mode === "mismatch" ? null : { id: feeId, student_id: studentId, final_amount: "6000.25" });
@@ -51,6 +53,18 @@ Deno.test("online orders derive the full balance and reject mismatched or settle
       assertEquals(transactionAmount, 5000.15);
     }
     assertEquals(outboundOrders, 3);
+    for (const [who, status] of [["parent", 200], ["stranger", 403]] as const) {
+      caller = who;
+      const response = await handler(new Request("https://example.test", {
+        method: "POST", headers: { Authorization: "Bearer test-session" },
+        body: JSON.stringify({ studentId, studentFeeId: feeId, email: "test@example.test", contact: "919999999999" }),
+      }));
+      assertEquals(response.status, status, who);
+      const body = await response.json();
+      if (status === 200) assertEquals(body, { orderId: "order_test", amount: 500015, currency: "INR", transactionId: "transaction_test", keyId: "test-key" });
+    }
+    assertEquals(outboundOrders, 4);
+    caller = "student";
     for (const failure of ["mismatch", "settled", "error"]) {
       mode = failure;
       const response = await handler(new Request("https://example.test", {
@@ -58,7 +72,7 @@ Deno.test("online orders derive the full balance and reject mismatched or settle
         body: JSON.stringify({ studentId, studentFeeId: feeId, amount: 1, email: "test@example.test", contact: "919999999999" }),
       }));
       assertEquals(response.status, 400);
-      assertEquals(outboundOrders, 3);
+      assertEquals(outboundOrders, 4);
     }
   } finally {
     globalThis.fetch = originalFetch;

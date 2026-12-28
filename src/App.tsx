@@ -12,6 +12,7 @@ import NotFound from "./pages/NotFound";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { RouteTitle } from "@/components/RouteTitle";
 import { PageLoading } from "@/components/PageLoading";
+import { RequireRole } from "@/components/RequireRole";
 
 // Each page loads when it is first opened, so visitors don't download every portal.
 const Auth = React.lazy(() => import("./pages/Auth"));
@@ -52,6 +53,7 @@ const ParentSchoolCalendar = React.lazy(() => import("./pages/parent/SchoolCalen
 const ParentReportCards = React.lazy(() => import("./pages/parent/ReportCards"));
 const StudentSignupPage = React.lazy(() => import("./pages/student/StudentSignup"));
 const ParentProfile = React.lazy(() => import("./pages/profile/ParentProfile"));
+const VerifyEmail = React.lazy(() => import("./pages/VerifyEmail"));
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 
 // Reset links open the home page if the reset address isn't on the project's allowed list.
@@ -88,42 +90,56 @@ const AppContent = () => {
           <Route path="/auth" element={<Auth />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/student-signup" element={<StudentSignupPage />} />
-          <Route path="/dashboard/student" element={<StudentDashboard />} />
-          <Route path="/dashboard/teacher" element={<TeacherDashboard />} />
-          <Route path="/dashboard/parent" element={<ParentDashboard />} />
-          <Route path="/dashboard/admin" element={<AdminDashboard />} />
-          <Route path="/admin/users" element={<UserManagement />} />
-          <Route path="/admin/students" element={<StudentManagement />} />
-          <Route path="/admin/students/:id" element={<StudentDetails />} />
-          <Route path="/admin/fees" element={<AdminFeeManagement />} />
-          <Route path="/admin/attendance" element={<AttendanceManagement />} />
-          <Route path="/admin/tests" element={<TestManagement />} />
-          <Route path="/admin/curriculum" element={<CurriculumManagement />} />
-          <Route path="/admin/emails" element={<EmailCommunications />} />
-          <Route path="/admin/settings" element={<Settings />} />
-          <Route path="/profile/student" element={<StudentProfile />} />
-          <Route path="/profile/teacher" element={<TeacherProfile />} />
-          <Route path="/profile/parent" element={<ParentProfile />} />
-          <Route path="/student/test/:testId" element={<TakeTest />} />
-          <Route path="/student/performance" element={<StudentPerformanceAnalytics />} />
-          <Route path="/student/assignments" element={<StudentAssignments />} />
-          <Route path="/student/assignment/:assignmentId" element={<AssignmentSubmission />} />
-          <Route path="/teacher/test-results/:testId" element={<TestResults />} />
-          <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />
-          <Route path="/teacher/offline-scores/:testId" element={<OfflineScoreEntry />} />
-          <Route path="/teacher/class-analytics" element={<ClassPerformanceAnalytics />} />
-          <Route path="/teacher/assignments" element={<AssignmentManagement />} />
-          <Route path="/teacher/assignment/:assignmentId/grade" element={<AssignmentGrading />} />
-          <Route path="/teacher/attendance" element={<TeacherAttendanceManagement />} />
-          <Route path="/messages" element={<Messages />} />
-          <Route path="/announcements" element={<Announcements />} />
-          <Route path="/admin/reports" element={<Reports />} />
-          <Route path="/parent/fees" element={<ParentFeeManagement />} />
-          <Route path="/parent/attendance" element={<ParentAttendanceDetails />} />
-          <Route path="/parent/performance" element={<ParentPerformanceAnalytics />} />
-          <Route path="/parent/homework" element={<ParentHomeworkTracking />} />
-          <Route path="/parent/calendar" element={<ParentSchoolCalendar />} />
-          <Route path="/parent/reports" element={<ParentReportCards />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route element={<RequireRole roles={["student"]} />}>
+            <Route path="/dashboard/student" element={<StudentDashboard />} />
+            <Route path="/profile/student" element={<StudentProfile />} />
+            <Route path="/student/test/:testId" element={<TakeTest />} />
+            <Route path="/student/performance" element={<StudentPerformanceAnalytics />} />
+            <Route path="/student/assignments" element={<StudentAssignments />} />
+            <Route path="/student/assignment/:assignmentId" element={<AssignmentSubmission />} />
+          </Route>
+          <Route element={<RequireRole roles={["parent"]} />}>
+            <Route path="/dashboard/parent" element={<ParentDashboard />} />
+            <Route path="/profile/parent" element={<ParentProfile />} />
+            <Route path="/parent/fees" element={<ParentFeeManagement />} />
+            <Route path="/parent/attendance" element={<ParentAttendanceDetails />} />
+            <Route path="/parent/performance" element={<ParentPerformanceAnalytics />} />
+            <Route path="/parent/homework" element={<ParentHomeworkTracking />} />
+            <Route path="/parent/calendar" element={<ParentSchoolCalendar />} />
+            <Route path="/parent/reports" element={<ParentReportCards />} />
+          </Route>
+          <Route element={<RequireRole roles={["teacher"]} />}>
+            <Route path="/dashboard/teacher" element={<TeacherDashboard />} />
+            <Route path="/teacher/tests" element={<TestManagement />} />
+            <Route path="/profile/teacher" element={<TeacherProfile />} />
+            <Route path="/teacher/class-analytics" element={<ClassPerformanceAnalytics />} />
+            <Route path="/teacher/assignments" element={<AssignmentManagement />} />
+            <Route path="/teacher/assignment/:assignmentId/grade" element={<AssignmentGrading />} />
+            <Route path="/teacher/attendance" element={<TeacherAttendanceManagement />} />
+          </Route>
+          <Route element={<RequireRole roles={["admin"]} />}>
+            <Route path="/dashboard/admin" element={<AdminDashboard />} />
+            <Route path="/admin/users" element={<UserManagement />} />
+            <Route path="/admin/students" element={<StudentManagement />} />
+            <Route path="/admin/students/:id" element={<StudentDetails />} />
+            <Route path="/admin/fees" element={<AdminFeeManagement />} />
+            <Route path="/admin/attendance" element={<AttendanceManagement />} />
+            <Route path="/admin/tests" element={<TestManagement />} />
+            <Route path="/admin/curriculum" element={<CurriculumManagement />} />
+            <Route path="/admin/emails" element={<EmailCommunications />} />
+            <Route path="/admin/settings" element={<Settings />} />
+            <Route path="/admin/reports" element={<Reports />} />
+          </Route>
+          <Route element={<RequireRole roles={["teacher", "admin"]} />}>
+            <Route path="/teacher/test-results/:testId" element={<TestResults />} />
+            <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />
+            <Route path="/teacher/offline-scores/:testId" element={<OfflineScoreEntry />} />
+          </Route>
+          <Route element={<RequireRole roles={["admin", "teacher", "parent", "student"]} />}>
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/announcements" element={<Announcements />} />
+          </Route>
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

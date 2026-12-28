@@ -38,6 +38,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { summariseFees } from "@/lib/feeBalance";
 import { OnlinePaymentWidget } from "@/components/parent/OnlinePaymentWidget";
 
 const ParentDashboard = () => {
@@ -54,15 +55,6 @@ const ParentDashboard = () => {
       if (!session) {
         navigate("/auth?role=parent");
         return;
-      }
-      
-      // Verify user has parent role (but don't redirect, just show warning)
-      const userRole = session.user.user_metadata?.role;
-      if (userRole !== "parent") {
-        toast({
-          title: "Access Notice",
-          description: "You're viewing this as a different role.",
-        });
       }
       
       await ensureUserRole(session.user, "parent");
@@ -100,6 +92,7 @@ const ParentDashboard = () => {
             id,
             full_name,
             email,
+            phone,
             grade,
             date_of_birth
           )
@@ -163,28 +156,11 @@ const ParentDashboard = () => {
 
       const { data: fees, error } = await supabase
         .from("student_fees")
-        .select(`
-          *,
-          fee_payments(amount)
-        `)
-        .eq("student_id", selectedChildId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
+        .select("final_amount, fee_payments(amount)")
+        .eq("student_id", selectedChildId);
 
-      if (error && error.code !== "PGRST116") throw error;
-
-      if (!fees) return { total: 0, paid: 0, pending: 0, status: "none" };
-
-      const totalPaid = fees.fee_payments?.reduce((sum: number, p: any) => sum + parseFloat(p.amount), 0) || 0;
-      const pending = fees.final_amount - totalPaid;
-
-      return {
-        total: fees.final_amount,
-        paid: totalPaid,
-        pending: pending,
-        status: pending > 0 ? "pending" : "paid",
-      };
+      if (error) throw error;
+      return summariseFees(fees || []);
     },
     enabled: !!selectedChildId,
   });
@@ -204,8 +180,8 @@ const ParentDashboard = () => {
           is_active,
           student_fees (
             id,
-            fee_structure_items (
-              fee_name
+            fee_structures (
+              name
             )
           )
         `)
@@ -257,17 +233,20 @@ const ParentDashboard = () => {
 
       const classIds = classes?.map(c => c.class_id) || [];
 
-      const { data: assignments, error } = await supabase
+      const { data: classAssignments, error } = await supabase
         .from("assignments")
         .select(`
           *,
-          assignment_submissions!left(id, status, student_id)
+          assignment_submissions!left(id, status, student_id),
+          assignment_students(student_id)
         `)
         .in("class_id", classIds)
         .eq("status", "published");
 
       if (error) throw error;
 
+      const assignments = classAssignments?.filter((a) =>
+        a.assign_to === "all" || a.assignment_students.some((s) => s.student_id === selectedChildId));
       const total = assignments?.length || 0;
       const completed = assignments?.filter(a =>
         a.assignment_submissions?.some((s: any) => s.student_id === selectedChildId)
@@ -295,8 +274,7 @@ const ParentDashboard = () => {
       let query = supabase
         .from("announcements")
         .select("id", { count: "exact", head: true })
-        .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
-        .in("audience", ["all", "parents"]);
+        .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
 
       if (readIds.length > 0) {
         query = query.not("id", "in", `(${readIds.join(",")})`);
@@ -461,7 +439,7 @@ const ParentDashboard = () => {
                         <div key={payment.id} className="flex items-center justify-between rounded-lg border border-border p-3 bg-muted/50">
                           <div className="flex-1">
                             <p className="text-sm font-medium text-foreground">
-                              {payment.student_fees?.fee_structure_items?.fee_name || "Recurring Fee"}
+                              {payment.student_fees?.fee_structures?.name || "Recurring Fee"}
                             </p>
                             <p className="text-xs text-muted-foreground capitalize">
                               {payment.frequency} • Due {format(new Date(payment.next_payment_date), "MMM dd, yyyy")}
@@ -486,12 +464,13 @@ const ParentDashboard = () => {
 
             {/* Online Payment Widget */}
             {selectedChild && (
-              <OnlinePaymentWidget 
+              <OnlinePaymentWidget
+                key={selectedChild.id}
                 student={{
                   id: selectedChild.id,
                   full_name: selectedChild.full_name,
                   email: selectedChild.email || "",
-                  phone: "", // Phone is not in the child data, will be auto-filled by widget
+                  phone: selectedChild.phone || "",
                 }}
                 onPaymentComplete={() => {
                   // Refresh fee data

@@ -197,7 +197,7 @@ const TeacherDashboard = () => {
       title: "Manage Tests",
       description: "Create and grade tests",
       icon: FileText,
-      route: "/admin/tests"
+      route: "/teacher/tests"
     },
     {
       title: "Assignments",
@@ -207,9 +207,9 @@ const TeacherDashboard = () => {
     },
     {
       title: "Grade Book",
-      description: "Enter and view grades",
+      description: "Open a test to enter and view marks",
       icon: GraduationCap,
-      route: "/teacher/grade-submission"
+      route: "/teacher/tests"
     },
     {
       title: "Messages",
@@ -315,7 +315,7 @@ const TeacherDashboard = () => {
                 )}
               </div>
               {classes.length > 5 && (
-                <Button variant="outline" className="w-full mt-4" onClick={() => navigate("/admin/students")}>
+                <Button variant="outline" className="w-full mt-4" onClick={() => navigate("/teacher/class-analytics")}>
                   View All Classes
                 </Button>
               )}

@@ -6,6 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import { usePortalRole } from "@/components/RequireRole";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { correctAnswerText } from "@/lib/questionOptions";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +34,8 @@ export default function GradeSubmission() {
   const { testId, submissionId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const user = useCurrentUser();
+  const role = usePortalRole();
 
   const [submission, setSubmission] = useState<any>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -84,17 +90,18 @@ export default function GradeSubmission() {
       // Initialize grades
       const initialGrades: Record<string, number> = {};
       answersData?.forEach((ans) => {
-        initialGrades[ans.id] = ans.marks_assigned || ans.marks_obtained || 0;
+        initialGrades[ans.id] = ans.marks_assigned ?? ans.marks_obtained ?? 0;
       });
       setGrades(initialGrades);
 
-      setIsLoading(false);
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message,
         variant: "destructive",
       });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -107,10 +114,11 @@ export default function GradeSubmission() {
     try {
       // Update each answer with assigned marks
       for (const [answerId, marks] of Object.entries(grades)) {
-        await supabase
+        const { error } = await supabase
           .from("student_answers")
           .update({ marks_assigned: marks })
           .eq("id", answerId);
+        if (error) throw error;
       }
 
       // Calculate total obtained marks
@@ -127,7 +135,7 @@ export default function GradeSubmission() {
       else if (percentage >= 40) grade = "D";
 
       // Update submission
-      await supabase
+      const { data: saved, error: saveError } = await supabase
         .from("test_submissions")
         .update({
           obtained_marks: totalObtained,
@@ -136,7 +144,10 @@ export default function GradeSubmission() {
           remarks: remarks,
           status: "graded",
         })
-        .eq("id", submissionId);
+        .eq("id", submissionId)
+        .select("id");
+      if (saveError) throw saveError;
+      if (!saved.length) throw new Error("You can only grade tests for classes you teach");
 
       toast({
         title: "Success",
@@ -156,11 +167,22 @@ export default function GradeSubmission() {
   };
 
   if (isLoading) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+    return <DashboardLayout role={role} user={user}><p role="status" className="text-muted-foreground">Loading...</p></DashboardLayout>;
+  }
+
+  if (!submission) {
+    return (
+      <DashboardLayout role={role} user={user}>
+        <h1 className="text-3xl font-bold">Submission not found</h1>
+        <p className="mt-2 text-muted-foreground">It may have been deleted, or it belongs to a class you don't teach.</p>
+        <Button className="mt-4" onClick={() => navigate(`/teacher/test-results/${testId}`)}>Back to results</Button>
+      </DashboardLayout>
+    );
   }
 
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
+    <DashboardLayout role={role} user={user}>
+    <div className="mx-auto max-w-4xl">
       <div className="flex items-center gap-4 mb-6">
         <Button aria-label="Go back"
           variant="ghost"
@@ -205,13 +227,11 @@ export default function GradeSubmission() {
                   <div>
                     <Label>Student Answer</Label>
                     <p className="text-sm mt-1">
-                      {answer.selected_option
-                        ? answer.questions.options[answer.selected_option]
-                        : "Not answered"}
+                      {answer.selected_option || "Not answered"}
                     </p>
                     <p className="text-sm mt-1 text-muted-foreground">
                       Correct Answer:{" "}
-                      {answer.questions.options[answer.questions.correct_answer]}
+                      {correctAnswerText(answer.questions)}
                     </p>
                     <Badge
                       variant={answer.is_correct ? "default" : "destructive"}
@@ -290,5 +310,6 @@ export default function GradeSubmission() {
         </div>
       </div>
     </div>
+    </DashboardLayout>
   );
 }

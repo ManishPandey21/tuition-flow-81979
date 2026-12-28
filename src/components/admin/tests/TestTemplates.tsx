@@ -38,6 +38,9 @@ const TestTemplates = () => {
       const template = templates?.find((t) => t.id === templateId);
       if (!template) throw new Error("Template not found");
 
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
       const { data: newTest, error: testError } = await supabase
         .from("tests")
         .insert({
@@ -51,6 +54,10 @@ const TestTemplates = () => {
           instructions: template.instructions,
           is_template: false,
           status: "draft",
+          class_id: template.class_id,
+          board: template.board,
+          grade: template.grade,
+          created_by: user.id,
         })
         .select()
         .single();

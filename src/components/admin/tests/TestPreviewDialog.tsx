@@ -1,3 +1,4 @@
+import { optionTexts } from "@/lib/questionOptions";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -119,7 +120,7 @@ const TestPreviewDialog = ({ testId, open, onOpenChange }: TestPreviewDialogProp
                         {tq.questions.question_type === "mcq" && 
                          tq.questions.options && (
                           <div className="space-y-2 ml-4">
-                            {(tq.questions.options as string[]).map((option, i) => (
+                            {optionTexts(tq.questions.options).map((option, i) => (
                               <div key={i} className="flex items-start gap-2">
                                 <span className="text-sm text-muted-foreground">
                                   {String.fromCharCode(65 + i)}.

@@ -50,18 +50,8 @@ export default defineConfig(({ mode }) => ({
               cacheName: 'page-files',
               expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 30 }
             }
-          },
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-cache',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 // 24 hours
-              }
-            }
           }
+          // Never cache Supabase responses here: they hold private records and outlive sign-out.
         ]
       }
     })

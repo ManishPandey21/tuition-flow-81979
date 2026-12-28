@@ -24,6 +24,9 @@ export const handler = async (req: Request): Promise<Response> => {
     const detected = await fileTypeFromBuffer(bytes);
     if (!detected || detected.mime !== contentType || !formats[detected.mime]) return new Response(JSON.stringify({ error: "Photo contents do not match its image type" }), { status: 400, headers });
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: allowed, error: limitError } = await admin.rpc("claim_registration_attempt", { p_kind: "photo", p_address: req.headers.get("cf-connecting-ip") });
+    if (limitError) throw limitError;
+    if (!allowed) return new Response(JSON.stringify({ error: "Too many photos have been uploaded. Try again in an hour, or register without a photo." }), { status: 429, headers });
     // Inspect actual bytes, then write one server-chosen object. No public upload token is issued.
     const registrationId = crypto.randomUUID();
     const path = `student-self/${registrationId}/${crypto.randomUUID()}.${formats[contentType]}`;

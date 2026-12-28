@@ -52,10 +52,11 @@ export const handler = async (req: Request): Promise<Response> => {
     if (!administrator && !registrationAccessToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     if (typeof registrationId !== "string" || !/^[0-9a-f-]{36}$/i.test(registrationId)) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    let query = admin.from("student_registrations").select("email,first_name,last_name,grade,board,approval_status").eq("id", registrationId);
-    if (!administrator) query = query.eq("registration_access_token", registrationAccessToken!);
-    const { data: registration, error } = await query.single();
-    if (error || !registration || registration.approval_status !== "pending") return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // Claiming the alert in one update means an applicant can send it only once.
+    let claim = admin.from("student_registrations").update({ admin_notified_at: new Date().toISOString() }).eq("id", registrationId).eq("approval_status", "pending");
+    if (!administrator) claim = claim.eq("registration_access_token", registrationAccessToken!).is("admin_notified_at", null);
+    const { data: registration, error } = await claim.select("email,first_name,last_name,grade,board").maybeSingle();
+    if (error || !registration) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const { email, first_name: firstName, last_name: lastName, grade, board } = registration;
     const studentName = `${firstName} ${lastName}`;
     const studentEmail = email;

@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE } from "@/lib/auth/passwordRules";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -244,10 +245,10 @@ const Settings = () => {
       return;
     }
 
-    if (data.newPassword.length < 6) {
+    if (data.newPassword.length < MIN_PASSWORD_LENGTH) {
       toast({
         title: "Error",
-        description: "Password must be at least 6 characters",
+        description: PASSWORD_LENGTH_MESSAGE,
         variant: "destructive",
       });
       return;
@@ -500,7 +501,7 @@ const Settings = () => {
                   type="password"
                   {...passwordForm.register("newPassword", { 
                     required: "New password is required",
-                    minLength: { value: 6, message: "Password must be at least 6 characters" }
+                    minLength: { value: MIN_PASSWORD_LENGTH, message: PASSWORD_LENGTH_MESSAGE }
                   })}
                   placeholder="Enter new password"
                 />

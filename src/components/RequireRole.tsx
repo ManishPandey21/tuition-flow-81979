@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { clearUserData } from "@/lib/auth/clearUserSession";
 import { supabase } from "@/integrations/supabase/client";
 import { PageLoading } from "@/components/PageLoading";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export const RequireRole = ({ roles }: { roles: AppRole[] }) => {
   if (saved.length === 0) {
     return (
       <Notice title="Your account isn't ready yet" text="The centre still has to approve it. Please contact the centre if you have been waiting.">
-        <Button onClick={async () => { await supabase.auth.signOut(); navigate("/"); }}>Sign out</Button>
+        <Button onClick={async () => { clearUserData(); await supabase.auth.signOut(); navigate("/"); }}>Sign out</Button>
       </Notice>
     );
   }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -174,6 +175,9 @@ export const StudentSignupForm = () => {
           body: values.profilePhoto,
           headers: { "Content-Type": values.profilePhoto.type },
         });
+        if (permissionError instanceof FunctionsHttpError && permissionError.context.status === 429) {
+          throw new Error((await permissionError.context.json()).error);
+        }
         if (permissionError || !permission?.registrationId || !permission?.path) {
           throw new Error("Unable to prepare photo upload. Please try again.");
         }

@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.recurring_fee_balance(p_fee_id uuid,p_student_id uuid) RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT sf.final_amount-coalesce((SELECT sum(fp.amount) FROM public.fee_payments fp WHERE fp.student_fee_id=sf.id),0) FROM public.student_fees sf WHERE sf.id=p_fee_id AND sf.student_id=p_student_id $$;
+REVOKE EXECUTE ON FUNCTION public.recurring_fee_balance(uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.recurring_fee_balance(uuid,uuid) TO service_role;

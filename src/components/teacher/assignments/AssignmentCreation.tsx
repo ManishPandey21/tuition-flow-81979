@@ -27,8 +27,8 @@ const formSchema = z.object({
   topic: z.string().max(200).optional(),
   class_id: z.string().min(1, "Class is required"),
   difficulty_level: z.enum(["easy", "medium", "hard"]).optional(),
-  due_date: z.date({ required_error: "Due date is required" }),
-  total_marks: z.coerce.number().positive().optional(),
+  due_date: z.date({ error: "Due date is required" }),
+  total_marks: z.coerce.number<number>().positive().optional(),
   status: z.enum(["draft", "published"]),
   is_recurring: z.boolean().default(false),
 });
@@ -86,7 +86,7 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
     },
   });
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: editingAssignment
       ? {

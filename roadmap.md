@@ -1,9 +1,16 @@
+# Dependency security updates
+- [x] Update reachable vulnerable dependencies; production build and type checks passed, 26 function tests passed, routing/registration and PDF/Excel smoke checks passed; updated function dependencies deployed.
+- [ ] vite-plugin-pwa retains three moderate advisories: workbox-build requires glob 11, whose minimatch 10 range excludes the fixed versions. Latest upstream releases still block these updates; no overrides or unused dependencies added.
+
 # Selected security findings
+- [x] December 27: verified and deployed targeted protections; isolated access tests, function tests, simulated registration, and deployed denial checks passed. Security tab: 22 fixed, 8 remaining.
+- [ ] Restrict administrator email recipients, repeated rejection notices, and initial verification requests beyond registration ownership; awaiting approval because these change existing email workflows.
+- [ ] Block inactive students' historical assignment downloads; awaiting confirmation about historical access.
 - [x] Fixed and marked 38 selected findings; deployed changed senders and payment verification, with security tests passing.
 - [ ] Verify Maileroo delivery updates; awaiting verification credentials and approval of rejecting unsigned updates.
 - [x] Protect individual answer marks and overall test results with independent server calculations; rollback regression tests and simulated browser submission passed, existing closed grades unchanged.
 - [x] Restrict assignment downloads to matching students/families and release times, preserving staff access; rollback access tests passed.
-- [ ] Enable leaked-password checking; awaiting the hosted Email Password HIBP Check setting.
+- [x] Enable leaked-password checking through the hosted authentication setting.
 
 # Assignment release timing
 - [x] Preserve selected recipients during assignment edits; verified Aanya is preselected, an unchanged real save preserves her link without recipient writes, empty selections cannot save, and failed loads block saving until retry succeeds.

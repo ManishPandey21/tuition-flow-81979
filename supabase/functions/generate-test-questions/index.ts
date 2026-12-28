@@ -1,10 +1,9 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { generationInput, systemPrompt } from "./input.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -55,22 +54,9 @@ serve(async (req) => {
       );
     }
 
-    const { subject, topic, grade, board, difficulty, numQuestions, questionTypes } = await req.json();
-
-    // Input validation
-    if (!subject || typeof subject !== "string" || subject.length > 200) {
-      return new Response(
-        JSON.stringify({ error: "Invalid subject parameter" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    if (!questionTypes || !Array.isArray(questionTypes) || questionTypes.length === 0) {
-      return new Response(
-        JSON.stringify({ error: "questionTypes must be a non-empty array" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    const safeNumQuestions = Math.min(Math.max(Number(numQuestions) || 5, 1), 50);
+    const parsed = generationInput.safeParse(await req.json());
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid question-generation parameters" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { subject, topic, grade, board, difficulty, numQuestions: safeNumQuestions, questionTypes } = parsed.data;
     
     console.log("Generating questions with params:", { subject, topic, grade, board, difficulty, numQuestions: safeNumQuestions, questionTypes, userId });
 
@@ -78,12 +64,6 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
-
-    const systemPrompt = `You are an expert educator and test creator. Generate high-quality, curriculum-aligned test questions for ${grade || "students"}.
-Focus on creating questions that test understanding, application, and critical thinking.
-Ensure questions are clear, unambiguous, and age-appropriate.
-For MCQ questions, provide 4 options with only one correct answer.
-Include detailed explanations for all answers.`;
 
     const userPrompt = `Create ${safeNumQuestions} ${difficulty} difficulty ${questionTypes.join(" and ")} questions for:
 - Subject: ${subject}

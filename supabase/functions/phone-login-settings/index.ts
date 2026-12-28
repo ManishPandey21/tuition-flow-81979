@@ -1,6 +1,6 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { z } from 'npm:zod@3';
+import { z } from 'npm:zod@4.6.6';
 import { encryptCredential, decryptCredential } from '../_shared/messagingSettings.ts';
 const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('read')}),

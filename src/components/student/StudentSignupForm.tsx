@@ -166,28 +166,25 @@ export const StudentSignupForm = () => {
       // The registration id is created here; verification codes are created by the database.
       // (anon has no SELECT policy on student_registrations, so we can't use .select() after insert)
       let registrationId = crypto.randomUUID();
+      const registrationAccessToken = crypto.randomUUID();
 
       let uploadedPhotoUrl: string | null = null;
       if (values.profilePhoto) {
         const { data: permission, error: permissionError } = await supabase.functions.invoke("registration-photo-upload", {
-          body: { contentType: values.profilePhoto.type, size: values.profilePhoto.size },
+          body: values.profilePhoto,
+          headers: { "Content-Type": values.profilePhoto.type },
         });
-        if (permissionError || !permission?.registrationId || !permission?.path || !permission?.token) {
+        if (permissionError || !permission?.registrationId || !permission?.path) {
           throw new Error("Unable to prepare photo upload. Please try again.");
         }
         registrationId = permission.registrationId;
-        const { error: uploadError } = await supabase.storage
-          .from("profile-photos")
-          .uploadToSignedUrl(permission.path, permission.token, values.profilePhoto, { contentType: values.profilePhoto.type });
-        if (uploadError) {
-          throw uploadError;
-        }
         // Persist a stable private object path, never a public or expiring download URL.
         uploadedPhotoUrl = permission.path;
       }
 
       const payload = {
         id: registrationId,
+        registration_access_token: registrationAccessToken,
         first_name: values.firstName,
         middle_name: values.middleName || null,
         last_name: values.lastName,
@@ -229,11 +226,12 @@ export const StudentSignupForm = () => {
       await supabase.functions.invoke("send-email-verification", {
         body: {
           registrationId,
+          registrationAccessToken,
         },
       });
 
       await supabase.functions.invoke("notify-admin-new-student", {
-        body: { registrationId },
+        body: { registrationId, registrationAccessToken },
       });
 
       toast({

@@ -346,7 +346,7 @@ export default function TakeTest() {
           <CardDescription>Marks: {currentQuestion.marks}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-base">{currentQuestion.question_text}</p>
+          <p className="text-base whitespace-pre-wrap">{currentQuestion.question_text}</p>
           {currentQuestion.image_url && <img src={currentQuestion.image_url} alt="Picture for this question" className="max-h-80 max-w-full rounded-lg" />}
 
           {currentQuestion.question_type === "mcq" && currentQuestion.options && (

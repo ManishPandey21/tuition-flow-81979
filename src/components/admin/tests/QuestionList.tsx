@@ -11,7 +11,7 @@ interface Question {
   subject: string;
   topic?: string;
   marks: number;
-  difficulty_level: string;
+  difficulty_level?: string | null;
   options?: any;
   correct_answer?: string;
   board?: string;
@@ -88,7 +88,7 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
           <CardHeader>
             <div className="flex justify-between items-start">
               <div className="flex-1">
-                <p className="font-medium mb-2">{question.question_text}</p>
+                <p className="font-medium mb-2 whitespace-pre-wrap">{question.question_text}</p>
                 {question.image_url && (
                   <img 
                     src={question.image_url} 
@@ -108,9 +108,11 @@ const QuestionList = ({ questions, isLoading, onDelete, onEdit }: QuestionListPr
                     <Badge variant="outline">{question.topic}</Badge>
                   )}
                   <Badge variant="outline">{getTypeLabel(question.question_type)}</Badge>
-                  <Badge className={getDifficultyColor(question.difficulty_level)}>
-                    {question.difficulty_level}
-                  </Badge>
+                  {question.difficulty_level && (
+                    <Badge className={getDifficultyColor(question.difficulty_level)}>
+                      {question.difficulty_level}
+                    </Badge>
+                  )}
                   <Badge variant="outline">{question.marks} marks</Badge>
                   {question.image_url && (
                     <Badge variant="outline" className="gap-1">

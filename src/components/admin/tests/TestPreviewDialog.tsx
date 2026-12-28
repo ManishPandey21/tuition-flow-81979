@@ -115,7 +115,7 @@ const TestPreviewDialog = ({ testId, open, onOpenChange }: TestPreviewDialogProp
                           <h4 className="font-medium">Question {idx + 1}</h4>
                           <Badge variant="outline">{tq.marks} marks</Badge>
                         </div>
-                        <p className="text-sm mb-3">{tq.questions.question_text}</p>
+                        <p className="text-sm mb-3 whitespace-pre-wrap">{tq.questions.question_text}</p>
                         
                         {tq.questions.question_type === "mcq" && 
                          tq.questions.options && (

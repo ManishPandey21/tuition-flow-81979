@@ -415,6 +415,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                   </FormControl>
                   <SelectContent>
                     <SelectItem value="Mathematics">Mathematics</SelectItem>
+                    <SelectItem value="Applied Mathematics">Applied Mathematics</SelectItem>
                     <SelectItem value="Science">Science</SelectItem>
                     <SelectItem value="English">English</SelectItem>
                     <SelectItem value="Social Studies">Social Studies</SelectItem>

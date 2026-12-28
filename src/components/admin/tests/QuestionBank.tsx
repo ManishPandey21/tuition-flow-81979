@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,34 @@ const QuestionBank = () => {
   const [editingQuestion, setEditingQuestion] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentPage = Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1);
+  const pageSize = 100;
+  const filterSignature = [selectedSubject, selectedTopic, selectedType, selectedBoard, selectedGrade, searchTerm].join("|");
+  const previousFilterSignature = useRef(filterSignature);
+  const filtersChanged = previousFilterSignature.current !== filterSignature;
+
+  useEffect(() => {
+    previousFilterSignature.current = filterSignature;
+  }, [filterSignature]);
+
+  const buildQuestionQuery = () => {
+    let query = supabase
+      .from("questions")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+
+    if (selectedSubject !== "all") query = query.eq("subject", selectedSubject);
+    if (selectedTopic !== "all") query = query.eq("topic", selectedTopic);
+    if (selectedType !== "all") query = query.eq("question_type", selectedType as any);
+    if (selectedBoard !== "all") query = query.eq("board", selectedBoard);
+    if (selectedGrade !== "all") query = query.eq("grade", selectedGrade);
+    if (searchTerm) query = query.ilike("question_text", `%${searchTerm}%`);
+    return query;
+  };
+
+
 
   const { data: topics } = useQuery({
     queryKey: ["question-topics"],
@@ -52,38 +81,27 @@ const QuestionBank = () => {
     },
   });
 
-  const { data: questions, isLoading } = useQuery({
-    queryKey: ["questions", selectedSubject, selectedTopic, selectedType, selectedBoard, selectedGrade, searchTerm],
+  const { data: questionPage, isLoading } = useQuery({
+    queryKey: ["questions", selectedSubject, selectedTopic, selectedType, selectedBoard, selectedGrade, searchTerm, currentPage],
+    enabled: currentPage === 1 || !filtersChanged,
     queryFn: async () => {
-      let query = supabase
-        .from("questions")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (selectedSubject !== "all") {
-        query = query.eq("subject", selectedSubject);
-      }
-      if (selectedTopic !== "all") {
-        query = query.eq("topic", selectedTopic);
-      }
-      if (selectedType !== "all") {
-        query = query.eq("question_type", selectedType as any);
-      }
-      if (selectedBoard !== "all") {
-        query = query.eq("board", selectedBoard);
-      }
-      if (selectedGrade !== "all") {
-        query = query.eq("grade", selectedGrade);
-      }
-      if (searchTerm) {
-        query = query.ilike("question_text", `%${searchTerm}%`);
-      }
-
-      const { data, error } = await query;
+      const { data, error, count } = await buildQuestionQuery()
+        .range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
       if (error) throw error;
-      return data;
+      return { rows: data ?? [], count: count ?? 0 };
     },
   });
+
+  const questions = questionPage?.rows ?? [];
+  const totalQuestions = questionPage?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalQuestions / pageSize));
+
+  const goToPage = (page: number) => {
+    const next = new URLSearchParams(searchParams);
+    if (page <= 1) next.delete("page");
+    else next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  };
 
   const deleteMutation = useMutation({
     mutationFn: async (questionId: string) => {
@@ -111,8 +129,21 @@ const QuestionBank = () => {
     },
   });
 
-  const handleExport = () => {
-    if (!questions || questions.length === 0) {
+  const handleExport = async () => {
+    const allQuestions: any[] = [];
+    const exportPageSize = 1000;
+
+    for (let from = 0; ; from += exportPageSize) {
+      const { data, error } = await buildQuestionQuery().range(from, from + exportPageSize - 1);
+      if (error) {
+        toast({ title: "Export failed", description: error.message, variant: "destructive" });
+        return;
+      }
+      allQuestions.push(...(data ?? []));
+      if (!data || data.length < exportPageSize) break;
+    }
+
+    if (allQuestions.length === 0) {
       toast({
         title: "No Data",
         description: "No questions to export",
@@ -121,7 +152,7 @@ const QuestionBank = () => {
       return;
     }
 
-    const dataStr = JSON.stringify(questions, null, 2);
+    const dataStr = JSON.stringify(allQuestions, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement("a");
@@ -132,7 +163,7 @@ const QuestionBank = () => {
 
     toast({
       title: "Success",
-      description: "Questions exported successfully",
+      description: `Exported ${allQuestions.length} questions`,
     });
   };
 
@@ -191,13 +222,13 @@ const QuestionBank = () => {
           <Input
             placeholder="Search questions..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSearchTerm(e.target.value); goToPage(1); }}
             className="pl-10"
           />
         </div>
         
         <div className="flex gap-2 flex-wrap">
-          <Select value={selectedBoard} onValueChange={setSelectedBoard}>
+          <Select value={selectedBoard} onValueChange={(value) => { setSelectedBoard(value); goToPage(1); }}>
             <SelectTrigger className="w-[130px]" aria-label="Board">
               <SelectValue placeholder="Board" />
             </SelectTrigger>
@@ -208,7 +239,7 @@ const QuestionBank = () => {
             </SelectContent>
           </Select>
 
-          <Select value={selectedGrade} onValueChange={setSelectedGrade}>
+          <Select value={selectedGrade} onValueChange={(value) => { setSelectedGrade(value); goToPage(1); }}>
             <SelectTrigger className="w-[130px]" aria-label="Grade">
               <SelectValue placeholder="Grade" />
             </SelectTrigger>
@@ -222,20 +253,21 @@ const QuestionBank = () => {
             </SelectContent>
           </Select>
 
-          <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+          <Select value={selectedSubject} onValueChange={(value) => { setSelectedSubject(value); goToPage(1); }}>
             <SelectTrigger className="w-[140px]" aria-label="Subject">
               <SelectValue placeholder="Subject" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Subjects</SelectItem>
               <SelectItem value="Mathematics">Mathematics</SelectItem>
+              <SelectItem value="Applied Mathematics">Applied Mathematics</SelectItem>
               <SelectItem value="Science">Science</SelectItem>
               <SelectItem value="English">English</SelectItem>
               <SelectItem value="Social Studies">Social Studies</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select value={selectedTopic} onValueChange={setSelectedTopic}>
+          <Select value={selectedTopic} onValueChange={(value) => { setSelectedTopic(value); goToPage(1); }}>
             <SelectTrigger className="w-[140px]" aria-label="Topic">
               <SelectValue placeholder="Topic" />
             </SelectTrigger>
@@ -249,7 +281,7 @@ const QuestionBank = () => {
             </SelectContent>
           </Select>
 
-          <Select value={selectedType} onValueChange={setSelectedType}>
+          <Select value={selectedType} onValueChange={(value) => { setSelectedType(value); goToPage(1); }}>
             <SelectTrigger className="w-[130px]" aria-label="Type">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
@@ -313,7 +345,7 @@ const QuestionBank = () => {
       </div>
 
       <QuestionList
-        questions={questions || []}
+        questions={questions}
         isLoading={isLoading}
         onDelete={(id) => deleteMutation.mutate(id)}
         onEdit={(question) => {
@@ -321,6 +353,23 @@ const QuestionBank = () => {
           setIsDialogOpen(true);
         }}
       />
+
+      {totalQuestions > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalQuestions)} of {totalQuestions} questions
+          </p>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => goToPage(currentPage - 1)}>
+              Previous
+            </Button>
+            <span className="text-sm text-muted-foreground">Page {currentPage} of {totalPages}</span>
+            <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => goToPage(currentPage + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -3117,6 +3117,26 @@ export type Database = {
           user_id: string
         }[]
       }
+      credit_online_payment: {
+        Args: {
+          p_amount_paise: number
+          p_currency: string
+          p_order_id: string
+          p_payment_id: string
+          p_signature?: string
+        }
+        Returns: Json
+      }
+      credit_payment_link: {
+        Args: {
+          p_amount_paise: number
+          p_currency: string
+          p_link_id: string
+          p_order_id: string
+          p_payment_id: string
+        }
+        Returns: Json
+      }
       family_can_read_test: { Args: { p_test: string }; Returns: boolean }
       generate_monthly_student_charges: {
         Args: Record<PropertyKey, never>
@@ -3175,6 +3195,18 @@ export type Database = {
         }[]
       }
       profile_photo_path: { Args: { p_reference: string }; Returns: string }
+      record_online_refund: {
+        Args: {
+          p_amount_paise: number
+          p_notes?: string
+          p_payment_id: string
+          p_processed_by?: string
+          p_reason?: string
+          p_refund_id: string
+          p_status: string
+        }
+        Returns: Json
+      }
       record_student_fee_payment: {
         Args: {
           p_amount: number

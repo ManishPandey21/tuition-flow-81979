@@ -34,6 +34,7 @@ const TITLES: [pattern: string, title: string][] = [
   ["/teacher/attendance", "Attendance"],
   ["/messages", "Messages"],
   ["/announcements", "Announcements"],
+  ["/notifications", "Alerts"],
   ["/parent/fees", "Fees"],
   ["/parent/attendance", "Attendance"],
   ["/parent/performance", "Performance"],

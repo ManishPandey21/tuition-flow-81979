@@ -15,6 +15,7 @@ import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import BrandingUpload from "@/components/admin/settings/BrandingUpload";
 import PhoneLoginSettings from "@/components/admin/settings/PhoneLoginSettings";
+import AlertEmailSettings from "@/components/admin/settings/AlertEmailSettings";
 import EmailDeliverySettings from "@/components/admin/settings/EmailDeliverySettings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchParams } from "react-router-dom";
@@ -312,7 +313,7 @@ const Settings = () => {
           <TabsTrigger value="email">Email Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="sms"><PhoneLoginSettings /></TabsContent>
-        <TabsContent value="email"><EmailDeliverySettings /></TabsContent>
+        <TabsContent value="email"><AlertEmailSettings /><EmailDeliverySettings /></TabsContent>
         <TabsContent value="general" className="space-y-6">
         {/* Branding Assets */}
         <BrandingUpload 

@@ -63,3 +63,6 @@
 - Define each report's columns and figures once, in the database function `run_report`, and list it in `src/lib/reports.ts`; the page and the scheduled emails both use it. It runs with the caller's own access.
 - Only administrators may schedule reports, because the emails are written with full access. Take due ones through `claim_scheduled_reports`, which moves each to its next date before it is sent.
 - Start timed work with `call_job`, which sends the backend's own job key; functions accept it through `isPrivilegedCaller`. Never put a key in a migration.
+- Add alerts only in the database, through `notify_user` or `notify_family` with a key that names the event, so a repeat is never told twice; browsers may only mark their own as read. An alert must never stop the record that caused it from being saved.
+- Alert emails go out only while `alert_settings.emails_on` is true and the person's choice for that type (`alert_types` holds the defaults) allows it. `claim_alert_emails` hands each one out once and drops those already read.
+- Keep the words of private messages out of alerts and emails.

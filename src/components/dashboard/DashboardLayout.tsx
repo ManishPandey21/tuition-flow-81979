@@ -25,13 +25,14 @@ import {
   Menu,
   Home,
   MessageSquare,
-  Bell,
+  Megaphone,
   WifiOff,
   BookMarked,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { AlertBell } from "@/components/alerts/AlertBell";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -105,7 +106,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: BarChart3, label: "Performance", path: `/student/performance` },
           { icon: UserCircle, label: "My Profile", path: `/profile/student` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },
-          { icon: Bell, label: "Announcements", path: `/announcements` },
+          { icon: Megaphone, label: "Announcements", path: `/announcements` },
         ];
       case "teacher":
         return [
@@ -116,13 +117,13 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: BarChart3, label: "Class Analytics", path: `/teacher/class-analytics` },
           { icon: UserCircle, label: "My Profile", path: `/profile/teacher` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },
-          { icon: Bell, label: "Announcements", path: `/announcements` },
+          { icon: Megaphone, label: "Announcements", path: `/announcements` },
         ];
       case "parent":
         return [
           ...baseNav,
           { icon: MessageSquare, label: "Messages", path: `/messages` },
-          { icon: Bell, label: "Announcements", path: `/announcements` },
+          { icon: Megaphone, label: "Announcements", path: `/announcements` },
           { icon: IndianRupee, label: "Fees", path: `/parent/fees` },
           { icon: Calendar, label: "Attendance", path: `/parent/attendance` },
           { icon: BarChart3, label: "Performance", path: `/parent/performance` },
@@ -142,7 +143,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
           { icon: BookMarked, label: "Curriculum", path: `/admin/curriculum` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },
-          { icon: Bell, label: "Announcements", path: `/announcements` },
+          { icon: Megaphone, label: "Announcements", path: `/announcements` },
           { icon: Mail, label: "Email Communications", path: `/admin/emails` },
           { icon: Settings, label: "Settings", path: `/admin/settings` },
         ];
@@ -159,7 +160,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   const mobileQuickActions = [
     { icon: Home, label: "Home", path: `/dashboard/${role}`, key: 'home' },
     { icon: MessageSquare, label: "Messages", path: "/messages", key: 'messages' },
-    { icon: Bell, label: "Alerts", path: "/announcements", key: 'announcements' },
+    { icon: Megaphone, label: "Notices", path: "/announcements", key: 'announcements' },
     role === "admin" ? { icon: Settings, label: "Settings", path: "/admin/settings", key: 'settings' } : {
       icon: UserCircle, 
       label: "Profile", 
@@ -168,18 +169,19 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
     },
   ];
 
-  const NavigationContent = () => (
+  const navigationContent = (bell: ReactNode) => (
     <>
       {/* Logo */}
       <div className="px-5 py-5 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
           <BrandMark className="h-12 w-12" />
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-[17px] font-semibold leading-tight text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
             <p className="text-xs text-sidebar-foreground">
               {role.charAt(0).toUpperCase() + role.slice(1)} Portal
             </p>
           </div>
+          {bell}
         </div>
       </div>
 
@@ -242,7 +244,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       </a>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 md:sticky md:top-0 md:h-screen bg-sidebar border-r border-sidebar-border shadow-medium flex-col">
-        <NavigationContent />
+        {navigationContent(<AlertBell />)}
       </aside>
 
       {/* Mobile Layout */}
@@ -259,7 +261,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
               <SheetContent side="left" className="w-72 p-0 bg-sidebar text-sidebar-foreground" aria-describedby={undefined}>
                 <SheetTitle className="sr-only">Menu</SheetTitle>
                 <div className="h-full flex flex-col">
-                  <NavigationContent />
+                  {navigationContent(null)}
                 </div>
               </SheetContent>
             </Sheet>
@@ -270,12 +272,15 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
             </div>
           </div>
           
-          {!isOnline && (
-            <Badge variant="outline" className="border-sidebar-foreground text-sidebar-foreground">
-              <WifiOff className="w-3 h-3 mr-1" />
-              Offline
-            </Badge>
-          )}
+          <div className="flex items-center gap-2">
+            {!isOnline && (
+              <Badge variant="outline" className="border-sidebar-foreground text-sidebar-foreground">
+                <WifiOff className="w-3 h-3 mr-1" />
+                Offline
+              </Badge>
+            )}
+            <AlertBell />
+          </div>
         </div>
       </header>
 

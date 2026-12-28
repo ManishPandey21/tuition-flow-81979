@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.send-scheduled-reports]
 verify_jwt = false
+
+[functions.send-alert-emails]
+verify_jwt = false

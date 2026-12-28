@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, BookOpen, GraduationCap, BarChart3, DollarSign, TrendingUp, AlertCircle, CheckCircle, Calendar, FileText, Settings, UserCog, Download, Bell, Mail } from "lucide-react";
+import { Users, BookOpen, GraduationCap, BarChart3, IndianRupee, TrendingUp, AlertCircle, CheckCircle, Calendar, FileText, Settings, UserCog, Download, Bell, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
@@ -201,29 +201,25 @@ const AdminDashboard = () => {
       title: "Total Students",
       value: totalStudents.toString(),
       icon: GraduationCap,
-      description: "Active enrollments",
-      color: "from-blue-500 to-indigo-600",
+      description: "Active enrollments"
     },
     {
       title: "Total Teachers",
       value: totalTeachers.toString(),
       icon: Users,
-      description: "Teaching staff",
-      color: "from-purple-500 to-pink-600",
+      description: "Teaching staff"
     },
     {
       title: "Total Classes",
       value: totalClasses.toString(),
       icon: BookOpen,
-      description: "Active classes",
-      color: "from-green-500 to-teal-600",
+      description: "Active classes"
     },
     {
       title: "Monthly Revenue",
       value: `₹${(financialData?.thisMonth || 0).toLocaleString()}`,
-      icon: DollarSign,
-      description: "This month",
-      color: "from-orange-500 to-red-600",
+      icon: IndianRupee,
+      description: "This month"
     },
   ];
 
@@ -232,50 +228,43 @@ const AdminDashboard = () => {
       title: "Student Management",
       description: "Add, edit, and manage students",
       icon: GraduationCap,
-      route: "/admin/students",
-      color: "from-blue-500 to-indigo-600"
+      route: "/admin/students"
     },
     {
       title: "User Management",
       description: "Manage users and permissions",
       icon: UserCog,
-      route: "/admin/users",
-      color: "from-purple-500 to-pink-600"
+      route: "/admin/users"
     },
     {
       title: "Attendance",
       description: "Track and manage attendance",
       icon: Calendar,
-      route: "/admin/attendance",
-      color: "from-green-500 to-teal-600"
+      route: "/admin/attendance"
     },
     {
       title: "Fee Management",
       description: "Payments and collections",
-      icon: DollarSign,
-      route: "/admin/fees",
-      color: "from-orange-500 to-red-600"
+      icon: IndianRupee,
+      route: "/admin/fees"
     },
     {
       title: "Test Management",
       description: "Create and manage tests",
       icon: FileText,
-      route: "/admin/tests",
-      color: "from-cyan-500 to-blue-600"
+      route: "/admin/tests"
     },
     {
       title: "Email Communications",
       description: "Send bulk emails to parents & students",
       icon: Mail,
-      route: "/admin/emails",
-      color: "from-violet-500 to-purple-600"
+      route: "/admin/emails"
     },
     {
       title: "Settings",
       description: "System configuration",
       icon: Settings,
-      route: "/admin/settings",
-      color: "from-pink-500 to-rose-600"
+      route: "/admin/settings"
     }
   ];
 
@@ -460,8 +449,8 @@ const AdminDashboard = () => {
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
                   </CardTitle>
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} hidden sm:flex items-center justify-center`}>
-                    <Icon className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -475,7 +464,7 @@ const AdminDashboard = () => {
 
         {/* Key Alerts */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card className="shadow-soft border-l-4 border-l-orange-500">
+          <Card className="shadow-soft">
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 text-orange-700" />
@@ -495,7 +484,7 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="shadow-soft border-l-4 border-l-green-500">
+          <Card className="shadow-soft">
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
                 <CheckCircle className="w-5 h-5 text-green-700" />
@@ -515,7 +504,7 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="shadow-soft border-l-4 border-l-blue-500">
+          <Card className="shadow-soft">
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
                 <TrendingUp className="w-5 h-5 text-blue-700" />
@@ -552,8 +541,8 @@ const AdminDashboard = () => {
                     onClick={() => navigate(action.route)}
                     className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
                   >
-                    <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${action.color} flex items-center justify-center flex-shrink-0`}>
-                      <Icon className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">{action.title}</h3>
@@ -610,7 +599,7 @@ const AdminDashboard = () => {
                       labelLine={false}
                       label={({ grade, percent }) => `${grade}: ${(percent * 100).toFixed(0)}%`}
                       outerRadius={80}
-                      fill="#8884d8"
+                      fill="hsl(var(--chart-1))"
                       dataKey="count"
                     >
                       {gradeDistribution.map((entry, index) => (
@@ -638,8 +627,8 @@ const AdminDashboard = () => {
                   recentEnrollments.map((enrollment) => (
                     <Link key={enrollment.id} to={`/admin/students/${enrollment.id}`} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-gradient-primary flex items-center justify-center">
-                          <GraduationCap className="w-4 h-4 text-white" />
+                        <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
+                          <GraduationCap className="w-4 h-4 text-primary-foreground" />
                         </div>
                         <div>
                           <p className="font-medium text-foreground text-sm">{enrollment.full_name}</p>

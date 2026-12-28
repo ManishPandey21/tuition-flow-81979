@@ -8,6 +8,7 @@
 - Generate monthly tuition as unique student/month student_fees rows from saved student fees using a monthly SQL job; start next month, preserve old charges, skip inactive students, and settle through an admin-validated row-locked payment function.
 - Store per-student charges in student_fees totals, default monthly-tuition assignments from saved student monthly fees, and skip existing assignments during bulk assignment so individual amounts survive.
 - Edit fee templates in the shared create/edit form and preserve existing fee-item IDs; do not recalculate assigned balances when changing a template.
+- The navy and silver theme lives in the semantic tokens in `src/index.css` (`:root`); use those tokens in portals, and `BrandMark` for the logo on navy.
 - Scope landing styling under `.locus-landing` with semantic tokens; source branding from `useBrandingSettings` to preserve authenticated styling and admin control.
 - Registration inserts must enforce pending/unverified state for non-admin callers in RLS, because client payloads are not trusted.
 - Public institute and question-image links remain public, but storage metadata enumeration requires the relevant asset-management role to prevent unnecessary listing access.

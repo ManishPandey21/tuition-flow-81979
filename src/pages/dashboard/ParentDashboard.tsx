@@ -17,7 +17,7 @@ import {
   Calendar,
   Award,
   TrendingUp,
-  DollarSign,
+  IndianRupee,
   FileText,
   MessageSquare,
   Download,
@@ -373,8 +373,8 @@ const ParentDashboard = () => {
               <Card className="shadow-soft hover:shadow-medium transition-smooth">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Attendance</CardTitle>
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 hidden sm:flex items-center justify-center">
-                    <Calendar className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                    <Calendar className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -391,8 +391,8 @@ const ParentDashboard = () => {
               <Card className="shadow-soft hover:shadow-medium transition-smooth">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Fee Status</CardTitle>
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 hidden sm:flex items-center justify-center">
-                    <DollarSign className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                    <IndianRupee className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -416,8 +416,8 @@ const ParentDashboard = () => {
               <Card className="shadow-soft hover:shadow-medium transition-smooth">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Assignments</CardTitle>
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 hidden sm:flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -433,8 +433,8 @@ const ParentDashboard = () => {
               <Card className="relative shadow-soft hover:shadow-medium transition-smooth">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                   <CardTitle className="text-sm font-medium text-muted-foreground"><Link to="/announcements" className="card-link">Announcements</Link></CardTitle>
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 hidden sm:flex items-center justify-center">
-                    <Megaphone className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                    <Megaphone className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -450,8 +450,8 @@ const ParentDashboard = () => {
               <Card className="shadow-soft hover:shadow-medium transition-smooth">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Upcoming Recurring Payments</CardTitle>
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-sky-600 hidden sm:flex items-center justify-center">
-                    <Repeat className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                    <Repeat className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -512,8 +512,8 @@ const ParentDashboard = () => {
                     onClick={() => navigate("/messages")}
                     className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0">
-                      <MessageSquare className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                      <MessageSquare className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Message Teacher</h3>
@@ -524,8 +524,8 @@ const ParentDashboard = () => {
                     onClick={() => navigate("/announcements")}
                     className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center flex-shrink-0">
-                      <Megaphone className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                      <Megaphone className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Announcements</h3>
@@ -536,8 +536,8 @@ const ParentDashboard = () => {
                     onClick={() => navigate("/parent/fees")}
                     className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center flex-shrink-0">
-                      <DollarSign className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                      <IndianRupee className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Fee Details</h3>
@@ -548,8 +548,8 @@ const ParentDashboard = () => {
                     onClick={() => navigate("/parent/attendance")}
                     className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center flex-shrink-0">
-                      <Calendar className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                      <Calendar className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Attendance</h3>

@@ -8,67 +8,72 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Education blue theme - professional and trustworthy */
+    /* Deep navy and brushed silver, from the logo medallion */
+    --navy: 220 70% 17%;
+    --navy-deep: 222 72% 12%;
+    --silver: 214 18% 80%;
+    --brushed-silver: conic-gradient(from 210deg, hsl(214 14% 62%), hsl(210 24% 94%) 12%, hsl(214 14% 66%) 24%, hsl(214 16% 78%) 38%, hsl(210 30% 97%) 50%, hsl(215 13% 60%) 64%, hsl(213 18% 84%) 78%, hsl(215 12% 58%) 90%, hsl(214 14% 62%));
+
     --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --foreground: 221 60% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 221 60% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 221 60% 14%;
 
-    /* Primary: Professional education blue */
-    --primary: 217 85% 45%;
+    /* Primary: navy */
+    --primary: 220 70% 22%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 217 85% 38%;
+    --primary-hover: 220 70% 30%;
     
-    /* Secondary: Lighter blue for accents */
-    --secondary: 214 95% 93%;
-    --secondary-foreground: 217 91% 35%;
+    /* Secondary: pale silver */
+    --secondary: 214 24% 93%;
+    --secondary-foreground: 220 70% 20%;
 
     /* Muted: Subtle gray backgrounds */
-    --muted: 220 13% 96%;
-    --muted-foreground: 220 9% 40%;
+    --muted: 214 24% 95%;
+    --muted-foreground: 219 22% 36%;
 
-    /* Accent: Warm accent for important CTAs */
-    --accent: 17 88% 40%;
-    --accent-foreground: 0 0% 100%;
+    /* Accent: silver, for hover and selected states */
+    --accent: 214 24% 92%;
+    --accent-foreground: 220 70% 18%;
 
     --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 217 85% 45%;
+    --border: 214 18% 84%;
+    --input: 215 14% 56%;
+    --ring: 218 80% 45%;
 
     /* Chart series: each is at least 3:1 on white and distinct in lightness or hue */
-    --chart-1: 217 85% 45%;
-    --chart-2: 174 80% 28%;
-    --chart-3: 32 95% 38%;
-    --chart-4: 340 70% 45%;
-    --chart-5: 262 50% 50%;
+    --chart-1: 219 70% 36%;
+    --chart-2: 190 75% 32%;
+    --chart-3: 32 85% 38%;
+    --chart-4: 345 60% 44%;
+    --chart-5: 262 40% 48%;
 
     --radius: 0.75rem;
 
     /* Sidebar colors */
-    --sidebar-background: 217 85% 45%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 217 85% 45%;
-    --sidebar-accent: 217 85% 37%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 217 85% 37%;
-    --sidebar-ring: 0 0% 100%;
+    --sidebar-background: 220 70% 17%;
+    --sidebar-foreground: 210 30% 97%;
+    --sidebar-primary: 214 22% 88%;
+    --sidebar-primary-foreground: 221 72% 15%;
+    --sidebar-accent: 219 58% 25%;
+    --sidebar-accent-foreground: 210 30% 97%;
+    --sidebar-border: 218 45% 28%;
+    --sidebar-ring: 190 85% 72%;
 
     /* Custom gradients for hero sections */
-    --gradient-primary: linear-gradient(135deg, hsl(217 85% 45%) 0%, hsl(245 58% 51%) 100%);
-    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(220 13% 96%) 100%);
+    --gradient-primary: hsl(var(--primary));
+    --gradient-subtle: linear-gradient(180deg, hsl(214 24% 96%), hsl(214 20% 90%));
     
     /* Shadows */
-    --shadow-soft: 0 2px 8px -2px hsl(217 91% 60% / 0.1);
-    --shadow-medium: 0 4px 16px -4px hsl(217 91% 60% / 0.15);
-    --shadow-large: 0 8px 32px -8px hsl(217 91% 60% / 0.2);
+    --shadow-soft: 0 1px 2px hsl(222 72% 12% / .05), 0 2px 8px -3px hsl(222 72% 12% / .08);
+    --shadow-medium: 0 6px 20px -8px hsl(222 72% 12% / .18);
+    --shadow-large: 0 24px 60px -28px hsl(222 72% 12% / .45);
     
     /* Transitions */
     --transition-base: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -136,6 +141,8 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-family: 'Commissioner', 'Segoe UI', sans-serif;
+    accent-color: hsl(var(--primary));
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
   }
@@ -236,15 +243,12 @@ All colors MUST be HSL.
   }
 }
 
-/* Public brand identity: scoped to protect the existing learning portals.
-   Deep navy and brushed silver come from the logo medallion. */
+/* Commissioner, one typeface for the whole site */
 @font-face { font-family: 'Commissioner'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/commissioner-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'Commissioner'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/commissioner-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
 
+/* Set again here so a dark theme never changes the public pages. */
 .locus-brand {
-  --navy: 220 70% 17%;
-  --navy-deep: 222 72% 12%;
-  --silver: 214 18% 80%;
   --background: 0 0% 100%;
   --foreground: 221 60% 14%;
   --card: 0 0% 100%;
@@ -261,14 +265,8 @@ All colors MUST be HSL.
   --border: 214 18% 84%;
   --input: 215 14% 56%;
   --ring: 218 80% 45%;
-  --gradient-primary: hsl(var(--primary));
-  --gradient-subtle: linear-gradient(180deg, hsl(214 24% 96%), hsl(214 20% 90%));
-  --brushed-silver: conic-gradient(from 210deg, hsl(214 14% 62%), hsl(210 24% 94%) 12%, hsl(214 14% 66%) 24%, hsl(214 16% 78%) 38%, hsl(210 30% 97%) 50%, hsl(215 13% 60%) 64%, hsl(213 18% 84%) 78%, hsl(215 12% 58%) 90%, hsl(214 14% 62%));
-  --shadow-large: 0 24px 60px -28px hsl(222 72% 12% / .45);
-  font-family: 'Commissioner', 'Segoe UI', sans-serif;
-  accent-color: hsl(var(--primary));
 }
-.locus-brand ::selection { background: hsl(218 70% 85%); color: hsl(var(--navy-deep)); }
+::selection { background: hsl(218 70% 85%); color: hsl(var(--navy-deep)); }
 .locus-brand h1, .locus-brand h2, .locus-brand h3 { text-wrap: balance; }
 /* Navy surfaces flip the same tokens, so controls inside them stay readable. */
 .brand-navy {

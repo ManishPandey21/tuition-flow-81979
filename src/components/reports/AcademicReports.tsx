@@ -190,7 +190,7 @@ const AcademicReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-purple-700" />
+              <GraduationCap className="w-5 h-5 text-primary" />
               Total Tests
             </CardTitle>
           </CardHeader>

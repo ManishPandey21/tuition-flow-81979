@@ -415,7 +415,7 @@ export default function FeeManagement() {
           contact: selectedChild.students.phone,
         },
         theme: {
-          color: "#3399cc",
+          color: "#11305F",
         },
       };
 

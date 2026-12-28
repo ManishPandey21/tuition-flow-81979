@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Home,
-  DollarSign,
+  IndianRupee,
   Calendar,
   TrendingUp,
   BookOpen,
@@ -27,7 +27,7 @@ const items = [
   { title: "Dashboard", url: "/dashboard/parent", icon: Home },
   { title: "Messages", url: "/messages", icon: MessageSquare },
   { title: "Announcements", url: "/announcements", icon: Bell },
-  { title: "Fees", url: "/parent/fees", icon: DollarSign },
+  { title: "Fees", url: "/parent/fees", icon: IndianRupee },
   { title: "Attendance", url: "/parent/attendance", icon: Calendar },
   { title: "Performance", url: "/parent/performance", icon: TrendingUp },
   { title: "Homework", url: "/parent/homework", icon: BookOpen },

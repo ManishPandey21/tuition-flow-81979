@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { User } from "@supabase/supabase-js";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { clearUserData } from "@/lib/auth/clearUserSession";
@@ -17,7 +18,7 @@ import {
   Award,
   BarChart3,
   UserCircle,
-  DollarSign,
+  IndianRupee,
   UserCog,
   ClipboardCheck,
   Menu,
@@ -120,7 +121,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           ...baseNav,
           { icon: MessageSquare, label: "Messages", path: `/messages` },
           { icon: Bell, label: "Announcements", path: `/announcements` },
-          { icon: DollarSign, label: "Fees", path: `/parent/fees` },
+          { icon: IndianRupee, label: "Fees", path: `/parent/fees` },
           { icon: Calendar, label: "Attendance", path: `/parent/attendance` },
           { icon: BarChart3, label: "Performance", path: `/parent/performance` },
           { icon: BookOpen, label: "Homework", path: `/parent/homework` },
@@ -133,7 +134,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           ...baseNav,
           { icon: Users, label: "User Management", path: `/admin/users` },
           { icon: UserCog, label: "Student Management", path: `/admin/students` },
-          { icon: DollarSign, label: "Fee Management", path: `/admin/fees` },
+          { icon: IndianRupee, label: "Fee Management", path: `/admin/fees` },
           { icon: ClipboardCheck, label: "Attendance", path: `/admin/attendance` },
           { icon: Award, label: "Tests", path: `/admin/tests` },
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
@@ -167,15 +168,11 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   const NavigationContent = () => (
     <>
       {/* Logo */}
-      <div className="p-6 border-b border-sidebar-border">
+      <div className="px-5 py-5 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
-          <img 
-            src={branding?.logoLightUrl || "/images/logo-light.webp"} 
-            alt={branding?.instituteName || "Institute"} 
-            className="w-10 h-10 rounded-lg object-contain"
-          />
+          <BrandMark className="h-12 w-12" />
           <div>
-            <p className="text-lg font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
+            <p className="text-[17px] font-semibold leading-tight text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
             <p className="text-xs text-sidebar-foreground">
               {role.charAt(0).toUpperCase() + role.slice(1)} Portal
             </p>
@@ -184,7 +181,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       </div>
 
       {/* Navigation */}
-      <nav aria-label="Main" className="flex-1 p-4 space-y-2 overflow-y-auto">
+      <nav aria-label="Main" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {navigation.map((item) => {
           const Icon = item.icon;
           const isActive = isActivePath(item.path);
@@ -194,14 +191,14 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
               to={item.path}
               aria-current={isActive ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-smooth touch-manipulation ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-smooth touch-manipulation ${
                 isActive
                   ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-soft'
                   : 'text-sidebar-foreground hover:bg-sidebar-accent active:scale-95'
               }`}
             >
               <Icon className="w-5 h-5 flex-shrink-0" />
-              <span className="font-medium">{item.label}</span>
+              <span className="text-[15px] font-medium">{item.label}</span>
             </Link>
           );
         })}
@@ -225,7 +222,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
         </div>
         <Button
           variant="ghost"
-          className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent touch-manipulation active:scale-95"
+          className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground touch-manipulation active:scale-95"
           onClick={handleLogout}
         >
           <LogOut className="w-4 h-4 mr-3" />
@@ -236,12 +233,12 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-subtle flex flex-col md:flex-row">
+    <div className="min-h-screen bg-muted flex flex-col md:flex-row">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-large">
         Skip to content
       </a>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 bg-sidebar border-r border-sidebar-border shadow-medium flex-col">
+      <aside className="hidden md:flex w-64 md:sticky md:top-0 md:h-screen bg-sidebar border-r border-sidebar-border shadow-medium flex-col">
         <NavigationContent />
       </aside>
 
@@ -252,7 +249,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           <div className="flex items-center gap-3">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button aria-label="Open menu" variant="ghost" size="icon" className="text-sidebar-foreground touch-manipulation active:scale-95">
+                <Button aria-label="Open menu" variant="ghost" size="icon" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground touch-manipulation active:scale-95">
                   <Menu className="w-5 h-5" />
                 </Button>
               </SheetTrigger>
@@ -265,11 +262,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
             </Sheet>
             
             <div className="flex items-center gap-2">
-              <img 
-                src={branding?.logoLightUrl || "/images/logo-light.webp"} 
-                alt={branding?.instituteName || "Institute"} 
-                className="w-8 h-8 rounded-lg object-contain"
-              />
+              <BrandMark className="h-9 w-9" />
               <p className="text-base font-bold text-sidebar-foreground">{branding?.instituteName || "Locus Learning Centre"}</p>
             </div>
           </div>

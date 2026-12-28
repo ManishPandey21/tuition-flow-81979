@@ -142,7 +142,7 @@ export const OnlinePaymentWidget = ({ student, onPaymentComplete }: OnlinePaymen
           contact,
         },
         theme: {
-          color: "#3399cc",
+          color: "#11305F",
         },
         handler: async (response: any) => {
           await verifyPayment(response, data.transactionId);

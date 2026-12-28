@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { 
-  DollarSign, 
+  IndianRupee,
   GraduationCap, 
   BarChart3, 
   FileText, 
@@ -49,36 +49,31 @@ const Reports = () => {
       id: 'financial',
       title: 'Financial Reports',
       description: 'Fee collection, revenue, and outstanding payments',
-      icon: DollarSign,
-      color: 'from-green-500 to-teal-600'
+      icon: IndianRupee
     },
     {
       id: 'academic',
       title: 'Academic Reports',
       description: 'Performance, attendance, and test results',
-      icon: GraduationCap,
-      color: 'from-blue-500 to-indigo-600'
+      icon: GraduationCap
     },
     {
       id: 'administrative',
       title: 'Administrative Reports',
       description: 'Enrollment, teacher performance, and operations',
-      icon: Users,
-      color: 'from-purple-500 to-pink-600'
+      icon: Users
     },
     {
       id: 'custom',
       title: 'Custom Reports',
       description: 'Build your own custom reports',
-      icon: FileText,
-      color: 'from-orange-500 to-red-600'
+      icon: FileText
     },
     {
       id: 'scheduled',
       title: 'Scheduled Reports',
       description: 'Automated and recurring reports',
-      icon: Clock,
-      color: 'from-cyan-500 to-blue-600'
+      icon: Clock
     }
   ];
 

@@ -15,7 +15,7 @@ import {
   FileText,
   Award,
   TrendingUp,
-  DollarSign,
+  IndianRupee,
   CheckCircle,
   AlertCircle,
   MessageSquare,
@@ -277,8 +277,8 @@ const StudentDashboard = () => {
           <Card className="shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle className="text-sm font-medium text-muted-foreground">Attendance</CardTitle>
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 hidden sm:flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                <Calendar className="w-5 h-5 text-primary" />
               </div>
             </CardHeader>
             <CardContent>
@@ -295,8 +295,8 @@ const StudentDashboard = () => {
           <Card className="shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle className="text-sm font-medium text-muted-foreground">Fee Status</CardTitle>
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 hidden sm:flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                <IndianRupee className="w-5 h-5 text-primary" />
               </div>
             </CardHeader>
             <CardContent>
@@ -320,8 +320,8 @@ const StudentDashboard = () => {
           <Card className="relative shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle className="text-sm font-medium text-muted-foreground"><Link to="/student/assignments" className="card-link">Pending Assignments</Link></CardTitle>
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 hidden sm:flex items-center justify-center">
-                <FileText className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                <FileText className="w-5 h-5 text-primary" />
               </div>
             </CardHeader>
             <CardContent>
@@ -337,8 +337,8 @@ const StudentDashboard = () => {
           <Card className="relative shadow-soft hover:shadow-medium transition-smooth">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle className="text-sm font-medium text-muted-foreground"><Link to="/announcements" className="card-link">Unread Announcements</Link></CardTitle>
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 hidden sm:flex items-center justify-center">
-                <Megaphone className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                <Megaphone className="w-5 h-5 text-primary" />
               </div>
             </CardHeader>
             <CardContent>
@@ -364,8 +364,8 @@ const StudentDashboard = () => {
                 onClick={() => navigate("/student/assignments")}
                 className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0">
-                  <FileText className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-5 h-5 text-primary-foreground" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-foreground">Assignments</h3>
@@ -376,8 +376,8 @@ const StudentDashboard = () => {
                 onClick={() => navigate("/student/performance")}
                 className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center flex-shrink-0">
-                  <TrendingUp className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                  <TrendingUp className="w-5 h-5 text-primary-foreground" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-foreground">Performance</h3>
@@ -388,8 +388,8 @@ const StudentDashboard = () => {
                 onClick={() => navigate("/messages")}
                 className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center flex-shrink-0">
-                  <MessageSquare className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                  <MessageSquare className="w-5 h-5 text-primary-foreground" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-foreground">Messages</h3>
@@ -400,8 +400,8 @@ const StudentDashboard = () => {
                 onClick={() => navigate("/announcements")}
                 className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
               >
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center flex-shrink-0">
-                  <Megaphone className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                  <Megaphone className="w-5 h-5 text-primary-foreground" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-foreground">Announcements</h3>
@@ -427,7 +427,7 @@ const StudentDashboard = () => {
                     <XAxis dataKey="name" />
                     <YAxis domain={[0, 100]} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="score" stroke="#8884d8" strokeWidth={2} />
+                    <Line type="monotone" dataKey="score" stroke="hsl(var(--chart-1))" strokeWidth={2} />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
@@ -450,8 +450,8 @@ const StudentDashboard = () => {
                   <div className="space-y-3">
                     {recentResults.slice(0, 5).map((result: any) => (
                       <div key={result.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted">
-                        <div className="w-8 h-8 rounded bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center flex-shrink-0">
-                          <Award className="w-4 h-4 text-white" />
+                        <div className="w-8 h-8 rounded bg-primary flex items-center justify-center flex-shrink-0">
+                          <Award className="w-4 h-4 text-primary-foreground" />
                         </div>
                         <div className="flex-1">
                           <div className="font-medium">{result.tests?.title}</div>

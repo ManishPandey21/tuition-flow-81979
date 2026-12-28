@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, TrendingUp, Users, Calendar } from "lucide-react";
+import { IndianRupee, TrendingUp, Users, Calendar } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format, startOfMonth, endOfMonth, startOfDay, endOfDay } from "date-fns";
 
@@ -169,7 +169,7 @@ export const PaymentDashboard = () => {
         <StatCard
           title="Today's Collection"
           value={`₹${stats.todayCollection.toFixed(2)}`}
-          icon={DollarSign}
+          icon={IndianRupee}
           variant="success"
         />
         <StatCard

@@ -249,7 +249,7 @@ export const OnlinePaymentGateway = () => {
           name: selectedStudent.full_name,
         },
         theme: {
-          color: "#8B5CF6",
+          color: "#11305F",
         },
       };
 

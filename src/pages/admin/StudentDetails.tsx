@@ -115,7 +115,7 @@ const StudentDetails = () => {
                     className="w-32 h-32 rounded-lg object-cover"
                   />
                 ) : (
-                  <div className="w-32 h-32 rounded-lg bg-gradient-primary flex items-center justify-center">
+                  <div className="w-32 h-32 rounded-lg bg-primary flex items-center justify-center">
                     <GraduationCap className="w-16 h-16 text-white" />
                   </div>
                 )}
@@ -124,7 +124,7 @@ const StudentDetails = () => {
               <div className="flex-1 space-y-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <h3 className="text-2xl font-bold text-foreground">{student.full_name}</h3>
+                    <h2 className="text-2xl font-bold text-foreground">{student.full_name}</h2>
                     <p className="text-muted-foreground">Student ID: {student.student_id}</p>
                   </div>
                   <Badge className={getStatusColor(student.enrollment_status)}>
@@ -189,7 +189,7 @@ const StudentDetails = () => {
         </Card>
 
         <Tabs defaultValue="classes" className="w-full">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="classes">Class Assignments</TabsTrigger>
             <TabsTrigger value="academic">Academic History</TabsTrigger>
             <TabsTrigger value="contacts">Emergency Contacts</TabsTrigger>

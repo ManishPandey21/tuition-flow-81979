@@ -153,7 +153,7 @@ export const OnlinePaymentAnalytics = () => {
               <p className="text-sm font-medium text-muted-foreground">Total Transactions</p>
               <p className="text-2xl font-bold">{stats.totalTransactions}</p>
             </div>
-            <CreditCard className="h-8 w-8 text-purple-700" />
+            <CreditCard className="h-8 w-8 text-primary" />
           </div>
         </Card>
       </div>

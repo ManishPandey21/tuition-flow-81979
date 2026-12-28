@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle, Download } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { allRows } from "@/lib/allRows";
-import { unpaidBalance } from "@/lib/feeBalance";
+import { isOverdue, rupeeText, unpaidBalance } from "@/lib/feeBalance";
+import { dateText } from "@/lib/feeDocuments";
 
 type Defaulter = {
   student_id: string;
@@ -17,11 +18,13 @@ type Defaulter = {
   email: string;
   phone: string;
   total_due: number;
+  oldest_due: string;
   fee_structures: string[];
 };
 
 export const FeeDefaulters = () => {
   const [defaulters, setDefaulters] = useState<Defaulter[]>([]);
+  const [dueLater, setDueLater] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -35,22 +38,26 @@ export const FeeDefaulters = () => {
           id,
           student_id,
           final_amount,
+          due_date,
           fee_payments(amount),
           student:students(student_id, full_name, grade, email, phone),
           fee_structure:fee_structures(name)
         `).order("id").range(from, to));
 
       // Calculate defaulters
+      let notYetDue = 0;
       const defaulterMap = new Map<string, Defaulter>();
 
       studentFees.forEach((fee) => {
         const outstanding = unpaidBalance(fee);
 
-        if (outstanding > 0 && fee.student) {
+        if (outstanding > 0 && !isOverdue(fee)) notYetDue += outstanding;
+        if (isOverdue(fee) && fee.student) {
           const studentId = fee.student_id;
           if (defaulterMap.has(studentId)) {
             const existing = defaulterMap.get(studentId)!;
             existing.total_due += outstanding;
+            if (fee.due_date < existing.oldest_due) existing.oldest_due = fee.due_date;
             existing.fee_structures.push(fee.fee_structure?.name || "Unknown");
           } else {
             defaulterMap.set(studentId, {
@@ -60,6 +67,7 @@ export const FeeDefaulters = () => {
               email: fee.student.email,
               phone: fee.student.phone || "N/A",
               total_due: outstanding,
+              oldest_due: fee.due_date,
               fee_structures: [fee.fee_structure?.name || "Unknown"],
             });
           }
@@ -71,6 +79,7 @@ export const FeeDefaulters = () => {
       );
 
       setDefaulters(defaultersList);
+      setDueLater(notYetDue);
     } catch (error) {
       toast({
         title: "Error",
@@ -83,13 +92,14 @@ export const FeeDefaulters = () => {
   };
 
   const exportToCSV = async () => {
-    const headers = ["Student ID", "Name", "Grade", "Email", "Phone", "Outstanding Amount", "Fee Structures"];
+    const headers = ["Student ID", "Name", "Grade", "Email", "Phone", "Overdue Since", "Overdue Amount", "Fee Structures"];
     const rows = defaulters.map((d) => [
       d.student_id,
       d.student_name,
       d.grade,
       d.email,
       d.phone,
+      d.oldest_due,
       d.total_due.toFixed(2),
       d.fee_structures.join("; "),
     ]);
@@ -116,7 +126,7 @@ export const FeeDefaulters = () => {
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-destructive" />
-            Fee Defaulters Report
+            Overdue Fees
           </CardTitle>
           <Button onClick={exportToCSV} variant="outline" size="sm">
             <Download className="w-4 h-4 mr-2" />
@@ -134,14 +144,15 @@ export const FeeDefaulters = () => {
                 <TableHead>Grade</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Fee Structures</TableHead>
-                <TableHead className="text-right">Outstanding</TableHead>
+                <TableHead>Overdue since</TableHead>
+                <TableHead className="text-right">Overdue</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {defaulters.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    No fee defaulters found
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    No fees are overdue
                   </TableCell>
                 </TableRow>
               ) : (
@@ -160,13 +171,14 @@ export const FeeDefaulters = () => {
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {defaulter.fee_structures.map((structure, i) => (
+                        {[...new Set(defaulter.fee_structures)].map((structure, i) => (
                           <Badge key={i} variant="secondary" className="text-xs">
-                            {structure}
+                            {structure}{defaulter.fee_structures.filter((name) => name === structure).length > 1 && ` × ${defaulter.fee_structures.filter((name) => name === structure).length}`}
                           </Badge>
                         ))}
                       </div>
                     </TableCell>
+                    <TableCell className="whitespace-nowrap">{dateText(defaulter.oldest_due)}</TableCell>
                     <TableCell className="text-right font-bold text-destructive">
                       ₹{defaulter.total_due.toFixed(2)}
                     </TableCell>
@@ -179,8 +191,7 @@ export const FeeDefaulters = () => {
 
         <div className="mt-4 flex justify-between items-center">
           <p className="text-sm text-muted-foreground">
-            Total Defaulters: {defaulters.length} | Total Outstanding: ₹
-            {defaulters.reduce((sum, d) => sum + d.total_due, 0).toFixed(2)}
+            {defaulters.length} {defaulters.length === 1 ? "student has" : "students have"} overdue fees of {rupeeText(defaulters.reduce((sum, d) => sum + d.total_due, 0))}. Another {rupeeText(dueLater)} is unpaid but not due yet.
           </p>
           <Button variant="outline" onClick={fetchDefaulters}>
             Refresh

@@ -11,6 +11,8 @@ import { Search, FileText } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { allRows } from "@/lib/allRows";
+import { printReceipt } from "@/lib/feeDocuments";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 
 type Payment = {
   id: string;
@@ -20,6 +22,7 @@ type Payment = {
   transaction_id: string | null;
   notes: string | null;
   late_fee: number;
+  receipt_number: string;
   student: {
     student_id: string;
     full_name: string;
@@ -32,6 +35,7 @@ type Payment = {
 };
 
 export const PaymentHistory = () => {
+  const { data: branding } = useBrandingSettings();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [filteredPayments, setFilteredPayments] = useState<Payment[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -58,6 +62,7 @@ export const PaymentHistory = () => {
           transaction_id,
           notes,
           late_fee,
+          receipt_number,
           student:students(student_id, full_name),
           student_fee:student_fees(
             fee_structure:fee_structures(name)
@@ -85,7 +90,7 @@ export const PaymentHistory = () => {
     if (searchTerm) {
       filtered = filtered.filter(
         (p) =>
-          [p.student?.full_name, p.student?.student_id, p.transaction_id]
+          [p.student?.full_name, p.student?.student_id, p.transaction_id, p.receipt_number]
             .some((value) => value?.toLowerCase().includes(searchTerm.trim().toLowerCase()))
       );
     }
@@ -139,7 +144,7 @@ export const PaymentHistory = () => {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search by student name, ID, or transaction..."
+                  placeholder="Search by student, receipt or transaction..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -171,6 +176,7 @@ export const PaymentHistory = () => {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Receipt</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Student</TableHead>
                   <TableHead>Fee Structure</TableHead>
@@ -183,13 +189,23 @@ export const PaymentHistory = () => {
               <TableBody>
                 {filteredPayments.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center text-muted-foreground">
                       No payments found
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredPayments.map((payment) => (
                     <TableRow key={payment.id}>
+                      <TableCell>
+                        <Button
+                          variant="link"
+                          className="h-auto p-0"
+                          aria-label={`Print receipt ${payment.receipt_number}`}
+                          onClick={() => printReceipt(branding?.instituteName ?? "Locus Learning Centre", payment.student?.full_name ?? "Student", payment.student_fee?.fee_structure?.name ?? "Fee", payment)}
+                        >
+                          {payment.receipt_number}
+                        </Button>
+                      </TableCell>
                       <TableCell>
                         {format(new Date(payment.payment_date), "dd MMM yyyy")}
                       </TableCell>

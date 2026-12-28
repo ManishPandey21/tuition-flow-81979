@@ -7,23 +7,24 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Download, CreditCard, Calendar } from "lucide-react";
+import { Download, CreditCard, Printer } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
 import { payFeeOnline } from "@/lib/razorpayCheckout";
-import { RecurringPaymentDialog } from "@/components/parent/RecurringPaymentDialog";
-
-declare global {
-  interface Window {
-    pdfMake: any;
-  }
-}
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useBrandingSettings } from "@/hooks/useBrandingSettings";
+import { academicYear } from "@/lib/academicYear";
+import { chargeName, isOverdue, schoolYearOf, unpaidBalance } from "@/lib/feeBalance";
+import { dateText, paymentMethodName, printReceipt, printStatement } from "@/lib/feeDocuments";
+import { csvRow } from "@/lib/safeSpreadsheet";
 
 export default function FeeManagement() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { data: branding } = useBrandingSettings();
+  const [statementYear, setStatementYear] = useState("");
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [children, setChildren] = useState<any[]>([]);
@@ -31,12 +32,7 @@ export default function FeeManagement() {
   const [feeDetails, setFeeDetails] = useState<any[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [processingPayment, setProcessingPayment] = useState(false);
-  const [recurringDialogOpen, setRecurringDialogOpen] = useState(false);
-  const [selectedFeeForRecurring, setSelectedFeeForRecurring] = useState<any>(null);
   const [recurringPayments, setRecurringPayments] = useState<any[]>([]);
-  const [pdfReady, setPdfReady] = useState(false);
-  const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
-  const [exportingHistory, setExportingHistory] = useState<"csv" | "pdf" | null>(null);
   const [notificationLogs, setNotificationLogs] = useState<Record<string, any>>({});
   const [expandedFeeId, setExpandedFeeId] = useState<string | null>(null);
   const [paymentEmail, setPaymentEmail] = useState<string>("");
@@ -44,33 +40,6 @@ export default function FeeManagement() {
 
   useEffect(() => {
     checkAuth();
-  }, []);
-
-  useEffect(() => {
-    const pdfScript = document.createElement("script");
-    pdfScript.src = "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js";
-    pdfScript.async = true;
-
-    const fontScript = document.createElement("script");
-    fontScript.src = "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.min.js";
-    fontScript.async = true;
-
-    pdfScript.onload = () => {
-      document.body.appendChild(fontScript);
-    };
-
-    fontScript.onload = () => {
-      setPdfReady(true);
-    };
-
-    document.body.appendChild(pdfScript);
-
-    return () => {
-      document.body.removeChild(pdfScript);
-      if (fontScript.parentElement) {
-        document.body.removeChild(fontScript);
-      }
-    };
   }, []);
 
   const checkAuth = async () => {
@@ -144,10 +113,6 @@ export default function FeeManagement() {
     setTimeout(() => URL.revokeObjectURL(url), 500);
   }, []);
 
-  const escapeCsvValue = useCallback((value: string) => {
-    return `"${value.replace(/"/g, '""')}"`;
-  }, []);
-
   const fetchFeeData = useCallback(async () => {
     setLoading(true);
 
@@ -164,17 +129,15 @@ export default function FeeManagement() {
           total_amount,
           discount_amount,
           final_amount,
+          due_date,
+          billing_month,
+          billing_frequency,
+          late_fee_amount,
           created_at,
           updated_at,
           fee_structures!inner (
             name,
-            grade,
-            fee_structure_items (
-              fee_name,
-              amount,
-              frequency,
-              fee_type
-            )
+            grade
           )
         `)
         .eq("student_id", selectedChildId)
@@ -215,29 +178,16 @@ export default function FeeManagement() {
       // Calculate paid amounts and status for each fee
       const feesWithStatus = (fees || []).map((fee) => {
         const feePayments = (payments || []).filter(p => p.student_fee_id === fee.id);
-        const paid_amount = feePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-        const balance = Math.max(0, Math.round(((fee.final_amount || 0) - paid_amount) * 100) / 100);
-        
-        // Determine due date (use assigned_date + 30 days as default)
-        const assignedDate = new Date(fee.assigned_date);
-        const due_date = new Date(assignedDate);
-        due_date.setDate(due_date.getDate() + 30);
-        
-        let status = "paid";
-        if (balance > 0) {
-          status = due_date < new Date() ? "overdue" : "due";
-        }
-
-        // Flatten fee_structure_items for easier access
-        const feeItem = fee.fee_structures?.fee_structure_items?.[0];
+        const paid_amount = feePayments.reduce((sum, p) => sum + Number(p.amount), 0);
+        const withPayments = { ...fee, fee_payments: feePayments };
+        const balance = unpaidBalance(withPayments);
 
         return {
-          ...fee,
+          ...withPayments,
+          name: chargeName(fee),
           paid_amount,
           balance,
-          due_date: due_date.toISOString(),
-          status,
-          fee_structure_items: feeItem,
+          status: balance === 0 ? "paid" : isOverdue(withPayments) ? "overdue" : "due",
         };
       });
 
@@ -301,11 +251,6 @@ export default function FeeManagement() {
     }
   };
 
-  const handleSetupRecurring = (fee: any) => {
-    setSelectedFeeForRecurring(fee);
-    setRecurringDialogOpen(true);
-  };
-
   const handleCancelRecurring = async (recurringPaymentId: string) => {
     try {
       const { error } = await supabase
@@ -330,169 +275,30 @@ export default function FeeManagement() {
     }
   };
 
-  const handleDownloadReceipt = async (payment: any) => {
-    if (!pdfReady || !window.pdfMake) {
-      toast({
-        title: "PDF generator not ready",
-        description: "Please wait a moment and try again",
-        variant: "destructive",
-      });
-      return;
-    }
+  const instituteName = branding?.instituteName ?? "Locus Learning Centre";
+  const feeNames = new Map<string, string>(feeDetails.map((fee) => [fee.id, fee.name]));
+  const schoolYears = [...new Set([
+    ...feeDetails.map((fee) => schoolYearOf(fee.due_date)),
+    ...paymentHistory.map((payment) => academicYear(new Date(payment.payment_date))),
+  ])].sort().reverse();
+  const year = schoolYears.includes(statementYear) ? statementYear : schoolYears[0];
 
-    setDownloadingReceiptId(payment.id);
-
-    try {
-      const docDefinition = {
-        content: [
-          { text: "Payment Receipt", style: "header" },
-          { text: studentName, style: "subheader" },
-          {
-            text: `Payment Date: ${format(new Date(payment.payment_date), "PPP")}`,
-            margin: [0, 0, 0, 12],
-          },
-          {
-            style: "detailsTable",
-            table: {
-              widths: ["*", "*"],
-              body: [
-                ["Amount", `₹${Number(payment.amount).toFixed(2)}`],
-                ["Payment Method", payment.payment_method || "N/A"],
-                ["Transaction ID", payment.transaction_id || "N/A"],
-                ["Notes", payment.notes || "Online fee payment"],
-              ],
-            },
-            layout: "lightHorizontalLines",
-          },
-        ],
-        styles: {
-          header: { fontSize: 20, bold: true, margin: [0, 0, 0, 8] },
-          subheader: { fontSize: 14, margin: [0, 0, 0, 4] },
-          detailsTable: { fontSize: 12 },
-        },
-        defaultStyle: {
-          fontSize: 11,
-        },
-      };
-
-      await new Promise<void>((resolve, reject) => {
-        try {
-          window.pdfMake.createPdf(docDefinition).download(`receipt-${payment.id}.pdf`, () => resolve());
-        } catch (error) {
-          reject(error);
-        }
-      });
-
-      toast({
-        title: "Receipt ready",
-        description: "Your payment receipt has been downloaded.",
-      });
-    } catch (err: any) {
-      console.error("Failed to generate receipt", err);
-      toast({
-        title: "Receipt download failed",
-        description: err.message || "Unable to generate the PDF receipt",
-        variant: "destructive",
-      });
-    } finally {
-      setDownloadingReceiptId(null);
-    }
+  const downloadHistory = () => {
+    const rows = paymentHistory.map((payment) => [
+      payment.receipt_number, format(new Date(payment.payment_date), "yyyy-MM-dd"), feeNames.get(payment.student_fee_id) ?? "", Number(payment.amount).toFixed(2),
+      paymentMethodName(payment.payment_method), payment.transaction_id ?? "", payment.notes ?? "",
+    ]);
+    const lines = [["Receipt", "Payment Date", "Fee", "Amount", "Method", "Transaction ID", "Notes"], ...rows].map(csvRow);
+    downloadBlob(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }), `payment-history-${studentName.replace(/\s+/g, "-").toLowerCase()}.csv`);
   };
 
-  const handleExportHistory = async (formatType: "csv" | "pdf") => {
-    if (paymentHistory.length === 0) {
-      toast({
-        title: "No payments found",
-        description: "There are no completed payments to export yet.",
-      });
-      return;
-    }
-
-    setExportingHistory(formatType);
-
-    try {
-      if (formatType === "csv") {
-        const header = ["Payment Date", "Amount", "Method", "Transaction ID", "Notes"];
-        const rows = paymentHistory.map((payment) => [
-          format(new Date(payment.payment_date), "yyyy-MM-dd"),
-          Number(payment.amount).toFixed(2),
-          payment.payment_method || "N/A",
-          payment.transaction_id || "",
-          payment.notes || "",
-        ]);
-
-        const csvContent = [header, ...rows]
-          .map((row) => row.map((cell) => escapeCsvValue(String(cell))).join(","))
-          .join("\n");
-
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        downloadBlob(blob, `payment-history-${studentName.replace(/\s+/g, "-").toLowerCase()}.csv`);
-      } else {
-        if (!pdfReady || !window.pdfMake) {
-          throw new Error("PDF generator is still loading. Please try again shortly.");
-        }
-
-        const tableBody = [
-          ["Payment Date", "Amount", "Method", "Transaction ID", "Notes"],
-          ...paymentHistory.map((payment) => [
-            format(new Date(payment.payment_date), "PPP"),
-            `₹${Number(payment.amount).toFixed(2)}`,
-            payment.payment_method || "N/A",
-            payment.transaction_id || "-",
-            payment.notes || "",
-          ]),
-        ];
-
-        const docDefinition = {
-          content: [
-            { text: "Payment History", style: "header" },
-            { text: studentName, style: "subheader" },
-            {
-              table: {
-                headerRows: 1,
-                widths: ["*", "auto", "auto", "auto", "*"],
-                body: tableBody,
-              },
-              layout: "lightHorizontalLines",
-              style: "detailsTable",
-            },
-          ],
-          styles: {
-            header: { fontSize: 18, bold: true, margin: [0, 0, 0, 6] },
-            subheader: { fontSize: 14, margin: [0, 0, 0, 12] },
-            detailsTable: { fontSize: 11 },
-          },
-          defaultStyle: {
-            fontSize: 10,
-          },
-        };
-
-        await new Promise<void>((resolve, reject) => {
-          try {
-            window.pdfMake
-              .createPdf(docDefinition)
-              .download(`payment-history-${studentName.replace(/\s+/g, "-").toLowerCase()}.pdf`, () => resolve());
-          } catch (error) {
-            reject(error);
-          }
-        });
-      }
-
-      toast({
-        title: "Export complete",
-        description: formatType === "csv" ? "Payment history CSV downloaded." : "Payment history PDF downloaded.",
-      });
-    } catch (err: any) {
-      console.error("Failed to export payment history", err);
-      toast({
-        title: "Export failed",
-        description: err.message || "Unable to export payment history",
-        variant: "destructive",
-      });
-    } finally {
-      setExportingHistory(null);
-    }
-  };
+  const openStatement = () => printStatement(
+    instituteName,
+    studentName,
+    year,
+    feeDetails.filter((fee) => schoolYearOf(fee.due_date) === year).map((fee) => ({ ...fee, payments: fee.fee_payments })),
+    paymentHistory.filter((payment) => academicYear(new Date(payment.payment_date)) === year).reverse(),
+  );
 
   if (loading) {
     return (
@@ -578,14 +384,17 @@ export default function FeeManagement() {
                   {feeDetails.map((fee) => (
                     <div key={fee.id} className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg">
                       <div className="flex-1">
-                        <p className="font-medium">{fee.fee_structure_items?.fee_name || "Fee"}</p>
+                        <p className="font-medium">{fee.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Due: {fee.due_date ? format(new Date(fee.due_date), "PPP") : "N/A"}
+                          Due: {dateText(fee.due_date)}
                         </p>
                         {fee.discount_amount > 0 && (
                           <p className="text-sm text-green-700">
                             Discount Applied: ₹{fee.discount_amount}
                           </p>
+                        )}
+                        {fee.late_fee_amount > 0 && (
+                          <p className="text-sm text-red-700">Includes a late fee of ₹{fee.late_fee_amount}</p>
                         )}
                       </div>
                       <div className="text-right">
@@ -610,7 +419,7 @@ export default function FeeManagement() {
                               <CardContent className="pt-4 space-y-4">
                                 <div className="space-y-2">
                                   <div className="flex items-center justify-between">
-                                    <h4 className="font-semibold text-foreground">Payment for: {fee.fee_structure_items?.fee_name || "Fee"}</h4>
+                                    <h4 className="font-semibold text-foreground">Payment for: {fee.name}</h4>
                                     <Button 
                                       variant="ghost" 
                                       size="sm" 
@@ -629,6 +438,12 @@ export default function FeeManagement() {
                                       <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">Discount:</span>
                                         <span className="font-medium text-green-700">-₹{fee.discount_amount}</span>
+                                      </div>
+                                    )}
+                                    {fee.late_fee_amount > 0 && (
+                                      <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Late fee:</span>
+                                        <span className="font-medium">₹{fee.late_fee_amount}</span>
                                       </div>
                                     )}
                                     {fee.paid_amount > 0 && (
@@ -704,27 +519,11 @@ export default function FeeManagement() {
                                 <CreditCard className="h-4 w-4 mr-2" />
                                 Pay Now
                               </Button>
-                              {recurringPayments.find(rp => rp.student_fee_id === fee.id) ? (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    const recurring = recurringPayments.find(rp => rp.student_fee_id === fee.id);
-                                    if (recurring) handleCancelRecurring(recurring.id);
-                                  }}
-                                >
+                              {recurringPayments.filter((rp) => rp.student_fee_id === fee.id).map((recurring) => (
+                                <Button key={recurring.id} variant="outline" size="sm" onClick={() => handleCancelRecurring(recurring.id)}>
                                   Cancel Auto-Pay
                                 </Button>
-                              ) : (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleSetupRecurring(fee)}
-                                >
-                                  <Calendar className="h-4 w-4 mr-2" />
-                                  Set Up Auto-Pay
-                                </Button>
-                              )}
+                              ))}
                             </div>
                           )}
                         </div>
@@ -739,26 +538,22 @@ export default function FeeManagement() {
           <Card>
             <CardHeader className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <CardTitle>Payment History</CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleExportHistory("csv")}
-                  disabled={exportingHistory !== null}
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  {exportingHistory === "csv" ? "Exporting..." : "Export CSV"}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleExportHistory("pdf")}
-                  disabled={exportingHistory !== null}
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  {exportingHistory === "pdf" ? "Exporting..." : "Export PDF"}
-                </Button>
-              </div>
+              {schoolYears.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={downloadHistory} disabled={paymentHistory.length === 0}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Export CSV
+                  </Button>
+                  <Select value={year} onValueChange={setStatementYear}>
+                    <SelectTrigger className="h-9 w-32" aria-label="School year"><SelectValue /></SelectTrigger>
+                    <SelectContent>{schoolYears.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button variant="outline" size="sm" onClick={openStatement}>
+                    <Printer className="h-4 w-4 mr-2" />
+                    Yearly statement
+                  </Button>
+                </div>
+              )}
             </CardHeader>
             <CardContent>
               {paymentHistory.length === 0 ? (
@@ -773,7 +568,7 @@ export default function FeeManagement() {
                           {format(new Date(payment.payment_date), "PPP")}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          Method: {payment.payment_method || "N/A"}
+                          {payment.receipt_number}, {paymentMethodName(payment.payment_method)}
                         </p>
                         {payment.notes && (
                           <p className="text-xs text-muted-foreground mt-1">{payment.notes}</p>
@@ -781,17 +576,14 @@ export default function FeeManagement() {
                       </div>
                       <div className="text-right">
                         <p className="font-bold">{payment.amount < 0 ? "-" : ""}₹{Math.abs(payment.amount)}</p>
-                        {payment.amount > 0 && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleDownloadReceipt(payment)}
-                          disabled={!pdfReady || downloadingReceiptId === payment.id}
+                          onClick={() => printReceipt(instituteName, studentName, feeNames.get(payment.student_fee_id) ?? "Fee", payment)}
                         >
-                          <Download className="h-4 w-4 mr-2" />
-                          {downloadingReceiptId === payment.id ? "Preparing..." : "Receipt"}
+                          <Printer className="h-4 w-4 mr-2" />
+                          Receipt
                         </Button>
-                        )}
                       </div>
                     </div>
                   ))}
@@ -800,15 +592,6 @@ export default function FeeManagement() {
             </CardContent>
           </Card>
 
-      {selectedFeeForRecurring && (
-        <RecurringPaymentDialog
-          open={recurringDialogOpen}
-          onOpenChange={setRecurringDialogOpen}
-          fee={selectedFeeForRecurring}
-          studentId={selectedChildId}
-          onSuccess={fetchFeeData}
-        />
-      )}
     </DashboardLayout>
   );
 }

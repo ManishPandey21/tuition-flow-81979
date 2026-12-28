@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Clock } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { rupeeText } from "@/lib/feeBalance";
+import { dateText } from "@/lib/feeDocuments";
 
 type LateFeeConfig = {
   id: string;
@@ -19,9 +21,8 @@ type LateFeeConfig = {
   late_fee_value: number;
   max_late_fee: number;
   is_active: boolean;
-  fee_structure?: {
-    name: string;
-  };
+  applies_from: string;
+  fee_structures?: { name: string } | null;
 };
 
 type FeeStructure = {
@@ -80,14 +81,26 @@ export const LateFeeConfig = () => {
       return;
     }
 
+    const value = Number(newConfig.late_fee_value);
+    const grace = Number(newConfig.grace_period_days);
+    const max = Number(newConfig.max_late_fee || 0);
+    if (!(value > 0) || (newConfig.late_fee_type === "percentage" && value > 100) || !Number.isInteger(grace) || grace < 0 || max < 0) {
+      toast({
+        title: "Check the late fee",
+        description: "The late fee must be above 0, a percentage cannot pass 100, and the grace period must be whole days.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const { error } = await supabase.from("late_fee_config").insert([
         {
           fee_structure_id: newConfig.fee_structure_id,
-          grace_period_days: parseInt(newConfig.grace_period_days),
+          grace_period_days: grace,
           late_fee_type: newConfig.late_fee_type as "percentage" | "fixed_amount",
-          late_fee_value: parseFloat(newConfig.late_fee_value),
-          max_late_fee: newConfig.max_late_fee ? parseFloat(newConfig.max_late_fee) : null,
+          late_fee_value: value,
+          max_late_fee: max || null,
         },
       ]);
 
@@ -263,6 +276,10 @@ export const LateFeeConfig = () => {
         </Dialog>
       </CardHeader>
       <CardContent>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Once a day, an unpaid charge past its due date and grace period gets the late fee added to its bill, once. A percentage is taken
+          from the amount still owed. A rule covers charges due on or after the day you switch it on. To cancel one, edit the student's fee under Assignment.
+        </p>
         <Table>
           <TableHeader>
             <TableRow>
@@ -270,6 +287,7 @@ export const LateFeeConfig = () => {
               <TableHead>Grace Period</TableHead>
               <TableHead>Late Fee</TableHead>
               <TableHead>Max Fee</TableHead>
+              <TableHead>For charges due from</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -277,7 +295,7 @@ export const LateFeeConfig = () => {
           <TableBody>
             {configs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                   No late fee configurations found.
                 </TableCell>
               </TableRow>
@@ -285,7 +303,7 @@ export const LateFeeConfig = () => {
               configs.map((config) => (
                 <TableRow key={config.id}>
                   <TableCell className="font-medium">
-                    {config.fee_structure?.name || "Unknown"}
+                    {config.fee_structures?.name || "All fee plans"}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
@@ -296,11 +314,12 @@ export const LateFeeConfig = () => {
                   <TableCell>
                     {config.late_fee_type === "percentage"
                       ? `${config.late_fee_value}%`
-                      : `$${config.late_fee_value}`}
+                      : rupeeText(config.late_fee_value)}
                   </TableCell>
                   <TableCell>
-                    {config.max_late_fee ? `$${config.max_late_fee}` : "No cap"}
+                    {config.max_late_fee ? rupeeText(config.max_late_fee) : "No cap"}
                   </TableCell>
+                  <TableCell>{config.is_active ? dateText(config.applies_from) : "-"}</TableCell>
                   <TableCell>
                     <Badge className={config.is_active ? "bg-green-500/10 text-green-700" : "bg-muted"}>
                       {config.is_active ? "Active" : "Inactive"}

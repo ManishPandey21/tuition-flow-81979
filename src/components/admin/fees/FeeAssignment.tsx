@@ -23,6 +23,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { allRows } from "@/lib/allRows";
+import { frequencyName } from "@/lib/feeBalance";
+import { dateText } from "@/lib/feeDocuments";
 
 type FeeStructure = {
   id: string;
@@ -53,6 +55,9 @@ type StudentFee = {
   discount_amount: number;
   final_amount: number;
   academic_year: string;
+  due_date: string;
+  billing_frequency: string | null;
+  late_fee_amount: number;
   student: {
     student_id: string;
     full_name: string;
@@ -76,6 +81,10 @@ export const FeeAssignment = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [assignedAmount, setAssignedAmount] = useState("");
+  const [editedDiscount, setEditedDiscount] = useState("0");
+  const [editedLateFee, setEditedLateFee] = useState("0");
+  const [editedDueDate, setEditedDueDate] = useState("");
+  const [planAmounts, setPlanAmounts] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isAmountLoading, setIsAmountLoading] = useState(false);
   const [useMonthlyFees, setUseMonthlyFees] = useState(true);
@@ -106,6 +115,9 @@ export const FeeAssignment = () => {
           final_amount,
           billing_month,
           academic_year,
+          due_date,
+          billing_frequency,
+          late_fee_amount,
           student:students(student_id, full_name, grade),
           fee_structure:fee_structures(name, academic_year)
         `).order("created_at", { ascending: false }).order("id").range(from, to)),
@@ -129,42 +141,40 @@ export const FeeAssignment = () => {
     }
   };
 
-  const getTemplate = async (structureId: string) => {
+  /** What the plan would charge, one amount for each frequency in it. */
+  const getPlanAmounts = async (structureId: string, student?: Student) => {
     const { data, error } = await supabase
-      .from("fee_structure_items")
-      .select("amount, frequency, fee_type")
-      .eq("fee_structure_id", structureId);
-
+      .from("fee_structure_items").select("amount, frequency, fee_type").eq("fee_structure_id", structureId);
     if (error) throw error;
-    const items = data || [];
-    return {
-      amount: items.reduce((sum, item) => sum + Number(item.amount), 0),
-      monthlyTuition: items.length > 0 && items.every(item => item.frequency === "monthly" && item.fee_type === "tuition"),
-    };
+    const amounts: Record<string, string> = {};
+    for (const frequency of ["monthly", "quarterly", "annual", "one_time"]) {
+      const items = data.filter((item) => item.frequency === frequency);
+      if (!items.length) continue;
+      const saved = frequency === "monthly" && items.every((item) => item.fee_type === "tuition") ? student?.monthly_fee : null;
+      amounts[frequency] = String(saved ?? items.reduce((sum, item) => sum + Number(item.amount), 0));
+    }
+    return amounts;
   };
 
   useEffect(() => {
     if (!isSingleOpen || !selectedStructure) return;
     let cancelled = false;
     setIsAmountLoading(true);
-    setAssignedAmount("");
-    void getTemplate(selectedStructure).then(template => {
-      if (cancelled) return;
-      const student = students.find(entry => entry.id === selectedStudent);
-      setAssignedAmount(String(template.monthlyTuition && student?.monthly_fee != null ? student.monthly_fee : template.amount));
+    setPlanAmounts({});
+    void getPlanAmounts(selectedStructure, students.find((entry) => entry.id === selectedStudent)).then((amounts) => {
+      if (!cancelled) setPlanAmounts(amounts);
     }).catch(() => {
       if (!cancelled) toast({ title: "Error", description: "Could not load the fee amount", variant: "destructive" });
     }).finally(() => { if (!cancelled) setIsAmountLoading(false); });
     return () => { cancelled = true; };
   }, [isSingleOpen, selectedStructure, selectedStudent, students]);
 
-  const validAmount = (discount = 0) => {
-    const amount = Number(assignedAmount);
-    if (!assignedAmount.trim() || !Number.isFinite(amount) || amount < 0 || amount < discount) {
-      toast({ title: "Validation Error", description: "Enter a valid fee amount at least equal to the discount", variant: "destructive" });
-      return null;
-    }
-    return amount;
+  /** A money field as a number, or null after telling the user what is wrong. */
+  const readAmount = (text: string, label: string) => {
+    const amount = Number(text);
+    if (text.trim() && Number.isFinite(amount) && amount >= 0 && Math.abs(amount * 100 - Math.round(amount * 100)) < 0.00001) return amount;
+    toast({ title: "Check the amount", description: `${label} must be 0 or more, with at most two decimal places`, variant: "destructive" });
+    return null;
   };
 
   const assignToStudent = async () => {
@@ -178,32 +188,25 @@ export const FeeAssignment = () => {
       return;
     }
 
-    const totalAmount = validAmount();
-    if (totalAmount === null) return;
-    if (studentFees.some(fee => fee.student_id === selectedStudent && fee.fee_structure_id === selectedStructure)) {
-      toast({ title: "Already assigned", description: "Edit this student's current fee assignment instead", variant: "destructive" });
-      return;
+    const amounts: Record<string, number> = {};
+    for (const [frequency, text] of Object.entries(planAmounts)) {
+      const amount = readAmount(text, `${frequencyName(frequency)} amount`);
+      if (amount === null) return;
+      amounts[frequency] = amount;
     }
     setIsSaving(true);
     try {
-      const structure = structures.find(s => s.id === selectedStructure);
-
-      const { error } = await supabase.from("student_fees").insert([
-        {
-          student_id: selectedStudent,
-          fee_structure_id: selectedStructure,
-          total_amount: totalAmount,
-          discount_amount: 0,
-          final_amount: totalAmount,
-          academic_year: structure?.academic_year || new Date().getFullYear().toString(),
-        },
-       ]).select("id").single();
+      const { data: added, error } = await supabase.rpc("assign_fee_plan", { p_structure: selectedStructure, p_students: [selectedStudent], p_amounts: amounts });
 
       if (error) throw error;
+      if (!added) {
+        toast({ title: "Nothing new to charge", description: "This student already has these charges, or every amount is 0. Edit the charge in the list below instead.", variant: "destructive" });
+        return;
+      }
 
       toast({
         title: "Success",
-        description: "Fee assigned to student",
+        description: added === 1 ? "1 charge added" : `${added} charges added`,
       });
 
       setIsSingleOpen(false);
@@ -230,8 +233,16 @@ export const FeeAssignment = () => {
       return;
     }
 
-    const totalAmount = validAmount(editingFee.discount_amount || 0);
+    const totalAmount = readAmount(assignedAmount, "The fee");
     if (totalAmount === null) return;
+    const discount = readAmount(editedDiscount, "The discount");
+    if (discount === null) return;
+    const lateFee = readAmount(editedLateFee, "The late fee");
+    if (lateFee === null) return;
+    if (discount > totalAmount || !editedDueDate) {
+      toast({ title: "Check the fee", description: editedDueDate ? "The discount cannot be more than the fee" : "Choose a due date", variant: "destructive" });
+      return;
+    }
     setIsSaving(true);
     try {
       const structure = structures.find(s => s.id === selectedStructure);
@@ -241,7 +252,10 @@ export const FeeAssignment = () => {
         .update({
           fee_structure_id: selectedStructure,
           total_amount: totalAmount,
-           final_amount: totalAmount - (editingFee.discount_amount || 0),
+          discount_amount: discount,
+          late_fee_amount: lateFee,
+          final_amount: Math.round((totalAmount - discount + lateFee) * 100) / 100,
+          due_date: editedDueDate,
            academic_year: structure?.academic_year || editingFee.academic_year,
         })
         .eq("id", editingFee.id).select("id").single();
@@ -298,6 +312,9 @@ export const FeeAssignment = () => {
     setEditingFee(fee);
     setSelectedStructure(fee.fee_structure_id);
     setAssignedAmount(String(fee.total_amount));
+    setEditedDiscount(String(fee.discount_amount ?? 0));
+    setEditedLateFee(String(fee.late_fee_amount));
+    setEditedDueDate(fee.due_date);
     setIsEditOpen(true);
   };
 
@@ -326,38 +343,21 @@ export const FeeAssignment = () => {
 
       if (fetchError) throw fetchError;
 
-      const template = await getTemplate(selectedStructure);
-      const structure = structures.find(s => s.id === selectedStructure);
+      const { data: added, error } = await supabase.rpc("assign_fee_plan", {
+        p_structure: selectedStructure,
+        p_students: classStudents.map((entry) => entry.student_id),
+        p_use_saved_monthly: useMonthlyFees,
+      });
 
-      const { data: existing, error: existingError } = await supabase.from("student_fees")
-        .select("student_id").eq("fee_structure_id", selectedStructure);
-      if (existingError) throw existingError;
-      const assignedIds = new Set((existing || []).map(fee => fee.student_id));
-      const assignments = (classStudents || []).flatMap(cs => {
-        const student = students.find(entry => entry.id === cs.student_id);
-        if (!student || assignedIds.has(student.id)) return [];
-        const totalAmount = useMonthlyFees && template.monthlyTuition && student.monthly_fee != null ? student.monthly_fee : template.amount;
-        return [{
-        student_id: student.id,
-        fee_structure_id: selectedStructure,
-        total_amount: totalAmount,
-        discount_amount: 0,
-        final_amount: totalAmount,
-        academic_year: structure?.academic_year || new Date().getFullYear().toString(),
-      }]; });
-
-      if (!assignments.length) {
-        toast({ title: "No new assignments", description: "No active unassigned students found in this class" });
+      if (error) throw error;
+      if (!added) {
+        toast({ title: "Nothing new to charge", description: "Every active student in this class already has these charges" });
         return;
       }
 
-      const { error } = await supabase.from("student_fees").insert(assignments);
-
-      if (error) throw error;
-
       toast({
         title: "Success",
-        description: `Fee assigned to ${assignments.length} students`,
+        description: `${added} ${added === 1 ? "charge" : "charges"} added`,
       });
 
       setIsBulkOpen(false);
@@ -399,7 +399,7 @@ export const FeeAssignment = () => {
             <CardTitle>Assign to Individual Student</CardTitle>
           </CardHeader>
           <CardContent>
-            <Dialog open={isSingleOpen} onOpenChange={(open) => { if (!isSaving) { setIsSingleOpen(open); if (open) { setSelectedStructure(""); setSelectedStudent(""); setAssignedAmount(""); } } }}>
+            <Dialog open={isSingleOpen} onOpenChange={(open) => { if (!isSaving) { setIsSingleOpen(open); if (open) { setSelectedStructure(""); setSelectedStudent(""); setPlanAmounts({}); } } }}>
               <DialogTrigger asChild>
                 <Button className="w-full">
                   <UserPlus className="w-4 h-4 mr-2" />
@@ -443,10 +443,13 @@ export const FeeAssignment = () => {
                     </Select>
                   </div>
 
-                  <div>
-                    <Label htmlFor="individual-fee-amount">Student fee amount (₹)</Label>
-                    <Input id="individual-fee-amount" type="number" min="0" step="0.01" value={assignedAmount} onChange={e => setAssignedAmount(e.target.value)} disabled={isAmountLoading || isSaving} />
-                  </div>
+                  {Object.entries(planAmounts).map(([frequency, amount]) => (
+                    <div key={frequency}>
+                      <Label htmlFor={`fee-amount-${frequency}`}>{frequencyName(frequency)} charge (₹)</Label>
+                      <Input id={`fee-amount-${frequency}`} type="number" min="0" step="0.01" value={amount} onChange={e => setPlanAmounts({ ...planAmounts, [frequency]: e.target.value })} disabled={isAmountLoading || isSaving} />
+                    </div>
+                  ))}
+                  <p className="text-sm text-muted-foreground">Each amount becomes its own charge. The student's discounts are taken off by themselves.</p>
                   <Button onClick={assignToStudent} disabled={isSaving || isAmountLoading} className="w-full">
                     {isSaving ? "Saving…" : "Assign Fee"}
                   </Button>
@@ -548,14 +551,14 @@ export const FeeAssignment = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Student ID</TableHead>
-                <TableHead>Student Name</TableHead>
+                <TableHead>Student</TableHead>
                 <TableHead>Grade</TableHead>
                 <TableHead>Fee Structure</TableHead>
-                <TableHead>Academic Year</TableHead>
-                <TableHead>Billing Month</TableHead>
+                <TableHead>Charge</TableHead>
+                <TableHead>Due</TableHead>
                 <TableHead>Total Amount</TableHead>
                 <TableHead>Discount</TableHead>
+                <TableHead>Late Fee</TableHead>
                 <TableHead>Final Amount</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -570,14 +573,20 @@ export const FeeAssignment = () => {
               ) : (
                 filteredStudentFees.map((fee) => (
                   <TableRow key={fee.id}>
-                    <TableCell>{fee.student?.student_id}</TableCell>
-                    <TableCell>{fee.student?.full_name}</TableCell>
+                    <TableCell>
+                      {fee.student?.full_name}
+                      <p className="text-sm text-muted-foreground">{fee.student?.student_id}</p>
+                    </TableCell>
                     <TableCell>{fee.student?.grade ?? "-"}</TableCell>
-                    <TableCell>{fee.fee_structure?.name ?? "-"}</TableCell>
-                    <TableCell>{fee.academic_year}</TableCell>
-                    <TableCell>{fee.billing_month ? format(new Date(`${fee.billing_month}T12:00:00`), "MMMM yyyy") : "—"}</TableCell>
+                    <TableCell>
+                      {fee.fee_structure?.name ?? "-"}
+                      <p className="text-sm text-muted-foreground">{fee.academic_year}</p>
+                    </TableCell>
+                    <TableCell>{fee.billing_month ? format(new Date(`${fee.billing_month}T12:00:00`), "MMMM yyyy") : frequencyName(fee.billing_frequency)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{dateText(fee.due_date)}</TableCell>
                     <TableCell>₹{fee.total_amount.toFixed(2)}</TableCell>
-                    <TableCell>₹{fee.discount_amount.toFixed(2)}</TableCell>
+                    <TableCell>₹{(fee.discount_amount ?? 0).toFixed(2)}</TableCell>
+                    <TableCell>₹{fee.late_fee_amount.toFixed(2)}</TableCell>
                     <TableCell className="font-semibold">₹{fee.final_amount.toFixed(2)}</TableCell>
                     <TableCell>
                       <div className="flex gap-2">
@@ -641,10 +650,23 @@ export const FeeAssignment = () => {
 
               <div>
                 <Label htmlFor="edit-student-fee-amount">Student fee amount (₹)</Label>
-                <Input id="edit-student-fee-amount" type="number" min={editingFee.discount_amount || 0} step="0.01" value={assignedAmount} onChange={e => setAssignedAmount(e.target.value)} disabled={isSaving} />
+                <Input id="edit-student-fee-amount" type="number" min={0} step="0.01" value={assignedAmount} onChange={e => setAssignedAmount(e.target.value)} disabled={isSaving} />
               </div>
-              <div className="flex justify-between text-sm"><span>Discount</span><span>₹{(editingFee.discount_amount || 0).toFixed(2)}</span></div>
-              <div className="flex justify-between font-semibold"><span>Final amount</span><span>₹{Math.max(0, (Number(assignedAmount) || 0) - (editingFee.discount_amount || 0)).toFixed(2)}</span></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="edit-student-fee-discount">Discount (₹)</Label>
+                  <Input id="edit-student-fee-discount" type="number" min={0} step="0.01" value={editedDiscount} onChange={e => setEditedDiscount(e.target.value)} disabled={isSaving} />
+                </div>
+                <div>
+                  <Label htmlFor="edit-student-fee-late">Late fee (₹)</Label>
+                  <Input id="edit-student-fee-late" type="number" min={0} step="0.01" value={editedLateFee} onChange={e => setEditedLateFee(e.target.value)} disabled={isSaving} />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="edit-student-fee-due">Due date</Label>
+                <Input id="edit-student-fee-due" type="date" value={editedDueDate} onChange={e => setEditedDueDate(e.target.value)} disabled={isSaving} />
+              </div>
+              <div className="flex justify-between font-semibold"><span>Final amount</span><span>₹{Math.max(0, (Number(assignedAmount) || 0) - (Number(editedDiscount) || 0) + (Number(editedLateFee) || 0)).toFixed(2)}</span></div>
               <Button onClick={updateFeeAssignment} disabled={isSaving} className="w-full">
                 {isSaving ? "Saving…" : "Save Student Fee"}
               </Button>

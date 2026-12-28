@@ -9,6 +9,7 @@ import { clearUserData } from "@/lib/auth/clearUserSession";
 import { useBrandingSettings } from "@/hooks/useBrandingSettings";
 import {
   LayoutDashboard,
+  Mail,
   BookOpen,
   Calendar,
   FileText,
@@ -142,6 +143,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: BookMarked, label: "Curriculum", path: `/admin/curriculum` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },
           { icon: Bell, label: "Announcements", path: `/announcements` },
+          { icon: Mail, label: "Email Communications", path: `/admin/emails` },
           { icon: Settings, label: "Settings", path: `/admin/settings` },
         ];
       default:

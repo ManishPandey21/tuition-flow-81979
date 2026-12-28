@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Upload, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { invokeFunction } from "@/lib/invokeFunction";
+import { registerStudent } from "@/lib/registerStudent";
 
 const studentSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters").max(100),
@@ -82,7 +82,6 @@ export const StudentRegistrationForm = () => {
 
   const onSubmit = async (data: StudentFormData) => {
     setIsSubmitting(true);
-    let savedStudentId: string | undefined;
     try {
       let photoUrl = null;
 
@@ -105,69 +104,16 @@ export const StudentRegistrationForm = () => {
         photoUrl = publicUrl;
       }
 
-      // Insert student record
-      const { data: student, error: studentError } = await supabase
-        .from('students')
-        .insert({
-          full_name: data.fullName,
-          email: data.email,
-          phone: data.phone,
-          date_of_birth: data.dateOfBirth,
-          photo_url: photoUrl,
-          address: data.address,
-          grade: data.grade,
-          board: data.board,
-        })
-        .select()
-        .single();
-
-      if (studentError) throw studentError;
-      savedStudentId = student.id;
-
-      // Insert subjects
-      const subjects = data.subjects.split(',').map(s => s.trim()).filter(Boolean);
-      const subjectsData = subjects.map(subject => ({
-        student_id: student.id,
-        subject_name: subject,
-      }));
-
-      const { error: subjectsError } = await supabase
-        .from('student_subjects')
-        .insert(subjectsData);
-
-      if (subjectsError) throw subjectsError;
-
-      // Insert parent record
-      const { error: parentError } = await supabase
-        .from('parents')
-        .insert({
-          student_id: student.id,
-          full_name: data.parentName,
-          email: data.parentEmail,
-          phone: data.parentPhone,
-          whatsapp_number: data.parentWhatsapp,
-        });
-
-      if (parentError) throw parentError;
-
-      // Create auth accounts for student and parent
-      const accounts = await invokeFunction('register-student', {
-        studentEmail: data.email,
-        studentFullName: data.fullName,
-        parentEmail: data.parentEmail,
-        parentFullName: data.parentName,
-        studentId: student.id,
+      const { notEmailed, parentEmailed } = await registerStudent({
+        ...data,
+        subjects: data.subjects.split(',').map(s => s.trim()).filter(Boolean),
+        photoUrl,
       });
-
-      const notEmailed = [
-        accounts.studentEmailed === false && data.email,
-        accounts.parentEmailed === false && data.parentEmail,
-      ].filter(Boolean);
       toast({
         title: "Student registered successfully",
         description: notEmailed.length > 0
           ? `The accounts are ready, but the sign-in email could not be sent to ${notEmailed.join(" or ")}. Ask them to use Forgot password on the sign-in page.`
-          : accounts.parentEmailed === null
+          : parentEmailed === null
             ? "Sign-in details were emailed to the student. The parent keeps their existing sign-in."
             : "Sign-in details were emailed to the student and the parent.",
       });
@@ -175,8 +121,6 @@ export const StudentRegistrationForm = () => {
       form.reset();
       removePhoto();
     } catch (error: any) {
-      // Leave nothing half-registered, so the form can be corrected and sent again.
-      if (savedStudentId) await supabase.from('students').delete().eq('id', savedStudentId).is('user_id', null);
       toast({
         title: "Registration failed",
         description: `${error.message}. Nothing was saved.`.replace("..", "."),

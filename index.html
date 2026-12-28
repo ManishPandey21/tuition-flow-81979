@@ -7,15 +7,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0D224A" />
+    <!-- The host does not let us set response headers, so these are the protections a page can set for itself. -->
+    <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- data-rh lets each page replace these with its own, instead of adding a second copy. -->
     <title>Locus Learning Centre — Learning with clarity</title>
-    <meta name="description" content="A clear, connected learning experience for students and parents at Locus Learning Centre. Follow assignments, attendance, and academic progress." />
+    <meta data-rh="true" name="description" content="A clear, connected learning experience for students and parents at Locus Learning Centre. Follow assignments, attendance, and academic progress." />
     <meta name="author" content="Locus Learning Centre" />
     <meta name="google-site-verification" content="Vey1_3m4wJ5YFq8fuxcOAMLHBWwSuYSCCD5XgdNsh-g" />
 
-    <meta property="og:title" content="Locus Learning Centre — Learning with clarity" />
-    <meta property="og:description" content="A clear, connected learning experience for students and parents. Assignments, progress, attendance, and communication in one place." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://locuslearningcentre.com/" />
+    <meta data-rh="true" property="og:title" content="Locus Learning Centre — Learning with clarity" />
+    <meta data-rh="true" property="og:description" content="A clear, connected learning experience for students and parents. Assignments, progress, attendance, and communication in one place." />
+    <meta data-rh="true" property="og:type" content="website" />
+    <meta data-rh="true" property="og:url" content="https://locuslearningcentre.com/" />
 
     <meta name="twitter:card" content="summary_large_image" />
 

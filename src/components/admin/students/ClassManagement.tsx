@@ -11,6 +11,7 @@ import { Plus, Users, Trash2, Clock, Calendar, UserCog } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ClassStudentsDialog } from "./ClassStudentsDialog";
+import { academicYear } from "@/lib/academicYear";
 
 type Class = {
   id: string;
@@ -55,7 +56,7 @@ export const ClassManagement = () => {
     name: "",
     grade: "",
     section: "",
-    academic_year: new Date().getFullYear().toString(),
+    academic_year: academicYear(),
     start_time: "",
     end_time: "",
     weekdays: [] as string[],
@@ -260,7 +261,7 @@ export const ClassManagement = () => {
         name: "", 
         grade: "", 
         section: "", 
-        academic_year: new Date().getFullYear().toString(),
+        academic_year: academicYear(),
         start_time: "",
         end_time: "",
         weekdays: [],

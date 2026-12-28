@@ -16,6 +16,7 @@ import { allRows } from "@/lib/allRows";
 import { summariseAttendance } from "@/lib/attendance";
 import { paymentTotal, summariseCollections } from "@/lib/feeBalance";
 import { recentMonths } from "@/lib/recentMonths";
+import { differenceInCalendarDays, format } from "date-fns";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -374,14 +375,11 @@ const AdminDashboard = () => {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    const now = new Date();
-    const diffTime = Math.abs(now.getTime() - date.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays} days ago`;
-    return date.toLocaleDateString();
+    const days = differenceInCalendarDays(new Date(), date);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    return format(date, "d MMM yyyy");
   };
 
   return (

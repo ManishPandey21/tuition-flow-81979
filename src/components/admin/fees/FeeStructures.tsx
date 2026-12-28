@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { academicYear } from "@/lib/academicYear";
 
 type FeeStructure = {
   id: string;
@@ -52,7 +53,7 @@ export const FeeStructures = () => {
     name: "",
     description: "",
     grade: "",
-    academic_year: new Date().getFullYear().toString(),
+    academic_year: academicYear(),
   });
 
   const [feeItems, setFeeItems] = useState<FeeItem[]>([
@@ -86,7 +87,7 @@ export const FeeStructures = () => {
   const openCreate = () => {
     setSelectedStructure(null);
     setOriginalItemIds([]);
-    setNewStructure({ name: "", description: "", grade: "", academic_year: new Date().getFullYear().toString() });
+    setNewStructure({ name: "", description: "", grade: "", academic_year: academicYear() });
     setFeeItems([{ fee_type: "tuition", fee_name: "Tuition Fee", amount: "", frequency: "monthly", is_mandatory: true }]);
     setIsCreateOpen(true);
   };
@@ -178,7 +179,7 @@ export const FeeStructures = () => {
       });
 
       setIsCreateOpen(false);
-      setNewStructure({ name: "", description: "", grade: "", academic_year: new Date().getFullYear().toString() });
+      setNewStructure({ name: "", description: "", grade: "", academic_year: academicYear() });
       setFeeItems([{ fee_type: "tuition", fee_name: "Tuition Fee", amount: "", frequency: "monthly", is_mandatory: true }]);
       fetchStructures();
     } catch (error: any) {

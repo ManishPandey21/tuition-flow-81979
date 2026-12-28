@@ -11,13 +11,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { format } from "date-fns";
+import { addWeeks, format } from "date-fns";
 import { CalendarIcon, Upload, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+
+/** A whole term. Each week's homework is saved up front and shown to students in its own week. */
+const MAX_WEEKS = 16;
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
@@ -30,7 +32,7 @@ const formSchema = z.object({
   due_date: z.date({ error: "Due date is required" }),
   total_marks: z.coerce.number<number>().positive().optional(),
   status: z.enum(["draft", "published"]),
-  is_recurring: z.boolean().default(false),
+  repeat_weeks: z.number().int().min(1).max(MAX_WEEKS),
 });
 
 export interface AssignmentData {
@@ -45,7 +47,6 @@ export interface AssignmentData {
   due_date: string;
   total_marks?: number | null;
   status: string;
-  is_recurring?: boolean | null;
   assign_to: string;
 }
 
@@ -100,11 +101,11 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
           due_date: new Date(editingAssignment.due_date),
           total_marks: editingAssignment.total_marks || undefined,
           status: editingAssignment.status as "draft" | "published",
-          is_recurring: editingAssignment.is_recurring || false,
+          repeat_weeks: 1,
         }
       : {
           status: "draft",
-          is_recurring: false,
+          repeat_weeks: 1,
         },
   });
 
@@ -134,32 +135,25 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
     setUploadedFiles(uploadedFiles.filter((_, i) => i !== index));
   };
 
-  const uploadFiles = async (assignmentId: string) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    for (const file of uploadedFiles) {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${assignmentId}/${Date.now()}.${fileExt}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from('assignment-files')
-        .upload(fileName, file);
-
-      if (uploadError) {
-        console.error("Error uploading file:", uploadError);
-        continue;
+  /** Returns the names of the files that could not be attached. */
+  const uploadFiles = async (assignmentIds: string[], userId: string) => {
+    const failed = new Set<string>();
+    for (const assignmentId of assignmentIds) {
+      for (const [index, file] of uploadedFiles.entries()) {
+        const filePath = `${assignmentId}/${Date.now()}-${index}.${file.name.split('.').pop()}`;
+        const { error: uploadError } = await supabase.storage.from('assignment-files').upload(filePath, file);
+        const { error } = uploadError ? { error: uploadError } : await supabase.from('assignment_attachments').insert({
+          assignment_id: assignmentId,
+          file_name: file.name,
+          file_path: filePath,
+          file_size: file.size,
+          file_type: file.type,
+          uploaded_by: userId,
+        });
+        if (error) failed.add(file.name);
       }
-
-      await supabase.from('assignment_attachments').insert({
-        assignment_id: assignmentId,
-        file_name: file.name,
-        file_path: fileName,
-        file_size: file.size,
-        file_type: file.type,
-        uploaded_by: user.id,
-      });
     }
+    return [...failed];
   };
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
@@ -183,11 +177,10 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         due_date: values.due_date.toISOString(),
         total_marks: values.total_marks,
         status: values.status,
-        is_recurring: values.is_recurring,
         assign_to: assignTo,
       };
 
-      let assignmentId: string;
+      let assignmentIds: string[];
 
       if (editingAssignment) {
         const { data, error } = await supabase
@@ -197,16 +190,24 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
           .select()
           .single();
         if (error) throw error;
-        assignmentId = data.id;
+        assignmentIds = [data.id];
 
       } else {
+        const now = new Date();
+        const weeks = values.repeat_weeks;
         const { data, error } = await supabase
           .from("assignments")
-          .insert([{ ...assignmentPayload, created_by: user.id }])
-          .select()
-          .single();
+          .insert(Array.from({ length: weeks }, (_, week) => ({
+            ...assignmentPayload,
+            created_by: user.id,
+            due_date: addWeeks(values.due_date, week).toISOString(),
+            is_recurring: weeks > 1,
+            assigned_date: addWeeks(now, week).toISOString(),
+            publish_at: week > 0 ? addWeeks(now, week).toISOString() : null,
+          })))
+          .select("id");
         if (error) throw error;
-        assignmentId = data.id;
+        assignmentIds = data.map((assignment) => assignment.id);
       }
 
       // Preserve unchanged links; add new recipients before removing old ones.
@@ -217,28 +218,30 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         const { error: studentError } = await supabase
           .from("assignment_students")
           .insert(
-            addedRecipients.map((studentId) => ({
+            assignmentIds.flatMap((assignmentId) => addedRecipients.map((studentId) => ({
               assignment_id: assignmentId,
               student_id: studentId,
-            }))
+            })))
           );
         if (studentError) throw studentError;
       }
 
       if (removedRecipients.length > 0) {
         const { error } = await supabase.from("assignment_students").delete()
-          .eq("assignment_id", assignmentId).in("student_id", removedRecipients);
+          .in("assignment_id", assignmentIds).in("student_id", removedRecipients);
         if (error) throw error;
       }
 
-      if (uploadedFiles.length > 0) {
-        await uploadFiles(assignmentId);
-      }
-
-      toast({
-        title: "Success",
-        description: editingAssignment ? "Assignment updated successfully" : "Assignment created successfully",
-      });
+      const failedFiles = await uploadFiles(assignmentIds, user.id);
+      toast(failedFiles.length > 0
+        ? {
+            title: "Saved, but some files are missing",
+            description: `${failedFiles.join(", ")} could not be attached. Edit the assignment to add them again.`,
+            variant: "destructive",
+          }
+        : {
+            title: editingAssignment ? "Assignment updated" : assignmentIds.length > 1 ? `${assignmentIds.length} weekly assignments created` : "Assignment created",
+          });
 
       form.reset();
       setUploadedFiles([]);
@@ -514,23 +517,34 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="is_recurring"
-          render={({ field }) => (
-            <FormItem className="flex items-center justify-between rounded-lg border p-4">
-              <div className="space-y-0.5">
-                <FormLabel className="text-base">Recurring Assignment</FormLabel>
-                <div className="text-sm text-muted-foreground">
-                  Create this as a recurring assignment template
-                </div>
-              </div>
-              <FormControl>
-                <Switch checked={field.value} onCheckedChange={field.onChange} />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+        {!editingAssignment && (
+          <FormField
+            control={form.control}
+            name="repeat_weeks"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Repeat</FormLabel>
+                <Select value={String(field.value)} onValueChange={(value) => field.onChange(Number(value))}>
+                  <FormControl>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="1">Does not repeat</SelectItem>
+                    {Array.from({ length: MAX_WEEKS - 1 }, (_, index) => index + 2).map((weeks) => (
+                      <SelectItem key={weeks} value={String(weeks)}>Every week, {weeks} times</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {field.value > 1 && (
+                  <p className="text-sm text-muted-foreground">
+                    This makes {field.value} separate assignments. Students see the next one a week after the last, and each is due a week later. You can edit or delete any of them.
+                  </p>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
 
         <div className="space-y-4">
           <FormLabel>Attachments</FormLabel>

@@ -255,10 +255,8 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                       />
                     </TableHead>
                     <TableHead>Student</TableHead>
-                    <TableHead>Email</TableHead>
                     <TableHead>Verification</TableHead>
                     <TableHead>Grade</TableHead>
-                    <TableHead>Board</TableHead>
                     <TableHead>Parent</TableHead>
                     <TableHead>Registered</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -278,8 +276,8 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                         </TableCell>
                         <TableCell className="font-medium">
                           <button type="button" className="text-left rounded-sm hover:underline underline-offset-4" onClick={() => { setDetailStudent(student); setDetailOpen(true); }}>{student.firstName} {student.lastName}</button>
+                          <p className="text-sm font-normal text-muted-foreground">{student.email}</p>
                         </TableCell>
-                        <TableCell className="text-sm">{student.email}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <VerificationStatusBadge 
@@ -317,8 +315,7 @@ export const PendingApprovalsPage = ({ adminId }: { adminId?: string }) => {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>{student.grade}</TableCell>
-                        <TableCell>{student.board}</TableCell>
+                        <TableCell className="whitespace-nowrap">{student.grade}, {student.board}</TableCell>
                         <TableCell>
                           <div className="text-sm">
                             <p className="font-medium">{student.parentName}</p>

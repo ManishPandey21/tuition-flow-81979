@@ -138,7 +138,7 @@ const AdministrativeReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Users className="w-5 h-5 text-purple-700" />
+              <Users className="w-5 h-5 text-primary" />
               Total Teachers
             </CardTitle>
           </CardHeader>
@@ -200,7 +200,7 @@ const AdministrativeReports = () => {
                   labelLine={false}
                   label={({ grade, percent }) => `${grade}: ${(percent * 100).toFixed(0)}%`}
                   outerRadius={80}
-                  fill="#8884d8"
+                  fill="hsl(var(--chart-1))"
                   dataKey="count"
                 >
                   {enrollmentByGrade.map((entry, index) => (

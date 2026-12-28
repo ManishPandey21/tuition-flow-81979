@@ -164,29 +164,25 @@ const TeacherDashboard = () => {
       title: "Total Classes",
       value: classes.length.toString(),
       icon: BookOpen,
-      description: "Active classes",
-      color: "from-blue-500 to-indigo-600",
+      description: "Active classes"
     },
     {
       title: "Total Students",
       value: totalStudents.toString(),
       icon: Users,
-      description: "Enrolled students",
-      color: "from-purple-500 to-pink-600",
+      description: "Enrolled students"
     },
     {
       title: "Pending Grading",
       value: pendingGrading.toString(),
       icon: FileText,
-      description: "Assignments to review",
-      color: "from-orange-500 to-red-600",
+      description: "Assignments to review"
     },
     {
       title: "Announcements",
       value: announcements.length.toString(),
       icon: Bell,
-      description: "Posted this week",
-      color: "from-green-500 to-teal-600",
+      description: "Posted this week"
     },
   ];
 
@@ -195,43 +191,37 @@ const TeacherDashboard = () => {
       title: "Mark Attendance",
       description: "Record student attendance",
       icon: ClipboardCheck,
-      route: "/teacher/attendance",
-      color: "from-blue-500 to-indigo-600"
+      route: "/teacher/attendance"
     },
     {
       title: "Manage Tests",
       description: "Create and grade tests",
       icon: FileText,
-      route: "/admin/tests",
-      color: "from-purple-500 to-pink-600"
+      route: "/admin/tests"
     },
     {
       title: "Assignments",
       description: "Create and track homework",
       icon: BookOpen,
-      route: "/teacher/assignments",
-      color: "from-orange-500 to-red-600"
+      route: "/teacher/assignments"
     },
     {
       title: "Grade Book",
       description: "Enter and view grades",
       icon: GraduationCap,
-      route: "/teacher/grade-submission",
-      color: "from-green-500 to-teal-600"
+      route: "/teacher/grade-submission"
     },
     {
       title: "Messages",
       description: "Communicate with parents",
       icon: MessageSquare,
-      route: "/messages",
-      color: "from-pink-500 to-rose-600"
+      route: "/messages"
     },
     {
       title: "Analytics",
       description: "View class performance",
       icon: BarChart3,
-      route: "/teacher/class-analytics",
-      color: "from-cyan-500 to-blue-600"
+      route: "/teacher/class-analytics"
     }
   ];
 
@@ -253,8 +243,8 @@ const TeacherDashboard = () => {
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
                   </CardTitle>
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} hidden sm:flex items-center justify-center`}>
-                    <Icon className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -282,8 +272,8 @@ const TeacherDashboard = () => {
                     onClick={() => navigate(action.route)}
                     className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
                   >
-                    <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${action.color} flex items-center justify-center flex-shrink-0`}>
-                      <Icon className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">{action.title}</h3>
@@ -311,8 +301,8 @@ const TeacherDashboard = () => {
                   classes.slice(0, 5).map((classItem) => (
                     <div key={classItem.id} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-gradient-primary flex items-center justify-center">
-                          <BookOpen className="w-4 h-4 text-white" />
+                        <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
+                          <BookOpen className="w-4 h-4 text-primary-foreground" />
                         </div>
                         <div>
                           <span className="font-medium text-foreground block">{classItem.name}</span>
@@ -346,8 +336,8 @@ const TeacherDashboard = () => {
                   recentActivity.map((item) => (
                     <div key={item.id} className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
-                          <CheckCircle className="w-4 h-4 text-white" />
+                        <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
+                          <CheckCircle className="w-4 h-4 text-primary-foreground" />
                         </div>
                         <div>
                           <span className="font-medium text-foreground block text-sm">{item.students?.full_name}</span>
@@ -428,8 +418,8 @@ const TeacherDashboard = () => {
                 {pendingGrading > 0 && (
                   <Link to="/teacher/assignments" className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
-                        <FileText className="w-4 h-4 text-white" />
+                      <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
+                        <FileText className="w-4 h-4 text-primary-foreground" />
                       </div>
                       <span className="font-medium text-foreground">Grade Assignments</span>
                     </div>
@@ -438,8 +428,8 @@ const TeacherDashboard = () => {
                 )}
                 <Link to="/teacher/attendance" className="flex items-center justify-between p-3 rounded-lg bg-muted hover:bg-secondary transition-base">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
-                      <ClipboardCheck className="w-4 h-4 text-white" />
+                    <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
+                      <ClipboardCheck className="w-4 h-4 text-primary-foreground" />
                     </div>
                     <span className="font-medium text-foreground">Mark Today's Attendance</span>
                   </div>

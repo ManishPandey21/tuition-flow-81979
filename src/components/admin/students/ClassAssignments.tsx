@@ -84,7 +84,7 @@ export const ClassAssignments = ({ studentId }: ClassAssignmentsProps) => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-lg bg-primary/10">
+              <div className="p-3 rounded-lg bg-secondary">
                 <BookOpen className="w-6 h-6 text-primary" />
               </div>
               <div>
@@ -98,8 +98,8 @@ export const ClassAssignments = ({ studentId }: ClassAssignmentsProps) => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-lg bg-accent/10">
-                <Users className="w-6 h-6 text-accent" />
+              <div className="p-3 rounded-lg bg-secondary">
+                <Users className="w-6 h-6 text-primary" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Active Classes</p>
@@ -112,8 +112,8 @@ export const ClassAssignments = ({ studentId }: ClassAssignmentsProps) => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-lg bg-secondary/10">
-                <Calendar className="w-6 h-6 text-secondary" />
+              <div className="p-3 rounded-lg bg-secondary">
+                <Calendar className="w-6 h-6 text-primary" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Academic Year</p>

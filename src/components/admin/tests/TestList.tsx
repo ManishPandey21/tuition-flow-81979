@@ -112,7 +112,7 @@ const TestList = () => {
       case "active":
         return "bg-green-700";
       case "completed":
-        return "bg-purple-700";
+        return "bg-primary";
       case "archived":
         return "bg-orange-700";
       default:

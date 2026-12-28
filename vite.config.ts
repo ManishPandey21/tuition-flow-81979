@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => ({
         name: 'Locus Learning Centre',
         short_name: 'Locus Learning',
         description: 'Complete tuition management system',
-        theme_color: '#6366f1',
+        theme_color: '#0D224A',
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Download, DollarSign, TrendingUp, AlertCircle, Calendar } from "lucide-react";
+import { Download, IndianRupee, TrendingUp, AlertCircle, Calendar } from "lucide-react";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useToast } from "@/hooks/use-toast";
 
@@ -145,7 +145,7 @@ const FinancialReports = () => {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-green-700" />
+              <IndianRupee className="w-5 h-5 text-green-700" />
               Total Revenue
             </CardTitle>
           </CardHeader>

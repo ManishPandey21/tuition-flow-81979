@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Percent, DollarSign } from "lucide-react";
+import { Plus, Trash2, Percent, IndianRupee } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 type Discount = {
@@ -289,7 +289,7 @@ export const DiscountManagement = () => {
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="gap-1">
-                        <DollarSign className="w-3 h-3" />
+                        <IndianRupee className="w-3 h-3" />
                         Fixed
                       </Badge>
                     )}

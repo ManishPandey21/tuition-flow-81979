@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Link as LinkIcon, Copy, Loader2, User, DollarSign } from "lucide-react";
+import { Link as LinkIcon, Copy, Loader2, User, IndianRupee } from "lucide-react";
 import { format } from "date-fns";
 
 interface Student {
@@ -424,7 +424,7 @@ export const PaymentLinkGenerator = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <DollarSign className="h-5 w-5 text-primary" />
+                      <IndianRupee className="h-5 w-5 text-primary" />
                       <div>
                         <p className="text-sm text-muted-foreground">Fee</p>
                         <p className="font-semibold">{selectedFee.fee_structures?.name || "Unknown"}</p>

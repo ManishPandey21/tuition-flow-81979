@@ -152,7 +152,7 @@ export const EmailHistory = () => {
                           Delivered: {(log.delivery_stats as any).delivered || 0}
                         </span>
                         <span className="flex items-center gap-1">
-                          <Eye className="w-3 h-3 text-purple-700" />
+                          <Eye className="w-3 h-3 text-primary" />
                           Opened: {(log.delivery_stats as any).opened || 0}
                         </span>
                         {((log.delivery_stats as any).bounced || 0) > 0 && (

@@ -1,9 +1,19 @@
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
+import { MissedPaymentCheck } from "./MissedPaymentCheck";
 import { toast } from "sonner";
 import { CreditCard, TrendingUp, Clock, CheckCircle, XCircle } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+
+interface TransactionWithRefunds {
+  amount: number;
+  payment_refunds: { amount: number; status: string }[];
+}
+
+/** What the centre kept of a payment after refunds. */
+const netAmount = (transaction: TransactionWithRefunds) =>
+  Number(transaction.amount) - transaction.payment_refunds.filter((r) => r.status !== "failed").reduce((sum, r) => sum + Number(r.amount), 0);
 
 interface PaymentStats {
   totalTransactions: number;
@@ -35,7 +45,7 @@ export const OnlinePaymentAnalytics = () => {
       // Fetch payment transactions
       const { data: transactions, error } = await supabase
         .from("payment_transactions")
-        .select("*")
+        .select("*, payment_refunds(amount, status)")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -45,7 +55,7 @@ export const OnlinePaymentAnalytics = () => {
       const pending = transactions?.filter((t) => t.status === "pending") || [];
       const failed = transactions?.filter((t) => t.status === "failed") || [];
 
-      const totalAmount = successful.reduce((sum, t) => sum + Number(t.amount), 0);
+      const totalAmount = successful.reduce((sum, t) => sum + netAmount(t), 0);
       const avgAmount = successful.length > 0 ? totalAmount / successful.length : 0;
 
       setStats({
@@ -68,7 +78,7 @@ export const OnlinePaymentAnalytics = () => {
         const dayTransactions = successful.filter(
           (t) => t.created_at.split("T")[0] === date
         );
-        const dayAmount = dayTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
+        const dayAmount = dayTransactions.reduce((sum, t) => sum + netAmount(t), 0);
 
         return {
           date: new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
@@ -96,11 +106,13 @@ export const OnlinePaymentAnalytics = () => {
 
   return (
     <div className="space-y-6">
+      <MissedPaymentCheck onCredited={fetchAnalytics} />
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Total Collection</p>
+              <p className="text-sm font-medium text-muted-foreground">Total Collection After Refunds</p>
               <p className="text-2xl font-bold">₹{stats.totalAmount.toFixed(2)}</p>
             </div>
             <CreditCard className="h-8 w-8 text-primary" />

@@ -2,8 +2,8 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { z } from "npm:zod@4.6.6";
-import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
-import { receiptHtml } from './receipt.ts';
+import { sendPaymentReceipt } from '../_shared/paymentReceipt.ts';
+import { razorpayAuthorization, signaturesMatch, signHmac } from '../_shared/razorpay.ts';
 
 
 
@@ -15,24 +15,20 @@ const verifyPaymentSchema = z.object({
   transactionId: z.string().uuid()
 });
 
-interface PaidTransaction { id: string; student_id: string; student_fee_id: string; amount: number; razorpay_order_id: string }
+interface SavedTransaction { razorpay_order_id: string; amount: number; currency: string }
 
-/** Records the payment against the fee once. The transaction's id is reused as the payment's id, so a repeat cannot credit twice. */
-async function creditFee(client: any, transaction: PaidTransaction, paymentId: string) {
-  const { data: existing, error: readError } = await client.from('fee_payments').select('id').eq('transaction_id', paymentId).limit(1);
-  if (readError) throw new Error(`Payment recording error: ${readError.message}`);
-  if (existing.length) return;
-  const { error } = await client.from('fee_payments').insert({
-    id: transaction.id,
-    student_id: transaction.student_id,
-    student_fee_id: transaction.student_fee_id,
-    amount: transaction.amount,
-    payment_method: 'razorpay',
-    transaction_id: paymentId,
-    payment_date: new Date().toISOString(),
-    notes: `Online payment via Razorpay - Order ID: ${transaction.razorpay_order_id}`,
+/** Credits the fee through the database, which does nothing if the webhook got there first. */
+async function creditFee(client: any, saved: SavedTransaction, paymentId: string, signature?: string) {
+  const { data, error } = await client.rpc('credit_online_payment', {
+    p_order_id: saved.razorpay_order_id,
+    p_payment_id: paymentId,
+    p_amount_paise: Math.round(Number(saved.amount) * 100),
+    p_currency: saved.currency,
+    p_signature: signature ?? null,
   });
-  if (error && error.code !== '23505') throw new Error(`Payment recording error: ${error.message}`);
+  if (error) throw new Error(`Payment recording error: ${error.message}`);
+  if (data.outcome !== 'credited' && data.outcome !== 'already') throw new Error('Payment does not match transaction');
+  return data as { outcome: 'credited' | 'already' };
 }
 
 export const handler = async (req: Request): Promise<Response> => {
@@ -71,46 +67,14 @@ export const handler = async (req: Request): Promise<Response> => {
       return new Response(JSON.stringify({ success: true, transactionId: saved.id, paymentId: razorpayPaymentId }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Verify signature
-    const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
-    const body = razorpayOrderId + '|' + razorpayPaymentId;
-    
-    // Create HMAC using Web Crypto API
-    const encoder = new TextEncoder();
-    const keyData = encoder.encode(razorpayKeySecret);
-    const messageData = encoder.encode(body);
-    const key = await crypto.subtle.importKey(
-      'raw',
-      keyData,
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign']
-    );
-    const signature = await crypto.subtle.sign('HMAC', key, messageData);
-    const expectedSignature = Array.from(new Uint8Array(signature))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
-
-    // Use constant-time comparison to prevent timing attacks
-    if (expectedSignature.length !== razorpaySignature.length) {
-      console.error('Signature verification failed: length mismatch');
-      throw new Error('Invalid signature');
-    }
-
-    let matches = true;
-    for (let i = 0; i < expectedSignature.length; i++) {
-      if (expectedSignature[i] !== razorpaySignature[i]) {
-        matches = false;
-      }
-    }
-
-    if (!matches) {
+    const expectedSignature = await signHmac(Deno.env.get('RAZORPAY_KEY_SECRET') ?? '', `${razorpayOrderId}|${razorpayPaymentId}`);
+    if (!signaturesMatch(expectedSignature, razorpaySignature)) {
       console.error('Signature verification failed');
       throw new Error('Invalid signature');
     }
 
     const provider = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpayPaymentId)}`, {
-      headers: { Authorization: `Basic ${btoa(`${Deno.env.get('RAZORPAY_KEY_ID')}:${razorpayKeySecret}`)}` },
+      headers: { Authorization: razorpayAuthorization() },
     });
     if (!provider.ok) { await provider.text(); throw new Error('Unable to verify payment with provider'); }
     const payment = await provider.json();
@@ -118,93 +82,16 @@ export const handler = async (req: Request): Promise<Response> => {
 
     console.log('Signature verified successfully');
 
-    // Update payment transaction
-    const { data: transaction, error: updateError } = await supabaseClient
-      .from('payment_transactions')
-      .update({
-        razorpay_payment_id: razorpayPaymentId,
-        razorpay_signature: razorpaySignature,
-        status: 'successful',
-      })
-      .eq('id', transactionId)
-      .eq('razorpay_order_id', razorpayOrderId)
-      .eq('status', 'pending')
-      .select('*, student_fees!inner(*)')
-      .single();
-
-    if (updateError) {
-      console.error('Error updating transaction:', updateError);
-      throw new Error(`Database error: ${updateError.message}`);
-    }
-
-    await creditFee(supabaseClient, transaction, razorpayPaymentId);
-
-    try {
-      const { apiKey: mailerooApiKey, senderEmail, senderName } = await getEmailConfiguration();
-      const mailerooFrom = `${senderName} <${senderEmail}>`;
-
-      if (!mailerooApiKey) {
-        console.warn('MAILEROO_API_KEY not configured; skipping payment confirmation email');
-      } else {
-        const { data: parentProfile, error: parentError } = await supabaseClient
-          .from('parents')
-          .select('email, full_name, students:students!parents_student_id_fkey(full_name)')
-          .eq('student_id', transaction.student_id)
-          .limit(1)
-          .maybeSingle();
-
-        if (parentError) {
-          console.error('Failed to load parent profile for receipt email:', parentError);
-        } else if (parentProfile?.email) {
-          const parentName = parentProfile.full_name ?? 'Parent';
-          const studentName = (parentProfile.students as any)?.full_name ?? 'your child';
-          const paymentDate = new Date().toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          });
-
-          const amount = new Intl.NumberFormat('en-IN', {
-            style: 'currency',
-            currency: 'INR',
-          }).format(transaction.amount ?? 0);
-
-          const html = receiptHtml(parentName, studentName, amount, paymentDate, razorpayPaymentId);
-
-          const text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate}.\nTransaction ID: ${razorpayPaymentId}.\nYou can download a detailed receipt anytime from the Locus Learning Centre parent portal.\n\nThank you,\nThe Locus Learning Centre Team`;
-
-          const formData = new FormData();
-          formData.append('from', mailerooFrom);
-          formData.append('to', parentProfile.email);
-          formData.append('subject', `Payment received for ${studentName}`);
-          formData.append('html', html);
-          formData.append('text', text);
-
-          const emailResponse = await fetch('https://smtp.maileroo.com/send', {
-            method: 'POST',
-            headers: {
-              'X-API-Key': mailerooApiKey,
-            },
-            body: formData,
-          });
-
-          if (!emailResponse.ok) {
-            console.error('Email provider rejected payment confirmation delivery');
-          }
-        } else {
-          console.warn('No parent email found for payment receipt notification');
-        }
-      }
-    } catch (emailError) {
-      console.error('Unexpected error sending payment confirmation email', emailError);
-    }
+    // The webhook may already have credited this payment and sent the receipt.
+    const { outcome } = await creditFee(supabaseClient, saved, razorpayPaymentId, razorpaySignature);
+    if (outcome === 'credited') await sendPaymentReceipt(supabaseClient, saved.student_id, Number(saved.amount), razorpayPaymentId);
 
     console.log('Payment verified and recorded successfully');
 
     return new Response(
       JSON.stringify({
         success: true,
-        transactionId: transaction.id,
+        transactionId: saved.id,
         paymentId: razorpayPaymentId,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -768,7 +768,7 @@ export default function FeeManagement() {
                   {paymentHistory.map((payment) => (
                     <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div>
-                        <p className="font-medium">Payment</p>
+                        <p className="font-medium">{payment.amount < 0 ? "Refund" : "Payment"}</p>
                         <p className="text-sm text-muted-foreground">
                           {format(new Date(payment.payment_date), "PPP")}
                         </p>
@@ -780,7 +780,8 @@ export default function FeeManagement() {
                         )}
                       </div>
                       <div className="text-right">
-                        <p className="font-bold">₹{payment.amount}</p>
+                        <p className="font-bold">{payment.amount < 0 ? "-" : ""}₹{Math.abs(payment.amount)}</p>
+                        {payment.amount > 0 && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -790,6 +791,7 @@ export default function FeeManagement() {
                           <Download className="h-4 w-4 mr-2" />
                           {downloadingReceiptId === payment.id ? "Preparing..." : "Receipt"}
                         </Button>
+                        )}
                       </div>
                     </div>
                   ))}

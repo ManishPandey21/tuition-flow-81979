@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { invokeFunction } from "@/lib/invokeFunction";
 
 declare global {
   interface Window {
@@ -25,16 +25,6 @@ const loadCheckout = () => {
   return script;
 };
 
-/** Calls a server function and surfaces its own message instead of "non-2xx status code". */
-const invoke = async (name: string, body: Record<string, unknown>) => {
-  const { data, error } = await supabase.functions.invoke(name, { body });
-  if (error) {
-    const details = await (error as { context?: Response }).context?.json?.().catch(() => null);
-    throw new Error(details?.error || error.message);
-  }
-  return data;
-};
-
 interface FeeCheckout {
   studentId: string;
   studentFeeId: string;
@@ -50,7 +40,7 @@ interface FeeCheckout {
  */
 export const payFeeOnline = async ({ studentId, studentFeeId, email, contact, description, name }: FeeCheckout): Promise<boolean> => {
   await loadCheckout();
-  const order = await invoke("create-razorpay-order", { studentId, studentFeeId, email, contact: contact.replace(/[\s-]/g, "") });
+  const order = await invokeFunction("create-razorpay-order", { studentId, studentFeeId, email, contact: contact.replace(/[\s-]/g, "") });
 
   return new Promise<boolean>((resolve, reject) => {
     new window.Razorpay({
@@ -63,7 +53,7 @@ export const payFeeOnline = async ({ studentId, studentFeeId, email, contact, de
       prefill: { name, email, contact },
       theme: { color: "#11305F" },
       handler: (response: any) => {
-        invoke("verify-razorpay-payment", {
+        invokeFunction("verify-razorpay-payment", {
           razorpayOrderId: response.razorpay_order_id,
           razorpayPaymentId: response.razorpay_payment_id,
           razorpaySignature: response.razorpay_signature,

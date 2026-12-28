@@ -20,6 +20,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
+import { unpaidBalance } from "@/lib/feeBalance";
+import { invokeFunction } from "@/lib/invokeFunction";
 import { toast } from "sonner";
 import { Link as LinkIcon, Copy, Loader2, User, IndianRupee } from "lucide-react";
 import { format } from "date-fns";
@@ -32,6 +34,7 @@ interface Student {
 interface StudentFee {
   id: string;
   final_amount: number;
+  fee_payments: { amount: number }[];
   fee_structures: any;
 }
 
@@ -70,7 +73,6 @@ export const PaymentLinkGenerator = () => {
   const [parentInfo, setParentInfo] = useState<ParentInfo | null>(null);
   const [studentFees, setStudentFees] = useState<StudentFee[]>([]);
   const [selectedFee, setSelectedFee] = useState<StudentFee | null>(null);
-  const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -171,7 +173,7 @@ export const PaymentLinkGenerator = () => {
   const fetchStudentFees = async (studentId: string) => {
     const { data, error } = await supabase
       .from("student_fees")
-      .select("id, final_amount, fee_structure_id")
+      .select("id, final_amount, fee_structure_id, fee_payments(amount)")
       .eq("student_id", studentId);
 
     if (error) {
@@ -192,7 +194,7 @@ export const PaymentLinkGenerator = () => {
         fee_structures: feeStructures?.find(fs => fs.id === fee.fee_structure_id) || { name: "Unknown" }
       }));
 
-      setStudentFees(mappedData);
+      setStudentFees(mappedData.filter((fee) => unpaidBalance(fee) > 0));
     } else {
       setStudentFees([]);
     }
@@ -223,31 +225,21 @@ export const PaymentLinkGenerator = () => {
   };
 
   const handleGenerateLink = async () => {
-    if (!selectedStudent || !selectedFee || !amount) {
+    if (!selectedStudent || !selectedFee) {
       toast.error("Please fill in all required fields");
-      return;
-    }
-
-    const linkAmount = parseFloat(amount);
-    if (isNaN(linkAmount) || linkAmount <= 0) {
-      toast.error("Please enter a valid amount");
       return;
     }
 
     setIsLoading(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("create-payment-link", {
-        body: {
-          studentId: selectedStudent.id,
-          studentFeeId: selectedFee.id,
-          amount: linkAmount,
-          description: description || `Fee payment for ${selectedStudent.full_name}`,
-          expiresAt: expiresAt || null,
-        },
+      // The server charges the whole unpaid balance.
+      await invokeFunction("create-payment-link", {
+        studentId: selectedStudent.id,
+        studentFeeId: selectedFee.id,
+        description: description || `Fee payment for ${selectedStudent.full_name}`,
+        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
       });
-
-      if (error) throw error;
 
       toast.success("Payment link generated successfully!");
       resetForm();
@@ -268,7 +260,6 @@ export const PaymentLinkGenerator = () => {
   const resetForm = () => {
     setSelectedStudent(null);
     setSelectedFee(null);
-    setAmount("");
     setDescription("");
     setExpiresAt("");
   };
@@ -295,7 +286,6 @@ export const PaymentLinkGenerator = () => {
                   setParentInfo(null);
                   setStudentFees([]);
                   setSelectedFee(null);
-                  setAmount("");
                 }}
               >
                 <SelectTrigger id="class-select">
@@ -385,6 +375,10 @@ export const PaymentLinkGenerator = () => {
               </Card>
             )}
 
+            {selectedStudent && studentFees.length === 0 && (
+              <p className="text-sm text-muted-foreground">This student has no unpaid fees.</p>
+            )}
+
             {selectedStudent && studentFees.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="fee">Select Fee *</Label>
@@ -393,9 +387,6 @@ export const PaymentLinkGenerator = () => {
                   onValueChange={(value) => {
                     const fee = studentFees.find((f) => f.id === value);
                     setSelectedFee(fee || null);
-                    if (fee) {
-                      setAmount(fee.final_amount.toString());
-                    }
                   }}
                 >
                   <SelectTrigger id="fee">
@@ -404,7 +395,7 @@ export const PaymentLinkGenerator = () => {
                   <SelectContent>
                     {studentFees.map((fee) => (
                       <SelectItem key={fee.id} value={fee.id}>
-                        {fee.fee_structures.name} - ₹{fee.final_amount}
+                        {fee.fee_structures.name} - ₹{unpaidBalance(fee).toFixed(2)} unpaid
                       </SelectItem>
                     ))}
                 </SelectContent>
@@ -428,25 +419,13 @@ export const PaymentLinkGenerator = () => {
                       <div>
                         <p className="text-sm text-muted-foreground">Fee</p>
                         <p className="font-semibold">{selectedFee.fee_structures?.name || "Unknown"}</p>
-                        <p className="text-sm text-muted-foreground">₹{selectedFee.final_amount.toFixed(2)}</p>
+                        <p className="text-sm text-muted-foreground">The link charges the unpaid balance: ₹{unpaidBalance(selectedFee).toFixed(2)}</p>
                       </div>
                     </div>
                   </div>
                 </CardContent>
               </Card>
             )}
-
-            <div className="space-y-2">
-              <Label htmlFor="amount">Amount (₹) *</Label>
-              <Input
-                id="amount"
-                type="number"
-                step="0.01"
-                placeholder="Enter amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </div>
 
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
@@ -518,7 +497,7 @@ export const PaymentLinkGenerator = () => {
                     <TableCell>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          link.status === "active"
+                          link.status === "active" || link.status === "paid"
                             ? "bg-green-100 text-green-800"
                             : "bg-gray-100 text-gray-800"
                         }`}

@@ -39,3 +39,7 @@
 - Students load test questions through `get_test_questions` after starting, and marking uses `answer_is_correct`; never send correct answers to the browser.
 - List message recipients through `messaging_contacts` and names through `conversation_people`, so families never see other families' profiles.
 - Take online fee payments through `payFeeOnline`, and work out what is owed with `unpaidBalance` from recorded payments.
+- Record online money only through `credit_online_payment`, `credit_payment_link` and `record_online_refund` (service role only); browser, webhook and the missed-payment check can all report the same payment, and these count it once.
+- A refund is a negative `fee_payments` row with method `refund`, so any balance must add up every row and never filter to positive amounts.
+- `razorpay-webhook` has no signed-in caller: check the signature on the raw body first, and answer 5xx only when a retry can help.
+- Keep Razorpay's `reference_id` and `receipt` within 40 characters and each note within 256, or it rejects the request.

@@ -1,4 +1,4 @@
-import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
+import { downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Download, Users, TrendingUp, UserCheck, GraduationCap } from "lucide-react";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useToast } from "@/hooks/use-toast";
+import { allRows } from "@/lib/allRows";
+import { recentMonths } from "@/lib/recentMonths";
 
 const AdministrativeReports = () => {
   const { toast } = useToast();
@@ -14,15 +16,8 @@ const AdministrativeReports = () => {
   // Fetch enrollment data
   const { data: enrollmentData = [] } = useQuery({
     queryKey: ['enrollment-report'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('students')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      return data || [];
-    }
+    queryFn: () => allRows((from, to) =>
+      supabase.from('students').select('*').order('created_at', { ascending: false }).order('id').range(from, to))
   });
 
   // Fetch teacher data
@@ -69,16 +64,8 @@ const AdministrativeReports = () => {
   }, []);
 
   // Enrollment trend by month
-  const enrollmentTrend = enrollmentData.reduce((acc: any[], student) => {
-    const month = new Date(student.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-    const existing = acc.find(item => item.month === month);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      acc.push({ month, count: 1 });
-    }
-    return acc;
-  }, []).slice(-6);
+  const enrollmentTrend = recentMonths(enrollmentData, student => student.created_at)
+    .map(({ month, rows }) => ({ month, count: rows.length }));
 
   const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
@@ -101,7 +88,7 @@ const AdministrativeReports = () => {
       case 'classes':
         exportRows.push(["Class Name", "Grade", "Section", "Academic Year", "Students"]);
         classData.forEach(cls => {
-          exportRows.push([cls.name, cls.grade, cls.section, cls.academic_year, cls.student_classes?.length || 0]);
+          exportRows.push([cls.name, cls.grade, cls.section, cls.academic_year, cls.student_classes?.[0]?.count ?? 0]);
         });
         break;
     }

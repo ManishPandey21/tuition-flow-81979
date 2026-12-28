@@ -1,4 +1,4 @@
-import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
+import { downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,71 +8,64 @@ import { supabase } from "@/integrations/supabase/client";
 import { Download, IndianRupee, TrendingUp, AlertCircle, Calendar } from "lucide-react";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useToast } from "@/hooks/use-toast";
+import { startOfMonth, startOfQuarter, startOfWeek, startOfYear } from "date-fns";
+import { allRows } from "@/lib/allRows";
+import { paymentTotal, unpaidBalance } from "@/lib/feeBalance";
+import { recentMonths } from "@/lib/recentMonths";
+
+const RANGES: Record<"all" | "week" | "month" | "quarter" | "year", { label: string; start?: () => Date }> = {
+  all: { label: "All Time" },
+  week: { label: "This Week", start: () => startOfWeek(new Date(), { weekStartsOn: 1 }) },
+  month: { label: "This Month", start: () => startOfMonth(new Date()) },
+  quarter: { label: "This Quarter", start: () => startOfQuarter(new Date()) },
+  year: { label: "This Year", start: () => startOfYear(new Date()) },
+};
 
 const FinancialReports = () => {
   const { toast } = useToast();
-  const [timeRange, setTimeRange] = useState("month");
-  const [exportFormat, setExportFormat] = useState("pdf");
+  const [timeRange, setTimeRange] = useState<keyof typeof RANGES>("all");
 
   // Fetch fee payments data
-  const { data: paymentsData = [] } = useQuery({
-    queryKey: ['financial-payments', timeRange],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('fee_payments')
-        .select('*, student_fees(*, students(full_name, student_id))');
-      
-      if (error) throw error;
-      return data || [];
-    }
+  const { data: allPayments = [] } = useQuery({
+    queryKey: ['financial-payments'],
+    queryFn: () => allRows((from, to) =>
+      supabase.from('fee_payments').select('*, student_fees(*, students(full_name, student_id))')
+        .order('payment_date', { ascending: false }).order('id').range(from, to))
   });
 
+  const rangeStart = RANGES[timeRange].start?.();
+  const paymentsData = rangeStart ? allPayments.filter((payment) => new Date(payment.payment_date) >= rangeStart) : allPayments;
+
   // Calculate financial metrics
-  const totalRevenue = paymentsData.reduce((sum, payment) => sum + Number(payment.amount), 0);
+  const totalRevenue = paymentsData.reduce((sum, payment) => sum + paymentTotal(payment), 0);
   const totalLateFees = paymentsData.reduce((sum, payment) => sum + Number(payment.late_fee || 0), 0);
 
   // Fetch outstanding fees
   const { data: outstandingData = [] } = useQuery({
     queryKey: ['outstanding-fees'],
     queryFn: async () => {
-      const { data: studentFees, error } = await supabase
-        .from('student_fees')
-        .select('*, students(full_name, student_id, grade), fee_payments(amount)');
-      
-      if (error) throw error;
-      
-      return studentFees?.map(fee => {
-        const totalPaid = fee.fee_payments?.reduce((sum: number, payment: any) => sum + Number(payment.amount), 0) || 0;
-        const outstanding = Number(fee.final_amount) - totalPaid;
-        return {
-          ...fee,
-          totalPaid,
-          outstanding
-        };
-      }).filter(fee => fee.outstanding > 0) || [];
+      const studentFees = await allRows((from, to) =>
+        supabase.from('student_fees').select('*, students(full_name, student_id, grade), fee_payments(amount)')
+          .order('id').range(from, to));
+
+      return studentFees.map(fee => {
+        const outstanding = unpaidBalance(fee);
+        return { ...fee, totalPaid: Number(fee.final_amount) - outstanding, outstanding };
+      }).filter(fee => fee.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding);
     }
   });
 
   const totalOutstanding = outstandingData.reduce((sum, fee) => sum + fee.outstanding, 0);
 
-  // Revenue by month
-  const revenueByMonth = paymentsData.reduce((acc: any[], payment) => {
-    const month = new Date(payment.payment_date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-    const existing = acc.find(item => item.month === month);
-    if (existing) {
-      existing.amount += Number(payment.amount);
-    } else {
-      acc.push({ month, amount: Number(payment.amount) });
-    }
-    return acc;
-  }, []).slice(-6);
+  const studentsOwing = new Set(outstandingData.map(fee => fee.student_id)).size;
+
+  const revenueByMonth = recentMonths(allPayments, payment => payment.payment_date).map(({ month, rows }) => ({
+    month,
+    amount: rows.reduce((sum, payment) => sum + paymentTotal(payment), 0),
+    lateFees: rows.reduce((sum, payment) => sum + Number(payment.late_fee || 0), 0),
+  }));
 
   const handleExport = async (reportType: string) => {
-    toast({
-      title: "Exporting report",
-      description: `Generating ${reportType} report in ${exportFormat.toUpperCase()} format...`,
-    });
-
     // Prepare data for export
     const exportRows: unknown[][] = [];
     
@@ -80,7 +73,7 @@ const FinancialReports = () => {
       case 'revenue':
         exportRows.push(["Month", "Revenue", "Late Fees"]);
         revenueByMonth.forEach(item => {
-          exportRows.push([item.month, item.amount, 0]);
+          exportRows.push([item.month, item.amount, item.lateFees]);
         });
         break;
       case 'outstanding':
@@ -90,14 +83,13 @@ const FinancialReports = () => {
         });
         break;
       case 'collection':
-        exportRows.push(["Payment Date", "Student", "Amount", "Method", "Transaction ID"]);
+        exportRows.push(["Payment Date", "Student", "Amount", "Late Fee", "Method", "Transaction ID"]);
         paymentsData.forEach(payment => {
-          exportRows.push([new Date(payment.payment_date).toLocaleDateString(), payment.student_fees?.students?.full_name || 'N/A', payment.amount, payment.payment_method || 'N/A', payment.transaction_id || 'N/A']);
+          exportRows.push([new Date(payment.payment_date).toLocaleDateString(), payment.student_fees?.students?.full_name || 'N/A', payment.amount, payment.late_fee || 0, payment.payment_method || 'N/A', payment.transaction_id || 'N/A']);
         });
         break;
     }
 
-    // Download CSV
     await downloadExcel(exportRows, `${reportType}-report-${new Date().toISOString().split('T')[0]}.xlsx`);
 
     toast({
@@ -112,29 +104,17 @@ const FinancialReports = () => {
       <Card>
         <CardHeader>
           <CardTitle>Report Options</CardTitle>
-          <CardDescription>Customize your financial report</CardDescription>
+          <CardDescription>Choose the period for revenue, late fees and payments. Outstanding fees are always as of today.</CardDescription>
         </CardHeader>
         <CardContent className="flex gap-4">
-          <Select value={timeRange} onValueChange={setTimeRange}>
+          <Select value={timeRange} onValueChange={(range) => setTimeRange(range as keyof typeof RANGES)}>
             <SelectTrigger className="w-40" aria-label="Time range">
               <SelectValue placeholder="Time range" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="week">This Week</SelectItem>
-              <SelectItem value="month">This Month</SelectItem>
-              <SelectItem value="quarter">This Quarter</SelectItem>
-              <SelectItem value="year">This Year</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={exportFormat} onValueChange={setExportFormat}>
-            <SelectTrigger className="w-32" aria-label="Format">
-              <SelectValue placeholder="Format" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="pdf">PDF</SelectItem>
-              <SelectItem value="excel">Excel</SelectItem>
-              <SelectItem value="csv">CSV</SelectItem>
+              {Object.entries(RANGES).map(([value, { label }]) => (
+                <SelectItem key={value} value={value}>{label}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </CardContent>
@@ -151,10 +131,10 @@ const FinancialReports = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">₹{totalRevenue.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Including late fees</p>
+            <p className="text-xs text-muted-foreground mt-1">{RANGES[timeRange].label}, including late fees</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('revenue')}>
               <Download className="w-4 h-4 mr-2" />
-              Export
+              Export by Month
             </Button>
           </CardContent>
         </Card>
@@ -168,7 +148,7 @@ const FinancialReports = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-orange-700">₹{totalOutstanding.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">{outstandingData.length} students</p>
+            <p className="text-xs text-muted-foreground mt-1">{studentsOwing} student{studentsOwing === 1 ? "" : "s"}</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('outstanding')}>
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -185,10 +165,10 @@ const FinancialReports = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">₹{totalLateFees.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Additional revenue</p>
+            <p className="text-xs text-muted-foreground mt-1">{RANGES[timeRange].label}</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('collection')}>
               <Download className="w-4 h-4 mr-2" />
-              Export
+              Export Payments
             </Button>
           </CardContent>
         </Card>

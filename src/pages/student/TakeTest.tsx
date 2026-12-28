@@ -205,19 +205,23 @@ export default function TakeTest() {
         if (error && error.code !== "LT001") throw error;
       }
       // The database independently computes marks when this status changes.
-      const { error: updateError } = await supabase
+      const { data: submitted, error: updateError } = await supabase
         .from("test_submissions")
         .update({
           status: "submitted",
           submitted_at: new Date().toISOString(),
         })
-        .eq("id", submissionId);
+        .eq("id", submissionId)
+        .select("status")
+        .maybeSingle();
 
       if (updateError) throw updateError;
 
       toast({
         title: autoSubmit ? "Time's Up!" : "Test Submitted",
-        description: "Your test has been submitted successfully",
+        description: submitted?.status === "graded"
+          ? "Your result is ready on your dashboard."
+          : "Your answers are with your teacher. Your result will show once they are marked.",
       });
 
       navigate("/dashboard/student");

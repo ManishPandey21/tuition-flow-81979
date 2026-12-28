@@ -1,4 +1,4 @@
-import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
+import { downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CalendarIcon, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, summariseAttendance } from "@/lib/attendance";
 
 interface Class {
   id: string;
@@ -64,6 +66,9 @@ const AttendanceReports = () => {
         from: startOfMonth(today),
         to: endOfMonth(today),
       });
+    } else if (reportType === "daily") {
+      const today = new Date();
+      setDateRange({ from: today, to: today });
     }
   }, [reportType]);
 
@@ -113,37 +118,28 @@ const AttendanceReports = () => {
 
       const studentIds = studentData.map(sc => sc.student_id);
 
-      const { data: attendanceData, error: attendanceError } = await supabase
-        .from("attendance_records")
-        .select("*")
-        .eq("class_id", selectedClass)
-        .gte("attendance_date", format(dateRange.from, "yyyy-MM-dd"))
-        .lte("attendance_date", format(dateRange.to, "yyyy-MM-dd"))
-        .in("student_id", studentIds);
-
-      if (attendanceError) throw attendanceError;
+      const attendanceData = await allRows((from, to) =>
+        supabase.from("attendance_records").select("student_id, status")
+          .eq("class_id", selectedClass)
+          .gte("attendance_date", format(dateRange.from, "yyyy-MM-dd"))
+          .lte("attendance_date", format(dateRange.to, "yyyy-MM-dd"))
+          .in("student_id", studentIds)
+          .order("id").range(from, to));
 
       const report: AttendanceReport[] = studentData.map(sc => {
         const student = sc.students as any;
-        const studentAttendance = attendanceData?.filter(a => a.student_id === student.id) || [];
-        
-        const total = studentAttendance.length;
-        const present = studentAttendance.filter(a => a.status === "present" || a.status === "late").length;
-        const absent = studentAttendance.filter(a => a.status === "absent").length;
-        const late = studentAttendance.filter(a => a.status === "late").length;
-        const excused = studentAttendance.filter(a => a.status === "excused").length;
-        const percentage = total > 0 ? (present / total) * 100 : 0;
+        const summary = summariseAttendance(attendanceData.filter(a => a.student_id === student.id));
 
         return {
           student_id: student.id,
           student_name: student.full_name,
           student_number: student.student_id,
-          total_days: total,
-          present,
-          absent,
-          late,
-          excused,
-          attendance_percentage: Math.round(percentage * 10) / 10,
+          total_days: summary.total,
+          present: summary.present,
+          absent: summary.absent,
+          late: summary.late,
+          excused: summary.excused,
+          attendance_percentage: summary.percentage,
         };
       });
 
@@ -257,6 +253,7 @@ const AttendanceReports = () => {
         )}
       </div>
 
+      {reportData.length > 0 && <p className="text-sm text-muted-foreground">{ATTENDANCE_RULE}</p>}
       {reportData.length > 0 && (
         <div className="border rounded-lg overflow-hidden">
           <Table>

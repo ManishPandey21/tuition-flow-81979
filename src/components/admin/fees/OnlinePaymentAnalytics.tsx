@@ -5,6 +5,8 @@ import { MissedPaymentCheck } from "./MissedPaymentCheck";
 import { toast } from "sonner";
 import { CreditCard, TrendingUp, Clock, CheckCircle, XCircle } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { format, parseISO } from "date-fns";
+import { allRows } from "@/lib/allRows";
 
 interface TransactionWithRefunds {
   amount: number;
@@ -43,12 +45,9 @@ export const OnlinePaymentAnalytics = () => {
   const fetchAnalytics = async () => {
     try {
       // Fetch payment transactions
-      const { data: transactions, error } = await supabase
-        .from("payment_transactions")
-        .select("*, payment_refunds(amount, status)")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
+      const transactions = await allRows((from, to) =>
+        supabase.from("payment_transactions").select("*, payment_refunds(amount, status)")
+          .order("created_at", { ascending: false }).order("id").range(from, to));
 
       // Calculate stats
       const successful = transactions?.filter((t) => t.status === "successful") || [];
@@ -71,17 +70,17 @@ export const OnlinePaymentAnalytics = () => {
       const last7Days = Array.from({ length: 7 }, (_, i) => {
         const date = new Date();
         date.setDate(date.getDate() - (6 - i));
-        return date.toISOString().split("T")[0];
+        return format(date, "yyyy-MM-dd");
       });
 
       const dailyData = last7Days.map((date) => {
         const dayTransactions = successful.filter(
-          (t) => t.created_at.split("T")[0] === date
+          (t) => format(new Date(t.created_at), "yyyy-MM-dd") === date
         );
         const dayAmount = dayTransactions.reduce((sum, t) => sum + netAmount(t), 0);
 
         return {
-          date: new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+          date: format(parseISO(date), "MMM d"),
           amount: dayAmount,
           count: dayTransactions.length,
         };

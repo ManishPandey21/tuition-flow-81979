@@ -12,6 +12,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { toast } from "sonner";
+import { allRows } from "@/lib/allRows";
+import { summariseAttendance } from "@/lib/attendance";
+import { paymentTotal, summariseCollections } from "@/lib/feeBalance";
+import { recentMonths } from "@/lib/recentMonths";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -65,41 +69,26 @@ const AdminDashboard = () => {
   const { data: financialData } = useQuery({
     queryKey: ['financial-data'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('fee_payments')
-        .select('amount, payment_date');
+      const data = await allRows((from, to) =>
+        supabase.from('fee_payments').select('amount, late_fee, payment_date').order('id').range(from, to));
       
-      if (error) throw error;
-      
-      const totalRevenue = data?.reduce((sum, payment) => sum + Number(payment.amount), 0) || 0;
+      const totalRevenue = data?.reduce((sum, payment) => sum + paymentTotal(payment), 0) || 0;
       const thisMonth = data?.filter(payment => {
         const paymentDate = new Date(payment.payment_date);
         const now = new Date();
         return paymentDate.getMonth() === now.getMonth() && paymentDate.getFullYear() === now.getFullYear();
-      }).reduce((sum, payment) => sum + Number(payment.amount), 0) || 0;
+      }).reduce((sum, payment) => sum + paymentTotal(payment), 0) || 0;
       
       return { totalRevenue, thisMonth };
     },
     enabled: !!user
   });
 
-  // Fetch fee defaulters count
-  const { data: defaultersCount = 0 } = useQuery({
-    queryKey: ['defaulters-count'],
-    queryFn: async () => {
-      const { data: studentFees, error } = await supabase
-        .from('student_fees')
-        .select('id, final_amount, student_id, fee_payments(amount)');
-      
-      if (error) throw error;
-      
-      const defaulters = studentFees?.filter(fee => {
-        const totalPaid = fee.fee_payments?.reduce((sum: number, payment: any) => sum + Number(payment.amount), 0) || 0;
-        return totalPaid < Number(fee.final_amount);
-      }).length || 0;
-      
-      return defaulters;
-    },
+  // Fetch dues and collection figures
+  const { data: collections } = useQuery({
+    queryKey: ['fee-collections'],
+    queryFn: async () => summariseCollections(await allRows((from, to) =>
+      supabase.from('student_fees').select('id, final_amount, student_id, fee_payments(amount)').order('id').range(from, to))),
     enabled: !!user
   });
 
@@ -107,17 +96,8 @@ const AdminDashboard = () => {
   const { data: attendanceStats } = useQuery({
     queryKey: ['attendance-stats'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('attendance_records')
-        .select('status');
-      
-      if (error) throw error;
-      
-      const total = data?.length || 0;
-      const present = data?.filter(record => record.status === 'present').length || 0;
-      const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-      
-      return { total, present, percentage };
+      return summariseAttendance(await allRows((from, to) =>
+        supabase.from('attendance_records').select('status').order('id').range(from, to)));
     },
     enabled: !!user
   });
@@ -142,24 +122,9 @@ const AdminDashboard = () => {
   const { data: enrollmentTrend = [] } = useQuery({
     queryKey: ['enrollment-trend'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('students')
-        .select('created_at, grade');
-      
-      if (error) throw error;
-      
-      // Group by month
-      const monthMap = new Map();
-      data?.forEach(student => {
-        const date = new Date(student.created_at);
-        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        monthMap.set(monthKey, (monthMap.get(monthKey) || 0) + 1);
-      });
-      
-      return Array.from(monthMap.entries())
-        .sort()
-        .slice(-6)
-        .map(([month, count]) => ({ month, count }));
+      const students = await allRows((from, to) =>
+        supabase.from('students').select('created_at').order('id').range(from, to));
+      return recentMonths(students, (student) => student.created_at).map(({ month, rows }) => ({ month, count: rows.length }));
     },
     enabled: !!user
   });
@@ -168,12 +133,8 @@ const AdminDashboard = () => {
   const { data: gradeDistribution = [] } = useQuery({
     queryKey: ['grade-distribution'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('students')
-        .select('grade')
-        .eq('enrollment_status', 'active');
-      
-      if (error) throw error;
+      const data = await allRows((from, to) =>
+        supabase.from('students').select('grade').eq('enrollment_status', 'active').order('id').range(from, to));
       
       const gradeMap = new Map();
       data?.forEach(student => {
@@ -275,7 +236,7 @@ const AdminDashboard = () => {
     try {
       toast.loading("Preparing payment report...");
       
-      const { data, error } = await supabase
+      const data = await allRows((from, to) => supabase
         .from('fee_payments')
         .select(`
           *,
@@ -284,9 +245,9 @@ const AdminDashboard = () => {
             fee_structures:fee_structure_id (name)
           )
         `)
-        .order('payment_date', { ascending: false });
-
-      if (error) throw error;
+        .order('payment_date', { ascending: false })
+        .order('id')
+        .range(from, to));
 
       const exportData = data?.map(payment => ({
         'Transaction ID': payment.transaction_id || 'N/A',
@@ -320,19 +281,19 @@ const AdminDashboard = () => {
     try {
       toast.loading("Preparing attendance data...");
       
-      const { data, error } = await supabase
+      const data = await allRows((from, to) => supabase
         .from('attendance_records')
         .select(`
           *,
           students:student_id (full_name, student_id, grade),
           classes:class_id (name, grade)
         `)
-        .order('attendance_date', { ascending: false });
-
-      if (error) throw error;
+        .order('attendance_date', { ascending: false })
+        .order('id')
+        .range(from, to));
 
       const exportData = data?.map(record => ({
-        'Date': new Date(record.attendance_date).toLocaleDateString(),
+        'Date': record.attendance_date,
         'Student ID': (record.students as any)?.student_id || 'N/A',
         'Student Name': (record.students as any)?.full_name || 'N/A',
         'Grade': (record.students as any)?.grade || 'N/A',
@@ -362,7 +323,7 @@ const AdminDashboard = () => {
     try {
       toast.loading("Preparing student records...");
       
-      const { data, error } = await supabase
+      const data = await allRows((from, to) => supabase
         .from('students')
         .select(`
           *,
@@ -370,9 +331,9 @@ const AdminDashboard = () => {
             classes:class_id (name, grade, section)
           )
         `)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to));
 
       const exportData = data?.map(student => ({
         'Student ID': student.student_id || 'N/A',
@@ -474,7 +435,7 @@ const AdminDashboard = () => {
             <CardContent>
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-2xl font-bold text-foreground">{defaultersCount}</div>
+                  <div className="text-2xl font-bold text-foreground">{collections?.studentsWithDues ?? 0}</div>
                   <p className="text-xs text-muted-foreground mt-1">Students with pending fees</p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => navigate("/admin/fees")}>
@@ -699,13 +660,13 @@ const AdminDashboard = () => {
                 <p className="text-2xl font-bold text-foreground mt-1">₹{(financialData?.thisMonth || 0).toLocaleString()}</p>
               </div>
               <div className="p-4 rounded-lg bg-muted">
-                <p className="text-sm text-muted-foreground">Defaulters</p>
-                <p className="text-2xl font-bold text-orange-700 mt-1">{defaultersCount}</p>
+                <p className="text-sm text-muted-foreground">Students with Dues</p>
+                <p className="text-2xl font-bold text-orange-700 mt-1">{collections?.studentsWithDues ?? 0}</p>
               </div>
               <div className="p-4 rounded-lg bg-muted">
-                <p className="text-sm text-muted-foreground">Collection Rate</p>
+                <p className="text-sm text-muted-foreground">Collected of Billed Fees</p>
                 <p className="text-2xl font-bold text-green-700 mt-1">
-                  {totalStudents > 0 ? Math.round(((totalStudents - defaultersCount) / totalStudents) * 100) : 0}%
+                  {collections?.collectionRate ?? 0}%
                 </p>
               </div>
             </div>

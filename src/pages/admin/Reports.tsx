@@ -1,48 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { User } from "@supabase/supabase-js";
-import { 
-  IndianRupee,
-  GraduationCap, 
-  BarChart3, 
-  FileText, 
-  Download, 
-  Calendar,
-  TrendingUp,
-  Users,
-  Plus,
-  Clock
-} from "lucide-react";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { IndianRupee, GraduationCap, Users } from "lucide-react";
 import FinancialReports from "@/components/reports/FinancialReports";
 import AcademicReports from "@/components/reports/AcademicReports";
 import AdministrativeReports from "@/components/reports/AdministrativeReports";
-import CustomReportBuilder from "@/components/reports/CustomReportBuilder";
-import ScheduledReports from "@/components/reports/ScheduledReports";
 
 const Reports = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
+  const user = useCurrentUser();
   const [activeTab, setActiveTab] = useState("financial");
-
-  // Fetch saved reports
-  const { data: savedReports = [] } = useQuery({
-    queryKey: ['report-configurations'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('report_configurations')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      return data || [];
-    }
-  });
 
   const reportCategories = [
     {
@@ -62,18 +29,6 @@ const Reports = () => {
       title: 'Administrative Reports',
       description: 'Enrollment, teacher performance, and operations',
       icon: Users
-    },
-    {
-      id: 'custom',
-      title: 'Custom Reports',
-      description: 'Build your own custom reports',
-      icon: FileText
-    },
-    {
-      id: 'scheduled',
-      title: 'Scheduled Reports',
-      description: 'Automated and recurring reports',
-      icon: Clock
     }
   ];
 
@@ -84,58 +39,14 @@ const Reports = () => {
           <div>
             <h1 className="text-3xl font-bold text-foreground">Reports & Analytics</h1>
             <p className="text-muted-foreground mt-2">
-              Generate comprehensive reports and export data
+              View figures and export them to Excel
             </p>
           </div>
-          <Button onClick={() => setActiveTab('custom')}>
-            <Plus className="w-4 h-4 mr-2" />
-            New Report
-          </Button>
-        </div>
-
-        {/* Quick Stats */}
-        <div className="grid md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Saved Reports</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{savedReports.length}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Scheduled Reports</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {savedReports.filter(r => r.report_type === 'scheduled').length}
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">24</div>
-              <p className="text-xs text-muted-foreground">Reports generated</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Export Count</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">156</div>
-              <p className="text-xs text-muted-foreground">Total exports</p>
-            </CardContent>
-          </Card>
         </div>
 
         {/* Report Categories */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
+          <TabsList className="grid h-auto w-full grid-cols-3">
             {reportCategories.map(category => (
               <TabsTrigger key={category.id} value={category.id}>
                 {category.title.split(' ')[0]}
@@ -155,13 +66,6 @@ const Reports = () => {
             <AdministrativeReports />
           </TabsContent>
 
-          <TabsContent value="custom" className="space-y-4">
-            <CustomReportBuilder />
-          </TabsContent>
-
-          <TabsContent value="scheduled" className="space-y-4">
-            <ScheduledReports />
-          </TabsContent>
         </Tabs>
       </div>
     </DashboardLayout>

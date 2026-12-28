@@ -7,17 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { TrendingUp, TrendingDown, Award, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-
-interface PerformanceData {
-  testId: string;
-  testTitle: string;
-  subject: string;
-  topic: string;
-  date: string;
-  percentage: number;
-  grade: string;
-  classAverage: number;
-}
+import { loadMarkedResults, type MarkedResult } from "@/lib/testResults";
 
 interface SubjectStats {
   subject: string;
@@ -29,14 +19,12 @@ interface SubjectStats {
 
 export default function PerformanceAnalytics() {
   const user = useCurrentUser();
-  const [performanceData, setPerformanceData] = useState<PerformanceData[]>([]);
+  const [performanceData, setPerformanceData] = useState<MarkedResult[]>([]);
   const [subjectStats, setSubjectStats] = useState<SubjectStats[]>([]);
   const [overallStats, setOverallStats] = useState({
     averageScore: 0,
     totalTests: 0,
     improvement: 0,
-    rank: 0,
-    totalStudents: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -58,97 +46,7 @@ export default function PerformanceAnalytics() {
 
       if (!student) return;
 
-      // Get test submissions
-      const { data: submissions } = await supabase
-        .from("test_submissions")
-        .select(`
-          *,
-          tests (
-            id,
-            title,
-            subject,
-            topic,
-            class_id,
-            created_at
-          )
-        `)
-        .eq("student_id", student.id)
-        .eq("status", "submitted")
-        .order("submitted_at", { ascending: true });
-
-      // Get offline test scores
-      const { data: offlineScores } = await supabase
-        .from("offline_test_scores")
-        .select(`
-          *,
-          tests (
-            id,
-            title,
-            subject,
-            topic,
-            class_id,
-            created_at
-          )
-        `)
-        .eq("student_id", student.id)
-        .order("created_at", { ascending: true });
-
-      // Combine and process data
-      const allPerformance: PerformanceData[] = [];
-
-      // Process submissions
-      for (const sub of submissions || []) {
-        if (sub.tests) {
-          // Calculate class average
-          const { data: classSubmissions } = await supabase
-            .from("test_submissions")
-            .select("percentage")
-            .eq("test_id", sub.tests.id)
-            .eq("status", "submitted")
-            .not("percentage", "is", null);
-
-          const classAvg = classSubmissions
-            ? classSubmissions.reduce((sum, s) => sum + (s.percentage || 0), 0) / classSubmissions.length
-            : 0;
-
-          allPerformance.push({
-            testId: sub.tests.id,
-            testTitle: sub.tests.title,
-            subject: sub.tests.subject,
-            topic: sub.tests.topic || "",
-            date: sub.submitted_at || sub.tests.created_at,
-            percentage: sub.percentage || 0,
-            grade: sub.grade || "",
-            classAverage: classAvg,
-          });
-        }
-      }
-
-      // Process offline scores
-      for (const score of offlineScores || []) {
-        if (score.tests) {
-          const { data: classScores } = await supabase
-            .from("offline_test_scores")
-            .select("percentage")
-            .eq("test_id", score.tests.id);
-
-          const classAvg = classScores
-            ? classScores.reduce((sum, s) => sum + (s.percentage || 0), 0) / classScores.length
-            : 0;
-
-          allPerformance.push({
-            testId: score.tests.id,
-            testTitle: score.tests.title,
-            subject: score.tests.subject,
-            topic: score.tests.topic || "",
-            date: score.created_at || score.tests.created_at,
-            percentage: score.percentage || 0,
-            grade: score.grade || "",
-            classAverage: classAvg,
-          });
-        }
-      }
-
+      const allPerformance = await loadMarkedResults({ studentIds: [student.id] });
       setPerformanceData(allPerformance);
 
       // Calculate subject-wise stats
@@ -174,7 +72,7 @@ export default function PerformanceAnalytics() {
         const average = data.scores.reduce((a, b) => a + b, 0) / data.scores.length;
         const firstHalf = data.scores.slice(0, Math.floor(data.scores.length / 2));
         const secondHalf = data.scores.slice(Math.floor(data.scores.length / 2));
-        const trend = secondHalf.length > 0
+        const trend = firstHalf.length > 0
           ? (secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length) -
             (firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length)
           : 0;
@@ -215,8 +113,6 @@ export default function PerformanceAnalytics() {
         averageScore,
         totalTests,
         improvement,
-        rank: 0,
-        totalStudents: 0,
       });
 
       setIsLoading(false);
@@ -230,7 +126,6 @@ export default function PerformanceAnalytics() {
     return performanceData.map((p) => ({
       date: new Date(p.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       score: p.percentage,
-      classAvg: p.classAverage,
     }));
   };
 
@@ -325,7 +220,6 @@ export default function PerformanceAnalytics() {
         <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="trends">Performance Trends</TabsTrigger>
           <TabsTrigger value="subjects">Subject Analysis</TabsTrigger>
-          <TabsTrigger value="comparison">vs Class Average</TabsTrigger>
           <TabsTrigger value="weak-areas">Weak Areas</TabsTrigger>
         </TabsList>
 
@@ -344,7 +238,6 @@ export default function PerformanceAnalytics() {
                   <Tooltip />
                   <Legend />
                   <Line type="monotone" dataKey="score" stroke="hsl(var(--primary))" name="Your Score" strokeWidth={2} />
-                  <Line type="monotone" dataKey="classAvg" stroke="hsl(var(--muted-foreground))" name="Class Average" strokeDasharray="5 5" />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
@@ -428,28 +321,6 @@ export default function PerformanceAnalytics() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
-
-        <TabsContent value="comparison">
-          <Card>
-            <CardHeader>
-              <CardTitle>Performance vs Class Average</CardTitle>
-              <CardDescription>Compare your performance with class average</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={performanceData.slice(-10)}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="testTitle" angle={-45} textAnchor="end" height={100} />
-                  <YAxis domain={[0, 100]} />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="percentage" fill="hsl(var(--primary))" name="Your Score" />
-                  <Bar dataKey="classAverage" fill="hsl(var(--muted-foreground))" name="Class Average" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value="weak-areas">

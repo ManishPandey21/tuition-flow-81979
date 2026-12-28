@@ -12,12 +12,11 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, FileText, Download } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { average } from "@/lib/testResults";
 
 interface Submission {
   id: string;
   student_id: string;
-  started_at: string;
-  submitted_at: string;
   status: string;
   obtained_marks: number;
   total_marks: number;
@@ -29,10 +28,28 @@ interface Submission {
   };
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  in_progress: "In progress",
+  submitted: "Awaiting marking",
+  graded: "Marked",
+  offline: "Offline",
+};
+
+const isMarked = (submission: Submission) => submission.status === "graded" || submission.status === "offline";
+
+const SCORE_BANDS = [
+  { label: "90-100%", from: 90, to: Infinity },
+  { label: "80-89%", from: 80, to: 90 },
+  { label: "70-79%", from: 70, to: 80 },
+  { label: "60-69%", from: 60, to: 70 },
+  { label: "Below 60%", from: -Infinity, to: 60 },
+];
+
 interface TestStats {
   totalStudents: number;
-  submitted: number;
-  pending: number;
+  marked: number;
+  waiting: number;
+  inProgress: number;
   averageScore: number;
   highestScore: number;
   lowestScore: number;
@@ -50,8 +67,9 @@ export default function TestResults() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [stats, setStats] = useState<TestStats>({
     totalStudents: 0,
-    submitted: 0,
-    pending: 0,
+    marked: 0,
+    waiting: 0,
+    inProgress: 0,
     averageScore: 0,
     highestScore: 0,
     lowestScore: 0,
@@ -87,19 +105,28 @@ export default function TestResults() {
         .order("submitted_at", { ascending: false, nullsFirst: false });
 
       if (submissionsError) throw submissionsError;
-      setSubmissions(submissionsData || []);
+
+      const { data: offlineData, error: offlineError } = await supabase
+        .from("offline_test_scores")
+        .select("*, students(full_name, student_id)")
+        .eq("test_id", testId);
+      if (offlineError) throw offlineError;
+
+      const results: Submission[] = [
+        ...submissionsData,
+        ...offlineData.map((score) => ({ ...score, status: "offline" })),
+      ];
+      setSubmissions(results);
 
       // Calculate statistics
-      const submitted = submissionsData?.filter((s) => s.status === "submitted") || [];
-      const scores = submitted
-        .filter((s) => s.percentage !== null)
-        .map((s) => s.percentage);
+      const scores = results.filter(isMarked).map((s) => Number(s.percentage ?? 0));
 
       setStats({
-        totalStudents: submissionsData?.length || 0,
-        submitted: submitted.length,
-        pending: (submissionsData?.length || 0) - submitted.length,
-        averageScore: scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0,
+        totalStudents: new Set(results.map((s) => s.student_id)).size,
+        marked: scores.length,
+        waiting: results.filter((s) => s.status === "submitted").length,
+        inProgress: results.filter((s) => s.status === "in_progress").length,
+        averageScore: average(scores),
         highestScore: scores.length > 0 ? Math.max(...scores) : 0,
         lowestScore: scores.length > 0 ? Math.min(...scores) : 0,
       });
@@ -128,10 +155,10 @@ export default function TestResults() {
       ...submissions.map((s) => [
         s.students.student_id,
         s.students.full_name,
-        s.status,
-        s.obtained_marks || "-",
+        STATUS_LABELS[s.status] ?? s.status,
+        s.obtained_marks ?? "-",
         s.total_marks,
-        s.percentage ? `${s.percentage.toFixed(2)}%` : "-",
+        s.percentage != null ? `${s.percentage.toFixed(2)}%` : "-",
         s.grade || "-",
       ]),
     ];
@@ -189,12 +216,12 @@ export default function TestResults() {
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+                <CardTitle className="text-sm font-medium">Students Who Took It</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{stats.totalStudents}</div>
                 <p className="text-xs text-muted-foreground">
-                  {stats.submitted} submitted, {stats.pending} pending
+                  {stats.marked} marked, {stats.waiting} awaiting marking, {stats.inProgress} in progress
                 </p>
               </CardContent>
             </Card>
@@ -205,7 +232,7 @@ export default function TestResults() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{stats.averageScore.toFixed(2)}%</div>
-                <p className="text-xs text-muted-foreground">Class average</p>
+                <p className="text-xs text-muted-foreground">Marked results only</p>
               </CardContent>
             </Card>
 
@@ -259,7 +286,7 @@ export default function TestResults() {
                               : "outline"
                           }
                         >
-                          {submission.status}
+                          {STATUS_LABELS[submission.status] ?? submission.status}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -280,12 +307,14 @@ export default function TestResults() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Button aria-label="Open submission"
+                        <Button aria-label={submission.status === "offline" ? "Edit offline scores" : "Open submission"}
                           variant="ghost"
                           size="sm"
                           onClick={() =>
                             navigate(
-                              `/teacher/test-results/${testId}/submission/${submission.id}`
+                              submission.status === "offline"
+                                ? `/teacher/offline-scores/${testId}`
+                                : `/teacher/test-results/${testId}/submission/${submission.id}`
                             )
                           }
                         >
@@ -311,120 +340,22 @@ export default function TestResults() {
                 <div>
                   <h3 className="font-semibold mb-2">Score Distribution</h3>
                   <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 text-sm">90-100%</div>
-                      <div className="flex-1 bg-secondary rounded-full h-2">
-                        <div
-                          className="bg-primary h-2 rounded-full"
-                          style={{
-                            width: `${
-                              (submissions.filter(
-                                (s) => s.percentage >= 90 && s.percentage <= 100
-                              ).length /
-                                submissions.length) *
-                              100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                      <div className="w-12 text-sm text-right">
-                        {
-                          submissions.filter(
-                            (s) => s.percentage >= 90 && s.percentage <= 100
-                          ).length
-                        }
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 text-sm">80-89%</div>
-                      <div className="flex-1 bg-secondary rounded-full h-2">
-                        <div
-                          className="bg-primary h-2 rounded-full"
-                          style={{
-                            width: `${
-                              (submissions.filter(
-                                (s) => s.percentage >= 80 && s.percentage < 90
-                              ).length /
-                                submissions.length) *
-                              100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                      <div className="w-12 text-sm text-right">
-                        {
-                          submissions.filter(
-                            (s) => s.percentage >= 80 && s.percentage < 90
-                          ).length
-                        }
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 text-sm">70-79%</div>
-                      <div className="flex-1 bg-secondary rounded-full h-2">
-                        <div
-                          className="bg-primary h-2 rounded-full"
-                          style={{
-                            width: `${
-                              (submissions.filter(
-                                (s) => s.percentage >= 70 && s.percentage < 80
-                              ).length /
-                                submissions.length) *
-                              100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                      <div className="w-12 text-sm text-right">
-                        {
-                          submissions.filter(
-                            (s) => s.percentage >= 70 && s.percentage < 80
-                          ).length
-                        }
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 text-sm">60-69%</div>
-                      <div className="flex-1 bg-secondary rounded-full h-2">
-                        <div
-                          className="bg-primary h-2 rounded-full"
-                          style={{
-                            width: `${
-                              (submissions.filter(
-                                (s) => s.percentage >= 60 && s.percentage < 70
-                              ).length /
-                                submissions.length) *
-                              100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                      <div className="w-12 text-sm text-right">
-                        {
-                          submissions.filter(
-                            (s) => s.percentage >= 60 && s.percentage < 70
-                          ).length
-                        }
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 text-sm">Below 60%</div>
-                      <div className="flex-1 bg-secondary rounded-full h-2">
-                        <div
-                          className="bg-destructive h-2 rounded-full"
-                          style={{
-                            width: `${
-                              (submissions.filter((s) => s.percentage < 60).length /
-                                submissions.length) *
-                              100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                      <div className="w-12 text-sm text-right">
-                        {submissions.filter((s) => s.percentage < 60).length}
-                      </div>
-                    </div>
+                    {SCORE_BANDS.map((band) => {
+                      const marked = submissions.filter(isMarked);
+                      const count = marked.filter((s) => s.percentage >= band.from && s.percentage < band.to).length;
+                      return (
+                        <div key={band.label} className="flex items-center gap-2">
+                          <div className="w-24 text-sm">{band.label}</div>
+                          <div className="flex-1 bg-secondary rounded-full h-2">
+                            <div
+                              className={`${band.to === 60 ? "bg-destructive" : "bg-primary"} h-2 rounded-full`}
+                              style={{ width: `${marked.length ? (count / marked.length) * 100 : 0}%` }}
+                            />
+                          </div>
+                          <div className="w-12 text-sm text-right">{count}</div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

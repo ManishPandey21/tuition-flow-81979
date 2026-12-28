@@ -2,24 +2,15 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format } from "date-fns";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, TrendingUp, TrendingDown } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, attendanceByStudent, monthBounds } from "@/lib/attendance";
 
-interface StudentRanking {
-  studentId: string;
-  studentName: string;
-  studentCode: string;
-  totalDays: number;
-  presentDays: number;
-  absentDays: number;
-  lateDays: number;
-  attendancePercentage: number;
-  rank: number;
-  trend: "up" | "down" | "stable";
-}
+type StudentRanking = ReturnType<typeof attendanceByStudent>[number] & { rank: number };
 
 const AttendanceRanking = () => {
   const [rankings, setRankings] = useState<StudentRanking[]>([]);
@@ -57,70 +48,23 @@ const AttendanceRanking = () => {
   const fetchRankings = async () => {
     setLoading(true);
     try {
-      const monthStart = format(startOfMonth(new Date()), "yyyy-MM-dd");
-      const monthEnd = format(endOfMonth(new Date()), "yyyy-MM-dd");
+      const { from: monthStart, to: monthEnd } = monthBounds(new Date());
 
-      // Build query
-      let query = supabase
-        .from("attendance_records")
-        .select(`
-          student_id,
-          status,
-          attendance_date,
-          students!inner(
-            id,
-            full_name,
-            student_id
-          )
-        `)
-        .gte("attendance_date", monthStart)
-        .lte("attendance_date", monthEnd);
-
-      if (selectedClass !== "all") {
-        query = query.eq("class_id", selectedClass);
-      }
-
-      const { data: records, error } = await query;
-
-      if (error) throw error;
-
-      // Process rankings
-      const studentMap = new Map<string, any>();
-      records?.forEach((record: any) => {
-        const studentId = record.student_id;
-        if (!studentMap.has(studentId)) {
-          studentMap.set(studentId, {
-            studentId: studentId,
-            studentName: record.students.full_name,
-            studentCode: record.students.student_id,
-            totalDays: 0,
-            presentDays: 0,
-            absentDays: 0,
-            lateDays: 0,
-          });
-        }
-        const stats = studentMap.get(studentId);
-        stats.totalDays++;
-        if (record.status === "present") stats.presentDays++;
-        else if (record.status === "absent") stats.absentDays++;
-        else if (record.status === "late") stats.lateDays++;
+      const records = await allRows((from, to) => {
+        let query = supabase.from("attendance_records")
+          .select("student_id, status, students!inner(full_name, student_id)")
+          .gte("attendance_date", monthStart).lte("attendance_date", monthEnd);
+        if (selectedClass !== "all") query = query.eq("class_id", selectedClass);
+        return query.order("id").range(from, to);
       });
 
-      // Calculate percentages and rank
-      const rankingsData: StudentRanking[] = Array.from(studentMap.values())
-        .map((stats) => ({
-          ...stats,
-          attendancePercentage:
-            stats.totalDays > 0
-              ? Math.round(((stats.presentDays + stats.lateDays) / stats.totalDays) * 100)
-              : 0,
-          trend: Math.random() > 0.5 ? "up" : Math.random() > 0.5 ? "down" : "stable",
-          rank: 0,
-        }))
-        .sort((a, b) => b.attendancePercentage - a.attendancePercentage)
-        .map((item, index) => ({ ...item, rank: index + 1 }));
-
-      setRankings(rankingsData);
+      // Students with the same percentage share a rank.
+      const ranked = attendanceByStudent(records).filter((student) => student.counted > 0)
+        .sort((a, b) => b.percentage - a.percentage || a.studentName.localeCompare(b.studentName));
+      setRankings(ranked.map((student) => ({
+        ...student,
+        rank: ranked.findIndex((other) => other.percentage === student.percentage) + 1,
+      })));
     } catch (error: any) {
       toast({
         title: "Error",
@@ -151,7 +95,7 @@ const AttendanceRanking = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold">Student Attendance Ranking</h2>
-          <p className="text-muted-foreground">Students ranked by attendance percentage</p>
+          <p className="text-muted-foreground">Students ranked by attendance percentage. {ATTENDANCE_RULE}</p>
         </div>
         <Select value={selectedClass} onValueChange={setSelectedClass}>
           <SelectTrigger className="w-[200px]" aria-label="Select class">
@@ -185,13 +129,12 @@ const AttendanceRanking = () => {
                 <TableHead className="text-center">Late</TableHead>
                 <TableHead className="text-center">Attendance %</TableHead>
                 <TableHead className="text-center">Performance</TableHead>
-                <TableHead className="text-center">Trend</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rankings.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                     No attendance records found
                   </TableCell>
                 </TableRow>
@@ -207,23 +150,18 @@ const AttendanceRanking = () => {
                     <TableCell className="font-mono text-sm">{student.studentCode}</TableCell>
                     <TableCell className="font-medium">{student.studentName}</TableCell>
                     <TableCell className="text-center">
-                      <span className="text-green-700 font-semibold">{student.presentDays}</span>
+                      <span className="text-green-700 font-semibold">{student.present}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-red-700 font-semibold">{student.absentDays}</span>
+                      <span className="text-red-700 font-semibold">{student.absent}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-yellow-800 font-semibold">{student.lateDays}</span>
+                      <span className="text-yellow-800 font-semibold">{student.late}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-lg font-bold">{student.attendancePercentage}%</span>
+                      <span className="text-lg font-bold">{student.percentage}%</span>
                     </TableCell>
-                    <TableCell className="text-center">{getAttendanceBadge(student.attendancePercentage)}</TableCell>
-                    <TableCell className="text-center">
-                      {student.trend === "up" && <TrendingUp className="h-4 w-4 text-green-700 mx-auto" />}
-                      {student.trend === "down" && <TrendingDown className="h-4 w-4 text-red-700 mx-auto" />}
-                      {student.trend === "stable" && <span className="text-muted-foreground">-</span>}
-                    </TableCell>
+                    <TableCell className="text-center">{getAttendanceBadge(student.percentage)}</TableCell>
                   </TableRow>
                 ))
               )}

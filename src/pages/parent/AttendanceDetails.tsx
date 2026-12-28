@@ -8,7 +8,8 @@ import { Calendar } from "@/components/ui/calendar";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format, parseISO } from "date-fns";
+import { ATTENDANCE_RULE, monthBounds, summariseAttendance } from "@/lib/attendance";
 
 export default function AttendanceDetails() {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function AttendanceDetails() {
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [stats, setStats] = useState({ present: 0, absent: 0, late: 0, total: 0 });
+  const stats = summariseAttendance(attendanceRecords);
 
   useEffect(() => {
     checkAuth();
@@ -83,28 +84,20 @@ export default function AttendanceDetails() {
 
   const fetchAttendanceData = async () => {
     try {
-      const start = startOfMonth(selectedDate);
-      const end = endOfMonth(selectedDate);
+      const { from, to } = monthBounds(selectedDate);
 
       const { data, error } = await supabase
         .from("attendance_records")
         .select("*")
         .eq("student_id", selectedChildId)
-        .gte("attendance_date", format(start, "yyyy-MM-dd"))
-        .lte("attendance_date", format(end, "yyyy-MM-dd"))
+        .gte("attendance_date", from)
+        .lte("attendance_date", to)
         .order("attendance_date", { ascending: false });
 
       if (error) throw error;
 
       setAttendanceRecords(data || []);
       
-      // Calculate stats
-      const present = data?.filter(r => r.status === "present").length || 0;
-      const absent = data?.filter(r => r.status === "absent").length || 0;
-      const late = data?.filter(r => r.status === "late").length || 0;
-      const total = data?.length || 0;
-
-      setStats({ present, absent, late, total });
     } catch (err: any) {
       toast({ 
         title: "Error loading attendance", 
@@ -114,16 +107,8 @@ export default function AttendanceDetails() {
     }
   };
 
-  const getAttendanceColor = (date: Date) => {
-    const record = attendanceRecords.find(
-      r => format(new Date(r.attendance_date), "yyyy-MM-dd") === format(date, "yyyy-MM-dd")
-    );
-    if (!record) return "";
-    if (record.status === "present") return "bg-green-100 hover:bg-green-200";
-    if (record.status === "absent") return "bg-red-100 hover:bg-red-200";
-    if (record.status === "late") return "bg-yellow-100 hover:bg-yellow-200";
-    return "";
-  };
+  const daysMarked = (status: string) =>
+    attendanceRecords.filter((record) => record.status === status).map((record) => parseISO(record.attendance_date));
 
   const selectedChild = children.find((c) => c.student_id === selectedChildId);
 
@@ -166,7 +151,7 @@ export default function AttendanceDetails() {
             </Card>
           )}
 
-          <div className="grid gap-6 md:grid-cols-4 mb-6">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5 mb-6">
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium">Present</CardTitle>
@@ -193,12 +178,21 @@ export default function AttendanceDetails() {
             </Card>
             <Card>
               <CardHeader>
+                <CardTitle className="text-sm font-medium">Excused</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.excused}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
                 <CardTitle className="text-sm font-medium">Percentage</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {stats.total > 0 ? ((stats.present / stats.total) * 100).toFixed(1) : 0}%
+                  {stats.percentage}%
                 </div>
+                <p className="text-xs text-muted-foreground">{ATTENDANCE_RULE}</p>
               </CardContent>
             </Card>
           </div>
@@ -217,29 +211,16 @@ export default function AttendanceDetails() {
                   onMonthChange={setSelectedDate}
                   className="rounded-md border"
                   modifiers={{
-                    present: (date) => {
-                      const record = attendanceRecords.find(
-                        r => format(new Date(r.attendance_date), "yyyy-MM-dd") === format(date, "yyyy-MM-dd")
-                      );
-                      return record?.status === "present";
-                    },
-                    absent: (date) => {
-                      const record = attendanceRecords.find(
-                        r => format(new Date(r.attendance_date), "yyyy-MM-dd") === format(date, "yyyy-MM-dd")
-                      );
-                      return record?.status === "absent";
-                    },
-                    late: (date) => {
-                      const record = attendanceRecords.find(
-                        r => format(new Date(r.attendance_date), "yyyy-MM-dd") === format(date, "yyyy-MM-dd")
-                      );
-                      return record?.status === "late";
-                    },
+                    present: daysMarked("present"),
+                    absent: daysMarked("absent"),
+                    late: daysMarked("late"),
+                    excused: daysMarked("excused"),
                   }}
                   modifiersStyles={{
                     present: { backgroundColor: "rgb(134 239 172)", color: "rgb(22 101 52)" },
                     absent: { backgroundColor: "rgb(252 165 165)", color: "rgb(127 29 29)" },
                     late: { backgroundColor: "rgb(253 224 71)", color: "rgb(113 63 18)" },
+                    excused: { backgroundColor: "rgb(203 213 225)", color: "rgb(30 41 59)" },
                   }}
                 />
               </CardContent>
@@ -254,7 +235,7 @@ export default function AttendanceDetails() {
                   {attendanceRecords.slice(0, 10).map((record) => (
                     <div key={record.id} className="flex items-center justify-between p-3 border rounded-lg">
                       <div>
-                        <p className="font-medium">{format(new Date(record.attendance_date), "PPP")}</p>
+                        <p className="font-medium">{format(parseISO(record.attendance_date), "PPP")}</p>
                         {record.notes && (
                           <p className="text-sm text-muted-foreground">{record.notes}</p>
                         )}
@@ -262,6 +243,7 @@ export default function AttendanceDetails() {
                       <div className={`px-3 py-1 rounded-full text-sm font-medium ${
                         record.status === "present" ? "bg-green-100 text-green-800" :
                         record.status === "absent" ? "bg-red-100 text-red-800" :
+                        record.status === "excused" ? "bg-slate-200 text-slate-800" :
                         "bg-yellow-100 text-yellow-800"
                       }`}>
                         {record.status}

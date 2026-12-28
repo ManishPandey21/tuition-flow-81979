@@ -11,6 +11,7 @@ import { usePortalRole } from "@/components/RequireRole";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save } from "lucide-react";
+import { letterGrade, marksInRange } from "@/lib/testResults";
 
 interface Student {
   id: string;
@@ -20,7 +21,7 @@ interface Student {
 
 interface Score {
   student_id: string;
-  obtained_marks: number;
+  obtained_marks?: number;
   remarks: string;
 }
 
@@ -98,7 +99,7 @@ export default function OfflineScoreEntry() {
     }
   };
 
-  const handleScoreChange = (studentId: string, obtainedMarks: number) => {
+  const handleScoreChange = (studentId: string, obtainedMarks: number | undefined) => {
     setScores((prev) => ({
       ...prev,
       [studentId]: {
@@ -120,17 +121,19 @@ export default function OfflineScoreEntry() {
     }));
   };
 
-  const calculateGrade = (percentage: number) => {
-    if (percentage >= 90) return "A+";
-    if (percentage >= 80) return "A";
-    if (percentage >= 70) return "B+";
-    if (percentage >= 60) return "B";
-    if (percentage >= 50) return "C";
-    if (percentage >= 40) return "D";
-    return "F";
-  };
-
   const handleSave = async () => {
+    const outOfRange = students.find((student) => {
+      const marks = scores[student.id]?.obtained_marks;
+      return marks !== undefined && !marksInRange(marks, test.total_marks);
+    });
+    if (outOfRange) {
+      toast({
+        title: "Check the marks",
+        description: `${outOfRange.full_name}'s marks must be from 0 to ${test.total_marks}.`,
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSaving(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -147,7 +150,7 @@ export default function OfflineScoreEntry() {
             obtained_marks: score.obtained_marks,
             total_marks: test.total_marks,
             percentage: percentage,
-            grade: calculateGrade(percentage),
+            grade: letterGrade(percentage),
             remarks: score.remarks || null,
             entered_by: user.id,
           };
@@ -248,9 +251,10 @@ export default function OfflineScoreEntry() {
             <TableBody>
               {students.map((student) => {
                 const score = scores[student.id];
-                const obtainedMarks = score?.obtained_marks || 0;
-                const percentage = (obtainedMarks / test.total_marks) * 100;
-                const grade = calculateGrade(percentage);
+                const obtainedMarks = score?.obtained_marks;
+                const entered = obtainedMarks !== undefined;
+                const percentage = ((obtainedMarks ?? 0) / test.total_marks) * 100;
+                const grade = letterGrade(percentage);
 
                 return (
                   <TableRow key={student.id}>
@@ -258,22 +262,25 @@ export default function OfflineScoreEntry() {
                     <TableCell>{student.full_name}</TableCell>
                     <TableCell>
                       <Input
+                        aria-label={`Marks for ${student.full_name}`}
                         type="number"
+                        step="any"
                         min="0"
                         max={test.total_marks}
-                        value={obtainedMarks}
+                        value={obtainedMarks ?? ""}
                         onChange={(e) =>
-                          handleScoreChange(student.id, parseFloat(e.target.value) || 0)
+                          handleScoreChange(student.id, e.target.value === "" ? undefined : parseFloat(e.target.value))
                         }
                         className="w-24"
                       />
                     </TableCell>
                     <TableCell>
-                      {obtainedMarks > 0 ? `${percentage.toFixed(2)}%` : "-"}
+                      {entered ? `${percentage.toFixed(2)}%` : "-"}
                     </TableCell>
-                    <TableCell>{obtainedMarks > 0 ? grade : "-"}</TableCell>
+                    <TableCell>{entered ? grade : "-"}</TableCell>
                     <TableCell>
                       <Input
+                        aria-label={`Remarks for ${student.full_name}`}
                         placeholder="Optional remarks"
                         value={score?.remarks || ""}
                         onChange={(e) => handleRemarksChange(student.id, e.target.value)}

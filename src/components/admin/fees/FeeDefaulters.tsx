@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Download } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { allRows } from "@/lib/allRows";
+import { unpaidBalance } from "@/lib/feeBalance";
 
 type Defaulter = {
   student_id: string;
@@ -28,41 +30,21 @@ export const FeeDefaulters = () => {
 
   const fetchDefaulters = async () => {
     try {
-      // Get all student fees
-      const { data: studentFees } = await supabase
-        .from("student_fees")
-        .select(`
+      const studentFees = await allRows((from, to) =>
+        supabase.from("student_fees").select(`
           id,
           student_id,
           final_amount,
+          fee_payments(amount),
           student:students(student_id, full_name, grade, email, phone),
           fee_structure:fee_structures(name)
-        `);
-
-      if (!studentFees) {
-        setIsLoading(false);
-        return;
-      }
-
-      // Get all payments
-      const { data: payments } = await supabase
-        .from("fee_payments")
-        .select("student_fee_id, amount");
-
-      const paymentsByFee = (payments || []).reduce((acc, payment) => {
-        if (!acc[payment.student_fee_id]) {
-          acc[payment.student_fee_id] = 0;
-        }
-        acc[payment.student_fee_id] += parseFloat(payment.amount.toString());
-        return acc;
-      }, {} as { [key: string]: number });
+        `).order("id").range(from, to));
 
       // Calculate defaulters
       const defaulterMap = new Map<string, Defaulter>();
 
       studentFees.forEach((fee) => {
-        const paid = paymentsByFee[fee.id] || 0;
-        const outstanding = parseFloat(fee.final_amount.toString()) - paid;
+        const outstanding = unpaidBalance(fee);
 
         if (outstanding > 0 && fee.student) {
           const studentId = fee.student_id;

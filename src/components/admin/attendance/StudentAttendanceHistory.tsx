@@ -6,8 +6,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Calendar } from "lucide-react";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, summariseAttendance } from "@/lib/attendance";
 
 interface Student {
   id: string;
@@ -24,7 +26,7 @@ interface AttendanceRecord {
   notes: string | null;
   classes: {
     name: string;
-  };
+  } | null;
 }
 
 const StudentAttendanceHistory = () => {
@@ -66,21 +68,12 @@ const StudentAttendanceHistory = () => {
   const fetchAttendanceHistory = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("attendance_records")
-        .select(`
-          *,
-          classes (
-            name
-          )
-        `)
-        .eq("student_id", selectedStudent)
-        .order("attendance_date", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-
-      setAttendanceRecords(data || []);
+      const data = await allRows((from, to) =>
+        supabase.from("attendance_records").select("*, classes(name)")
+          .eq("student_id", selectedStudent)
+          .order("attendance_date", { ascending: false }).order("id")
+          .range(from, to));
+      setAttendanceRecords(data);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -107,17 +100,7 @@ const StudentAttendanceHistory = () => {
     }
   };
 
-  const calculateStats = () => {
-    const total = attendanceRecords.length;
-    const present = attendanceRecords.filter(r => r.status === "present" || r.status === "late").length;
-    const absent = attendanceRecords.filter(r => r.status === "absent").length;
-    const late = attendanceRecords.filter(r => r.status === "late").length;
-    const attendancePercentage = total > 0 ? ((present / total) * 100).toFixed(1) : "0";
-
-    return { total, present, absent, late, attendancePercentage };
-  };
-
-  const stats = calculateStats();
+  const stats = summariseAttendance(attendanceRecords);
 
   return (
     <div className="space-y-4">
@@ -139,7 +122,7 @@ const StudentAttendanceHistory = () => {
 
       {selectedStudent && attendanceRecords.length > 0 && (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
             <Card>
               <CardHeader className="pb-3">
                 <CardDescription>Total Days</CardDescription>
@@ -166,12 +149,19 @@ const StudentAttendanceHistory = () => {
             </Card>
             <Card>
               <CardHeader className="pb-3">
+                <CardDescription>Excused</CardDescription>
+                <CardTitle className="text-3xl">{stats.excused}</CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-3">
                 <CardDescription>Attendance %</CardDescription>
-                <CardTitle className="text-3xl">{stats.attendancePercentage}%</CardTitle>
+                <CardTitle className="text-3xl">{stats.percentage}%</CardTitle>
               </CardHeader>
             </Card>
           </div>
 
+          <p className="text-sm text-muted-foreground">{ATTENDANCE_RULE}</p>
           <div className="border rounded-lg overflow-hidden">
             <Table>
               <TableHeader>
@@ -190,10 +180,10 @@ const StudentAttendanceHistory = () => {
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
-                        {format(new Date(record.attendance_date), "PPP")}
+                        {format(parseISO(record.attendance_date), "PPP")}
                       </div>
                     </TableCell>
-                    <TableCell>{record.classes.name}</TableCell>
+                    <TableCell>{record.classes?.name}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusBadgeVariant(record.status)}>
                         {record.status}

@@ -215,6 +215,7 @@ const AttendanceMarking = () => {
                 mode="single"
                 selected={selectedDate}
                 onSelect={(date) => date && setSelectedDate(date)}
+                disabled={{ after: new Date() }}
                 initialFocus
               />
             </PopoverContent>

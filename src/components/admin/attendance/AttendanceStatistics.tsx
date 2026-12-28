@@ -2,31 +2,18 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { format, startOfMonth, endOfMonth, startOfToday } from "date-fns";
+import { format, startOfToday } from "date-fns";
 import { Users, CheckCircle2, XCircle, Clock, TrendingUp } from "lucide-react";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, monthBounds, summariseAttendance, type AttendanceSummary } from "@/lib/attendance";
 
 interface Statistics {
-  todayTotal: number;
-  todayPresent: number;
-  todayAbsent: number;
-  todayLate: number;
-  monthlyTotal: number;
-  monthlyPresent: number;
-  monthlyAbsent: number;
-  monthlyAverage: number;
+  today: AttendanceSummary;
+  month: AttendanceSummary;
 }
 
 const AttendanceStatistics = () => {
-  const [stats, setStats] = useState<Statistics>({
-    todayTotal: 0,
-    todayPresent: 0,
-    todayAbsent: 0,
-    todayLate: 0,
-    monthlyTotal: 0,
-    monthlyPresent: 0,
-    monthlyAbsent: 0,
-    monthlyAverage: 0,
-  });
+  const [stats, setStats] = useState<Statistics>({ today: summariseAttendance([]), month: summariseAttendance([]) });
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -38,45 +25,16 @@ const AttendanceStatistics = () => {
     setLoading(true);
     try {
       const today = format(startOfToday(), "yyyy-MM-dd");
-      const monthStart = format(startOfMonth(new Date()), "yyyy-MM-dd");
-      const monthEnd = format(endOfMonth(new Date()), "yyyy-MM-dd");
+      const { from: monthStart, to: monthEnd } = monthBounds(new Date());
 
-      // Today's stats
-      const { data: todayData, error: todayError } = await supabase
-        .from("attendance_records")
-        .select("status")
-        .eq("attendance_date", today);
-
-      if (todayError) throw todayError;
-
-      // Monthly stats
-      const { data: monthlyData, error: monthlyError } = await supabase
-        .from("attendance_records")
-        .select("status")
-        .gte("attendance_date", monthStart)
-        .lte("attendance_date", monthEnd);
-
-      if (monthlyError) throw monthlyError;
-
-      const todayTotal = todayData?.length || 0;
-      const todayPresent = todayData?.filter(r => r.status === "present" || r.status === "late").length || 0;
-      const todayAbsent = todayData?.filter(r => r.status === "absent").length || 0;
-      const todayLate = todayData?.filter(r => r.status === "late").length || 0;
-
-      const monthlyTotal = monthlyData?.length || 0;
-      const monthlyPresent = monthlyData?.filter(r => r.status === "present" || r.status === "late").length || 0;
-      const monthlyAbsent = monthlyData?.filter(r => r.status === "absent").length || 0;
-      const monthlyAverage = monthlyTotal > 0 ? (monthlyPresent / monthlyTotal) * 100 : 0;
+      const records = await allRows((from, to) =>
+        supabase.from("attendance_records").select("status, attendance_date")
+          .gte("attendance_date", monthStart).lte("attendance_date", monthEnd)
+          .order("id").range(from, to));
 
       setStats({
-        todayTotal,
-        todayPresent,
-        todayAbsent,
-        todayLate,
-        monthlyTotal,
-        monthlyPresent,
-        monthlyAbsent,
-        monthlyAverage: Math.round(monthlyAverage * 10) / 10,
+        today: summariseAttendance(records.filter((record) => record.attendance_date === today)),
+        month: summariseAttendance(records),
       });
     } catch (error: any) {
       toast({
@@ -103,7 +61,7 @@ const AttendanceStatistics = () => {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.todayTotal}</div>
+            <div className="text-2xl font-bold">{stats.today.total}</div>
             <p className="text-xs text-muted-foreground">
               Recorded today
             </p>
@@ -116,10 +74,10 @@ const AttendanceStatistics = () => {
             <CheckCircle2 className="h-4 w-4 text-green-700" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-700">{stats.todayPresent}</div>
+            <div className="text-2xl font-bold text-green-700">{stats.today.present}</div>
             <p className="text-xs text-muted-foreground">
-              {stats.todayTotal > 0
-                ? `${Math.round((stats.todayPresent / stats.todayTotal) * 100)}%`
+              {stats.today.total > 0
+                ? `${Math.round((stats.today.present / stats.today.total) * 100)}%`
                 : "0%"}{" "}
               of total
             </p>
@@ -132,10 +90,10 @@ const AttendanceStatistics = () => {
             <XCircle className="h-4 w-4 text-red-700" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-700">{stats.todayAbsent}</div>
+            <div className="text-2xl font-bold text-red-700">{stats.today.absent}</div>
             <p className="text-xs text-muted-foreground">
-              {stats.todayTotal > 0
-                ? `${Math.round((stats.todayAbsent / stats.todayTotal) * 100)}%`
+              {stats.today.total > 0
+                ? `${Math.round((stats.today.absent / stats.today.total) * 100)}%`
                 : "0%"}{" "}
               of total
             </p>
@@ -148,10 +106,10 @@ const AttendanceStatistics = () => {
             <Clock className="h-4 w-4 text-yellow-800" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-800">{stats.todayLate}</div>
+            <div className="text-2xl font-bold text-yellow-800">{stats.today.late}</div>
             <p className="text-xs text-muted-foreground">
-              {stats.todayTotal > 0
-                ? `${Math.round((stats.todayLate / stats.todayTotal) * 100)}%`
+              {stats.today.total > 0
+                ? `${Math.round((stats.today.late / stats.today.total) * 100)}%`
                 : "0%"}{" "}
               of total
             </p>
@@ -170,7 +128,7 @@ const AttendanceStatistics = () => {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.monthlyTotal}</div>
+            <div className="text-2xl font-bold">{stats.month.total}</div>
             <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
         </Card>
@@ -181,7 +139,7 @@ const AttendanceStatistics = () => {
             <CheckCircle2 className="h-4 w-4 text-green-700" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-700">{stats.monthlyPresent}</div>
+            <div className="text-2xl font-bold text-green-700">{stats.month.present}</div>
             <p className="text-xs text-muted-foreground">Students marked present</p>
           </CardContent>
         </Card>
@@ -192,7 +150,7 @@ const AttendanceStatistics = () => {
             <XCircle className="h-4 w-4 text-red-700" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-700">{stats.monthlyAbsent}</div>
+            <div className="text-2xl font-bold text-red-700">{stats.month.absent}</div>
             <p className="text-xs text-muted-foreground">Students marked absent</p>
           </CardContent>
         </Card>
@@ -203,8 +161,8 @@ const AttendanceStatistics = () => {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.monthlyAverage}%</div>
-            <p className="text-xs text-muted-foreground">Monthly average</p>
+            <div className="text-2xl font-bold">{stats.month.percentage}%</div>
+            <p className="text-xs text-muted-foreground">{ATTENDANCE_RULE}</p>
           </CardContent>
         </Card>
       </div>

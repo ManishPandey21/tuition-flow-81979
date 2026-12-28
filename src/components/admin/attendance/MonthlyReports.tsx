@@ -1,30 +1,25 @@
-import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
+import { downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
-import { Download, FileText, Send } from "lucide-react";
+import { format, subMonths } from "date-fns";
+import { Download, Send } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, attendanceByStudent, monthBounds } from "@/lib/attendance";
+import { emailParents } from "@/lib/parentEmail";
 
-interface MonthlyReport {
-  studentId: string;
-  studentName: string;
-  studentCode: string;
-  totalDays: number;
-  presentDays: number;
-  absentDays: number;
-  lateDays: number;
-  percentage: number;
-}
+type MonthlyReport = ReturnType<typeof attendanceByStudent>[number];
 
 const MonthlyReports = () => {
   const [reports, setReports] = useState<MonthlyReport[]>([]);
   const [selectedMonth, setSelectedMonth] = useState("0");
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [classes, setClasses] = useState<any[]>([]);
+  const [sendingTo, setSendingTo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -59,61 +54,17 @@ const MonthlyReports = () => {
     try {
       const monthOffset = parseInt(selectedMonth);
       const targetDate = subMonths(new Date(), monthOffset);
-      const monthStart = format(startOfMonth(targetDate), "yyyy-MM-dd");
-      const monthEnd = format(endOfMonth(targetDate), "yyyy-MM-dd");
+      const { from: monthStart, to: monthEnd } = monthBounds(targetDate);
 
-      let query = supabase
-        .from("attendance_records")
-        .select(`
-          student_id,
-          status,
-          students!inner(
-            id,
-            full_name,
-            student_id
-          )
-        `)
-        .gte("attendance_date", monthStart)
-        .lte("attendance_date", monthEnd);
-
-      if (selectedClass !== "all") {
-        query = query.eq("class_id", selectedClass);
-      }
-
-      const { data: records, error } = await query;
-
-      if (error) throw error;
-
-      const studentMap = new Map<string, any>();
-      records?.forEach((record: any) => {
-        const studentId = record.student_id;
-        if (!studentMap.has(studentId)) {
-          studentMap.set(studentId, {
-            studentId,
-            studentName: record.students.full_name,
-            studentCode: record.students.student_id,
-            totalDays: 0,
-            presentDays: 0,
-            absentDays: 0,
-            lateDays: 0,
-          });
-        }
-        const stats = studentMap.get(studentId);
-        stats.totalDays++;
-        if (record.status === "present") stats.presentDays++;
-        else if (record.status === "absent") stats.absentDays++;
-        else if (record.status === "late") stats.lateDays++;
+      const records = await allRows((from, to) => {
+        let query = supabase.from("attendance_records")
+          .select("student_id, status, students!inner(full_name, student_id)")
+          .gte("attendance_date", monthStart).lte("attendance_date", monthEnd);
+        if (selectedClass !== "all") query = query.eq("class_id", selectedClass);
+        return query.order("id").range(from, to);
       });
 
-      const reportsData: MonthlyReport[] = Array.from(studentMap.values()).map((stats) => ({
-        ...stats,
-        percentage:
-          stats.totalDays > 0
-            ? Math.round(((stats.presentDays + stats.lateDays) / stats.totalDays) * 100)
-            : 0,
-      }));
-
-      setReports(reportsData);
+      setReports(attendanceByStudent(records).sort((a, b) => a.studentName.localeCompare(b.studentName)));
     } catch (error: any) {
       toast({
         title: "Error",
@@ -125,41 +76,27 @@ const MonthlyReports = () => {
     }
   };
 
-  const sendReportToParent = async (studentId: string, studentName: string) => {
+  const sendReportToParent = async (report: MonthlyReport) => {
+    setSendingTo(report.studentId);
     try {
-      const { data: student } = await supabase
-        .from("students")
-        .select("user_id")
-        .eq("id", studentId)
-        .single();
-
-      if (student?.user_id) {
-        const monthOffset = parseInt(selectedMonth);
-        const targetDate = subMonths(new Date(), monthOffset);
-        const monthName = format(targetDate, "MMMM yyyy");
-
-        await supabase.from("notifications").insert({
-          user_id: student.user_id,
-          type: "monthly_report",
-          title: `Monthly Attendance Report - ${monthName}`,
-          message: `The attendance report for ${studentName} for ${monthName} is now available. Please check the dashboard for details.`,
-          metadata: {
-            student_id: studentId,
-            report_month: monthName,
-          },
-        });
-
-        toast({
-          title: "Report Sent",
-          description: `Monthly report sent to parent of ${studentName}`,
-        });
-      }
+      const monthName = format(subMonths(new Date(), parseInt(selectedMonth)), "MMMM yyyy");
+      const { sent, failed } = await emailParents(report.studentId, `Attendance for ${monthName}: ${report.studentName}`, [
+        `Here is the attendance of ${report.studentName} for ${monthName}.`,
+        `Present: ${report.present}. Late: ${report.late}. Absent: ${report.absent}. Excused: ${report.excused}. Attendance: ${report.percentage}%.`,
+        ATTENDANCE_RULE,
+      ]);
+      toast({
+        title: "Report emailed",
+        description: `Sent to ${sent} parent email address${sent === 1 ? "" : "es"} for ${report.studentName}${failed ? `. ${failed} could not be sent` : ""}.`,
+      });
     } catch (error: any) {
       toast({
-        title: "Error",
+        title: "Report not sent",
         description: error.message,
         variant: "destructive",
       });
+    } finally {
+      setSendingTo(null);
     }
   };
 
@@ -168,14 +105,15 @@ const MonthlyReports = () => {
     const targetDate = subMonths(new Date(), monthOffset);
     const monthName = format(targetDate, "MMMM_yyyy");
 
-    const headers = ["Student ID", "Name", "Total Days", "Present", "Absent", "Late", "Attendance %"];
+    const headers = ["Student ID", "Name", "Total Days", "Present", "Absent", "Late", "Excused", "Attendance %"];
     const rows = reports.map((r) => [
       r.studentCode,
       r.studentName,
-      r.totalDays,
-      r.presentDays,
-      r.absentDays,
-      r.lateDays,
+      r.total,
+      r.present,
+      r.absent,
+      r.late,
+      r.excused,
       `${r.percentage}%`,
     ]);
 
@@ -231,7 +169,7 @@ const MonthlyReports = () => {
           <CardTitle>
             {format(subMonths(new Date(), parseInt(selectedMonth)), "MMMM yyyy")} Report
           </CardTitle>
-          <CardDescription>Detailed attendance report for the selected month</CardDescription>
+          <CardDescription>Detailed attendance report for the selected month. {ATTENDANCE_RULE}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -243,6 +181,7 @@ const MonthlyReports = () => {
                 <TableHead className="text-center">Present</TableHead>
                 <TableHead className="text-center">Absent</TableHead>
                 <TableHead className="text-center">Late</TableHead>
+                <TableHead className="text-center">Excused</TableHead>
                 <TableHead className="text-center">Attendance %</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -250,7 +189,7 @@ const MonthlyReports = () => {
             <TableBody>
               {reports.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                     No attendance records found for this period
                   </TableCell>
                 </TableRow>
@@ -259,16 +198,17 @@ const MonthlyReports = () => {
                   <TableRow key={report.studentId}>
                     <TableCell className="font-mono text-sm">{report.studentCode}</TableCell>
                     <TableCell className="font-medium">{report.studentName}</TableCell>
-                    <TableCell className="text-center">{report.totalDays}</TableCell>
+                    <TableCell className="text-center">{report.total}</TableCell>
                     <TableCell className="text-center">
-                      <span className="text-green-700 font-semibold">{report.presentDays}</span>
+                      <span className="text-green-700 font-semibold">{report.present}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-red-700 font-semibold">{report.absentDays}</span>
+                      <span className="text-red-700 font-semibold">{report.absent}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-yellow-800 font-semibold">{report.lateDays}</span>
+                      <span className="text-yellow-800 font-semibold">{report.late}</span>
                     </TableCell>
+                    <TableCell className="text-center">{report.excused}</TableCell>
                     <TableCell className="text-center">
                       <span
                         className={`text-lg font-bold ${
@@ -286,10 +226,11 @@ const MonthlyReports = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => sendReportToParent(report.studentId, report.studentName)}
+                        disabled={sendingTo !== null}
+                        onClick={() => sendReportToParent(report)}
                       >
                         <Send className="h-3 w-3 mr-1" />
-                        Send to Parent
+                        {sendingTo === report.studentId ? "Sending..." : "Email Parent"}
                       </Button>
                     </TableCell>
                   </TableRow>

@@ -1,165 +1,54 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { z } from "npm:zod@4.6.6";
+import { RegistrationRefused, registrationHandler, saved, sendWelcome } from "../_shared/staffRegistration.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-// Input validation schema
-const registerStudentSchema = z.object({
-  studentEmail: z.string().email().max(255),
-  studentFullName: z.string().min(1).max(100),
+const schema = z.object({
+  studentEmail: z.string().trim().email().max(255),
+  studentFullName: z.string().trim().min(1).max(100),
   studentId: z.string().uuid(),
-  parentEmail: z.string().email().max(255),
-  parentFullName: z.string().min(1).max(100),
-  parentPhone: z.string().regex(/^\+?[1-9]\d{9,14}$/).optional()
+  parentEmail: z.string().trim().email().max(255),
+  parentFullName: z.string().trim().min(1).max(100),
 });
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+export const handler = registrationHandler(schema, async (input, accounts) => {
+  const { studentEmail, studentFullName, studentId, parentEmail, parentFullName } = input;
+  const { admin } = accounts;
+
+  const { data: student, error: studentError } = await admin
+    .from("students").select("user_id, parents(id, email, user_id)").eq("id", studentId).maybeSingle();
+  if (studentError || !student) throw new RegistrationRefused("The student record was not found", 404);
+  if (student.user_id) throw new RegistrationRefused("This student already has an account");
+  await accounts.refuseIfTaken(studentEmail);
+
+  // A parent of another student keeps their account and password. Other accounts are never linked as a parent.
+  const sameEmail = studentEmail.toLowerCase() === parentEmail.toLowerCase();
+  const existingParentId = sameEmail ? undefined : await accounts.find(parentEmail);
+  if (existingParentId) {
+    const { data: roles, error } = await admin.from("user_roles").select("role").eq("user_id", existingParentId);
+    if (error) throw new Error("The parent account could not be checked");
+    if (!roles.length || roles.some(({ role }) => role !== "parent")) {
+      throw new RegistrationRefused(`${parentEmail} belongs to an account that is not a parent account. Use a different parent email.`);
+    }
   }
 
-  try {
-    // Create authenticated client
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      {
-        global: {
-          headers: { Authorization: req.headers.get('Authorization')! },
-        },
-      }
-    );
+  const studentAccount = await accounts.create(studentEmail, studentFullName, sameEmail ? ["student", "parent"] : ["student"]);
+  const newParent = sameEmail || existingParentId ? undefined : await accounts.create(parentEmail, parentFullName, ["parent"]);
+  const parentUserId = newParent?.id ?? existingParentId ?? studentAccount.id;
 
-    // Check authentication
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-    if (authError || !user) {
-      console.error('Authentication failed:', authError);
-      throw new Error('Unauthorized: You must be logged in');
-    }
+  // The form has already saved the parent's details; link that row instead of adding a second one.
+  const parentRow = student.parents.find((parent) => !parent.user_id && parent.email?.trim().toLowerCase() === parentEmail.toLowerCase());
+  await saved(parentRow
+    ? admin.from("parents").update({ user_id: parentUserId }).eq("id", parentRow.id)
+    : admin.from("parents").insert({ student_id: studentId, user_id: parentUserId, full_name: parentFullName, email: parentEmail }), "parent record");
+  await saved(admin.from("students").update({ user_id: studentAccount.id }).eq("id", studentId), "student record");
 
-    // Check admin role
-    const { data: isAdmin, error: roleError } = await supabaseClient.rpc('has_role', {
-      _user_id: user.id,
-      _role: 'admin'
-    });
-
-    if (roleError || !isAdmin) {
-      console.error('Authorization failed - not admin:', user.id);
-      throw new Error('Unauthorized: Admin access required');
-    }
-
-    // Parse and validate input
-    const rawBody = await req.json();
-    const validatedData = registerStudentSchema.parse(rawBody);
-    const { studentEmail, studentFullName, studentId, parentEmail, parentFullName, parentPhone } = validatedData;
-
-    console.log('Admin', user.id, 'registering student:', studentId);
-
-    // Use admin client for user creation
-    const supabaseAdmin = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-
-    // Generate secure random password
-    const password = crypto.randomUUID();
-
-    // Create student auth account
-    const { data: studentUser, error: studentAuthError } = await supabaseAdmin.auth.admin.createUser({
-      email: studentEmail,
-      password: password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: studentFullName,
-        role: 'student'
-      }
-    });
-
-    if (studentAuthError) throw studentAuthError;
-
-    // Create parent auth account
-    const { data: parentUser, error: parentAuthError } = await supabaseAdmin.auth.admin.createUser({
-      email: parentEmail,
-      password: password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: parentFullName,
-        role: 'parent'
-      }
-    });
-
-    if (parentAuthError) throw parentAuthError;
-
-    // Create profile for student
-    await supabaseAdmin.from('profiles').insert({
-      id: studentUser.user.id,
-      full_name: studentFullName
-    });
-
-    // Create profile for parent
-    await supabaseAdmin.from('profiles').insert({
-      id: parentUser.user.id,
-      full_name: parentFullName
-    });
-
-    // Insert student role
-    await supabaseAdmin.from('user_roles').insert({
-      user_id: studentUser.user.id,
-      role: 'student'
-    });
-
-    // Insert parent role
-    await supabaseAdmin.from('user_roles').insert({
-      user_id: parentUser.user.id,
-      role: 'parent'
-    });
-
-    // Update student record with user_id
-    await supabaseAdmin
-      .from('students')
-      .update({ user_id: studentUser.user.id })
-      .eq('id', studentId);
-
-    // Update or create parent record
-    await supabaseAdmin
-      .from('parents')
-      .upsert({
-        student_id: studentId,
-        user_id: parentUser.user.id,
-        full_name: parentFullName,
-        email: parentEmail,
-        phone: parentPhone
-      });
-
-    console.log('Successfully registered student and parent');
-
-    return new Response(
-      JSON.stringify({ 
-        success: true, 
-        studentUserId: studentUser.user.id,
-        parentUserId: parentUser.user.id
-      }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200 
-      }
-    );
-  } catch (error) {
-    console.error('Error in register-student:', error);
-    const errorMessage = error instanceof z.ZodError 
-      ? `Validation error: ${error.issues.map(e => e.message).join(', ')}`
-      : error instanceof Error ? error.message : 'An unknown error occurred';
-    
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: error instanceof Error && error.message.includes('Unauthorized') ? 403 : 400 
-      }
-    );
-  }
+  return {
+    studentUserId: studentAccount.id,
+    parentUserId,
+    studentEmailed: await sendWelcome(studentEmail, studentFullName, studentAccount.password, sameEmail ? "student and parent" : "student"),
+    // null means no new parent account was needed.
+    parentEmailed: newParent ? await sendWelcome(parentEmail, parentFullName, newParent.password, "parent") : null,
+  };
 });
+
+if (import.meta.main) serve(handler);

@@ -18,6 +18,7 @@ import PhoneLoginSettings from "@/components/admin/settings/PhoneLoginSettings";
 import EmailDeliverySettings from "@/components/admin/settings/EmailDeliverySettings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchParams } from "react-router-dom";
+import { isCurrentPassword } from "@/lib/auth/checkPassword";
 
 interface InstituteForm {
   instituteName: string;
@@ -256,6 +257,11 @@ const Settings = () => {
 
     setIsSavingPassword(true);
     try {
+      if (!(await isCurrentPassword(user!.email!, data.currentPassword))) {
+        passwordForm.setError("currentPassword", { message: "Current password is wrong" });
+        return;
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: data.newPassword,
       });
@@ -489,9 +495,12 @@ const Settings = () => {
                 <Input
                   id="currentPassword"
                   type="password"
-                  {...passwordForm.register("currentPassword")}
+                  {...passwordForm.register("currentPassword", { required: "Enter your current password" })}
                   placeholder="Enter current password"
                 />
+                {passwordForm.formState.errors.currentPassword && (
+                  <p role="alert" className="text-sm text-destructive">{passwordForm.formState.errors.currentPassword.message}</p>
+                )}
               </div>
 
               <div className="space-y-2">

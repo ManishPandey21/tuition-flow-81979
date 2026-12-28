@@ -334,10 +334,9 @@ export const ClassManagement = () => {
   };
 
   const removeClass = async (classId: string) => {
-    if (!confirm("Are you sure? This will remove all student assignments.")) return;
+    if (!confirm("Delete this class? Its students stay in the portal but leave the class. A class with attendance, assignments or tests can't be deleted.")) return;
 
     try {
-      await supabase.from("student_classes").delete().eq("class_id", classId);
       const { error } = await supabase.from("classes").delete().eq("id", classId);
 
       if (error) throw error;
@@ -348,10 +347,10 @@ export const ClassManagement = () => {
       });
 
       fetchClasses();
-    } catch (error) {
+    } catch (error: any) {
       toast({
-        title: "Error",
-        description: "Failed to remove class",
+        title: "Class not deleted",
+        description: error.message || "Failed to remove class",
         variant: "destructive",
       });
     }

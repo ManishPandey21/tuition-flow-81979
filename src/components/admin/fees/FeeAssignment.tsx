@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { allRows } from "@/lib/allRows";
 
 type FeeStructure = {
   id: string;
@@ -91,11 +92,12 @@ export const FeeAssignment = () => {
 
   const fetchData = async () => {
     try {
-      const [structuresRes, studentsRes, classesRes, feesRes] = await Promise.all([
+      const [structuresRes, studentRows, classesRes, feeRows] = await Promise.all([
         supabase.from("fee_structures").select("id, name, academic_year").eq("is_active", true),
-        supabase.from("students").select("id, student_id, full_name, grade, monthly_fee").eq("enrollment_status", "active"),
+        allRows((from, to) =>
+          supabase.from("students").select("id, student_id, full_name, grade, monthly_fee").eq("enrollment_status", "active").order("full_name").order("id").range(from, to)),
         supabase.from("classes").select("id, name, grade"),
-        supabase.from("student_fees").select(`
+        allRows((from, to) => supabase.from("student_fees").select(`
           id,
           student_id,
           fee_structure_id,
@@ -106,18 +108,16 @@ export const FeeAssignment = () => {
           academic_year,
           student:students(student_id, full_name, grade),
           fee_structure:fee_structures(name, academic_year)
-        `).order("created_at", { ascending: false }),
+        `).order("created_at", { ascending: false }).order("id").range(from, to)),
       ]);
 
       if (structuresRes.error) throw structuresRes.error;
-      if (studentsRes.error) throw studentsRes.error;
       if (classesRes.error) throw classesRes.error;
-      if (feesRes.error) throw feesRes.error;
 
       setStructures(structuresRes.data || []);
-      setStudents(studentsRes.data || []);
+      setStudents(studentRows);
       setClasses(classesRes.data || []);
-      setStudentFees(feesRes.data as any || []);
+      setStudentFees(feeRows as any);
     } catch (error) {
       toast({
         title: "Error",
@@ -385,14 +385,10 @@ export const FeeAssignment = () => {
   const filteredStudentFees = studentFees.filter((fee) => {
     if (!searchQuery) return true;
     
-    const query = searchQuery.toLowerCase();
-    return (
-      fee.student.student_id.toLowerCase().includes(query) ||
-      fee.student.full_name.toLowerCase().includes(query) ||
-      fee.student.grade.toLowerCase().includes(query) ||
-      fee.fee_structure.name.toLowerCase().includes(query) ||
-      fee.academic_year.includes(query)
-    );
+    const query = searchQuery.trim().toLowerCase();
+    // A student without a grade, or a fee whose template was removed, leaves gaps here.
+    return [fee.student?.student_id, fee.student?.full_name, fee.student?.grade, fee.fee_structure?.name, fee.academic_year]
+      .some((value) => value?.toLowerCase().includes(query));
   });
 
   return (
@@ -574,10 +570,10 @@ export const FeeAssignment = () => {
               ) : (
                 filteredStudentFees.map((fee) => (
                   <TableRow key={fee.id}>
-                    <TableCell>{fee.student.student_id}</TableCell>
-                    <TableCell>{fee.student.full_name}</TableCell>
-                    <TableCell>{fee.student.grade}</TableCell>
-                    <TableCell>{fee.fee_structure.name}</TableCell>
+                    <TableCell>{fee.student?.student_id}</TableCell>
+                    <TableCell>{fee.student?.full_name}</TableCell>
+                    <TableCell>{fee.student?.grade ?? "-"}</TableCell>
+                    <TableCell>{fee.fee_structure?.name ?? "-"}</TableCell>
                     <TableCell>{fee.academic_year}</TableCell>
                     <TableCell>{fee.billing_month ? format(new Date(`${fee.billing_month}T12:00:00`), "MMMM yyyy") : "—"}</TableCell>
                     <TableCell>₹{fee.total_amount.toFixed(2)}</TableCell>
@@ -589,7 +585,7 @@ export const FeeAssignment = () => {
                           size="sm"
                           variant="outline"
                           onClick={() => openEditDialog(fee)}
-                          aria-label={`Edit fee for ${fee.student.full_name}`}
+                          aria-label={`Edit fee for ${fee.student?.full_name}`}
                         >
                           <Edit className="w-4 h-4" />
                         </Button>

@@ -1,4 +1,4 @@
-import { csvRow, downloadExcel } from "@/lib/safeSpreadsheet";
+import { downloadExcel } from "@/lib/safeSpreadsheet";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Download, GraduationCap, TrendingUp, Calendar, Award } from "lucide-react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useToast } from "@/hooks/use-toast";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, summariseAttendance } from "@/lib/attendance";
+import { average, averageBySubject, loadMarkedResults } from "@/lib/testResults";
 
 const AcademicReports = () => {
   const { toast } = useToast();
@@ -28,60 +31,28 @@ const AcademicReports = () => {
     }
   });
 
-  // Fetch test submissions
-  const { data: testSubmissions = [] } = useQuery({
-    queryKey: ['test-submissions-report'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('test_submissions')
-        .select('*, tests(title, subject, class_id), students(full_name, student_id)')
-        .eq('status', 'submitted');
-      
-      if (error) throw error;
-      return data || [];
-    }
+  const { data: allResults = [] } = useQuery({
+    queryKey: ['marked-results-report'],
+    queryFn: () => loadMarkedResults(),
   });
 
-  // Fetch attendance data
-  const { data: attendanceData = [] } = useQuery({
+  const { data: allAttendance = [] } = useQuery({
     queryKey: ['attendance-report'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('attendance_records')
-        .select('*, students(full_name, student_id, grade)');
-      
-      if (error) throw error;
-      return data || [];
-    }
+    queryFn: () => allRows((from, to) =>
+      supabase.from('attendance_records').select('*, students(full_name, student_id, grade)')
+        .order('attendance_date', { ascending: false }).order('id').range(from, to)),
   });
 
-  // Calculate metrics
-  const avgPerformance = testSubmissions.length > 0
-    ? Math.round(testSubmissions.reduce((sum, sub) => sum + (sub.percentage || 0), 0) / testSubmissions.length)
-    : 0;
+  const subjects = [...new Set(allResults.map(result => result.subject))].sort();
+  const results = allResults.filter(result =>
+    (selectedClass === "all" || result.classId === selectedClass) &&
+    (selectedSubject === "all" || result.subject === selectedSubject));
+  const attendanceData = allAttendance.filter(record => selectedClass === "all" || record.class_id === selectedClass);
 
-  const attendanceRate = attendanceData.length > 0
-    ? Math.round((attendanceData.filter(a => a.status === 'present').length / attendanceData.length) * 100)
-    : 0;
-
-  // Performance by subject
-  const performanceBySubject = testSubmissions.reduce((acc: any[], sub) => {
-    const subject = sub.tests?.subject || 'Unknown';
-    const existing = acc.find(item => item.subject === subject);
-    if (existing) {
-      existing.total += sub.percentage || 0;
-      existing.count += 1;
-      existing.avg = Math.round(existing.total / existing.count);
-    } else {
-      acc.push({
-        subject,
-        total: sub.percentage || 0,
-        count: 1,
-        avg: sub.percentage || 0
-      });
-    }
-    return acc;
-  }, []);
+  const avgPerformance = Math.round(average(results.map(result => result.percentage)) * 10) / 10;
+  const attendanceRate = summariseAttendance(attendanceData).percentage;
+  const performanceBySubject = averageBySubject(results);
+  const topResults = [...results].sort((a, b) => b.percentage - a.percentage).slice(0, 10);
 
   const handleExport = async (reportType: string) => {
     const exportRows: unknown[][] = [];
@@ -89,20 +60,20 @@ const AcademicReports = () => {
     switch (reportType) {
       case 'performance':
         exportRows.push(["Student ID", "Student Name", "Test", "Subject", "Score", "Percentage"]);
-        testSubmissions.forEach(sub => {
-          exportRows.push([sub.students?.student_id, sub.students?.full_name, sub.tests?.title, sub.tests?.subject, sub.obtained_marks, `${sub.percentage}%`]);
+        results.forEach(result => {
+          exportRows.push([result.studentCode, result.studentName, result.title, result.subject, result.obtained, `${result.percentage.toFixed(1)}%`]);
         });
         break;
       case 'attendance':
         exportRows.push(["Date", "Student ID", "Student Name", "Grade", "Status"]);
         attendanceData.forEach(record => {
-          exportRows.push([new Date(record.attendance_date).toLocaleDateString(), record.students?.student_id, record.students?.full_name, record.students?.grade, record.status]);
+          exportRows.push([record.attendance_date, record.students?.student_id, record.students?.full_name, record.students?.grade, record.status]);
         });
         break;
       case 'subject':
         exportRows.push(["Subject", "Average Score", "Total Tests"]);
         performanceBySubject.forEach(item => {
-          exportRows.push([item.subject, `${item.avg}%`, item.count]);
+          exportRows.push([item.subject, `${item.average}%`, item.count]);
         });
         break;
     }
@@ -121,7 +92,7 @@ const AcademicReports = () => {
       <Card>
         <CardHeader>
           <CardTitle>Report Filters</CardTitle>
-          <CardDescription>Filter academic reports by class and subject</CardDescription>
+          <CardDescription>The subject filter applies to test results only</CardDescription>
         </CardHeader>
         <CardContent className="flex gap-4">
           <Select value={selectedClass} onValueChange={setSelectedClass}>
@@ -142,10 +113,9 @@ const AcademicReports = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Subjects</SelectItem>
-              <SelectItem value="mathematics">Mathematics</SelectItem>
-              <SelectItem value="science">Science</SelectItem>
-              <SelectItem value="english">English</SelectItem>
-              <SelectItem value="social_studies">Social Studies</SelectItem>
+              {subjects.map(subject => (
+                <SelectItem key={subject} value={subject}>{subject}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </CardContent>
@@ -162,7 +132,7 @@ const AcademicReports = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{avgPerformance}%</div>
-            <p className="text-xs text-muted-foreground mt-1">Across all tests</p>
+            <p className="text-xs text-muted-foreground mt-1">Marked results only</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('performance')}>
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -179,7 +149,7 @@ const AcademicReports = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-700">{attendanceRate}%</div>
-            <p className="text-xs text-muted-foreground mt-1">Overall attendance</p>
+            <p className="text-xs text-muted-foreground mt-1">{ATTENDANCE_RULE}</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('attendance')}>
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -191,12 +161,12 @@ const AcademicReports = () => {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <GraduationCap className="w-5 h-5 text-primary" />
-              Total Tests
+              Marked Results
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{testSubmissions.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">Submissions recorded</p>
+            <div className="text-2xl font-bold">{results.length}</div>
+            <p className="text-xs text-muted-foreground mt-1">Online and offline</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => handleExport('subject')}>
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -219,7 +189,7 @@ const AcademicReports = () => {
               <YAxis />
               <Tooltip />
               <Legend />
-              <Bar dataKey="avg" fill="hsl(var(--primary))" name="Average Score %" />
+              <Bar dataKey="average" fill="hsl(var(--primary))" name="Average Score %" />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
@@ -230,8 +200,8 @@ const AcademicReports = () => {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Top Performing Students</CardTitle>
-              <CardDescription>Based on recent test results</CardDescription>
+              <CardTitle>Top Test Results</CardTitle>
+              <CardDescription>The ten highest marked results in this selection</CardDescription>
             </div>
             <Button onClick={() => handleExport('performance')}>
               <Download className="w-4 h-4 mr-2" />
@@ -241,26 +211,23 @@ const AcademicReports = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {testSubmissions
-              .sort((a, b) => (b.percentage || 0) - (a.percentage || 0))
-              .slice(0, 10)
-              .map((sub, idx) => (
+            {topResults.map((sub, idx) => (
                 <div key={sub.id} className="flex items-center justify-between p-3 rounded-lg bg-muted">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold">
                       {idx + 1}
                     </div>
                     <div>
-                      <p className="font-medium">{sub.students?.full_name}</p>
+                      <p className="font-medium">{sub.studentName}</p>
                       <p className="text-sm text-muted-foreground">
-                        {sub.students?.student_id} • {sub.tests?.title}
+                        {sub.studentCode} • {sub.title}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-green-700">{sub.percentage}%</p>
+                    <p className="font-bold text-green-700">{sub.percentage.toFixed(1)}%</p>
                     <p className="text-xs text-muted-foreground">
-                      {sub.obtained_marks} marks
+                      {sub.obtained}/{sub.total} marks
                     </p>
                   </div>
                 </div>

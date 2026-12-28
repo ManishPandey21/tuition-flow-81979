@@ -1,5 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { z } from 'npm:zod@3';
+import { z } from 'npm:zod@4.6.6';
 import { serviceClient } from '../_shared/messagingSettings.ts';
 
 const phone = z.string().regex(/^\+91\d{10}$/);

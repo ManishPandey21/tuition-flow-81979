@@ -1,6 +1,6 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { z } from 'npm:zod@3';
+import { z } from 'npm:zod@4.6.6';
 import { serviceClient, decryptCredential } from '../_shared/messagingSettings.ts';
 
 const secret=z.string().min(40).max(100);

@@ -2482,6 +2482,7 @@ export type Database = {
           postal_code: string | null
           previous_school: string | null
           profile_photo_url: string | null
+          registration_access_token: string | null
           registration_date: string | null
           registration_source: string | null
           rejection_reason: string | null
@@ -2531,6 +2532,7 @@ export type Database = {
           postal_code?: string | null
           previous_school?: string | null
           profile_photo_url?: string | null
+          registration_access_token?: string | null
           registration_date?: string | null
           registration_source?: string | null
           rejection_reason?: string | null
@@ -2579,6 +2581,7 @@ export type Database = {
           postal_code?: string | null
           previous_school?: string | null
           profile_photo_url?: string | null
+          registration_access_token?: string | null
           registration_date?: string | null
           registration_source?: string | null
           rejection_reason?: string | null
@@ -3031,6 +3034,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_delete_assignment_file: { Args: { p_path: string }; Returns: boolean }
       can_download_assignment_file: {
         Args: { p_path: string }
         Returns: boolean
@@ -3040,6 +3044,10 @@ export type Database = {
           p_audience: Database["public"]["Enums"]["announcement_audience"]
           p_class_id: string
         }
+        Returns: boolean
+      }
+      can_read_released_assignment: {
+        Args: { p_assignment: string; p_student: string }
         Returns: boolean
       }
       can_view_profile_photo: {
@@ -3130,6 +3138,10 @@ export type Database = {
           p_transaction_id?: string
         }
         Returns: string
+      }
+      recurring_fee_balance: {
+        Args: { p_fee_id: string; p_student_id: string }
+        Returns: number
       }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }

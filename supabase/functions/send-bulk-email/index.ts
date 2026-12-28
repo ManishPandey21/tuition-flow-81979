@@ -1,4 +1,4 @@
-import sanitizeHtml from "npm:sanitize-html@2.18.0";
+import sanitizeHtml from "npm:sanitize-html@2.18.2";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';

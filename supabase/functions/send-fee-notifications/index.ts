@@ -2,7 +2,7 @@ import { isPrivilegedCaller } from "../_shared/privilegedCaller.ts";
 import { escapeHtml, safeEmailUrl } from "../_shared/emailSafety.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.6";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
 
 const corsHeaders = {
@@ -269,7 +269,7 @@ export const handler = async (req: Request): Promise<Response> => {
   } catch (error: any) {
     console.error("send-fee-notifications: operation failed");
     const message = error instanceof z.ZodError
-      ? `Validation error: ${error.errors.map((err) => err.message).join(", ")}`
+      ? `Validation error: ${error.issues.map((err) => err.message).join(", ")}`
       : error.message || "Unknown error";
 
     return new Response(

@@ -1,12 +1,11 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.6";
 import { getEmailConfiguration } from '../_shared/messagingSettings.ts';
+import { receiptHtml } from './receipt.ts';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+
 
 // Input validation schema
 const verifyPaymentSchema = z.object({
@@ -184,13 +183,7 @@ export const handler = async (req: Request): Promise<Response> => {
             currency: 'INR',
           }).format(transaction.amount ?? 0);
 
-          const html = `
-            <p>Hi ${parentName},</p>
-            <p>We successfully received ${amount} for ${studentName} on ${paymentDate}.</p>
-            <p><strong>Transaction ID:</strong> ${razorpayPaymentId}</p>
-            <p>You can download a detailed receipt anytime from the Locus Learning Centre parent portal.</p>
-            <p>Thank you,<br/>The Locus Learning Centre Team</p>
-          `;
+          const html = receiptHtml(parentName, studentName, amount, paymentDate, razorpayPaymentId);
 
           const text = `Hi ${parentName},\n\nWe successfully received ${amount} for ${studentName} on ${paymentDate}.\nTransaction ID: ${razorpayPaymentId}.\nYou can download a detailed receipt anytime from the Locus Learning Centre parent portal.\n\nThank you,\nThe Locus Learning Centre Team`;
 
@@ -233,7 +226,7 @@ export const handler = async (req: Request): Promise<Response> => {
   } catch (error) {
     console.error('Error in verify-razorpay-payment:', error);
     const errorMessage = error instanceof z.ZodError 
-      ? `Validation error: ${error.errors.map(e => e.message).join(', ')}`
+      ? `Validation error: ${error.issues.map(e => e.message).join(', ')}`
       : error instanceof Error ? error.message : 'Unknown error';
     
     return new Response(

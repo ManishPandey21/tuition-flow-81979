@@ -1,5 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { z } from 'npm:zod@3';
+import { z } from 'npm:zod@4.6.6';
 import { encryptCredential, getEmailConfiguration, serviceClient } from '../_shared/messagingSettings.ts';
 
 const schema = z.discriminatedUnion('action', [

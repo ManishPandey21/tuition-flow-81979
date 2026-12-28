@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,12 +23,29 @@ const authSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters").optional(),
 });
 
+const ROLES = ["student", "parent", "teacher", "admin"];
+
 const Auth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const role = searchParams.get("role") || "student";
+  const requestedRole = searchParams.get("role") ?? "";
+  const role = ROLES.includes(requestedRole) ? requestedRole : "student";
+  const isFamily = role === "student" || role === "parent";
+
+  // Stays hidden until the centre has set up SMS.
+  const { data: phoneEnabled = false } = useQuery({
+    queryKey: ["phone-sign-in-enabled"],
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("phone-login", { body: { action: "status" } });
+      if (error) throw error;
+      return Boolean(data?.enabled);
+    },
+    enabled: isFamily,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
 
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -189,23 +206,24 @@ const Auth = () => {
               {getRoleTitle()} Portal
             </h1>
             <CardDescription className="text-base">
-              {role === "student" 
-                ? "Sign in to access your account" 
-                : "Sign in or create your account to continue"}
+              {role === "parent"
+                ? "Sign in or create your account to continue"
+                : "Sign in to access your account"}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="signin" className="w-full" onValueChange={handleTabChange}>
-              <TabsList className="grid w-full grid-cols-2">
+            <Tabs key={role} defaultValue="signin" className="w-full" onValueChange={handleTabChange}>
+              {/* The centre sets up staff accounts, so staff can only sign in here. */}
+              {isFamily && <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">
                   {role === "student" ? "Register" : "Sign Up"}
                 </TabsTrigger>
-              </TabsList>
+              </TabsList>}
               
               <TabsContent value="signin">
                 <Tabs defaultValue="email">
-                  {(role === 'student' || role === 'parent') && <TabsList className="grid w-full grid-cols-2 mt-2"><TabsTrigger value="email">Email</TabsTrigger><TabsTrigger value="phone">Phone OTP</TabsTrigger></TabsList>}
+                  {isFamily && phoneEnabled && <TabsList className="grid w-full grid-cols-2 mt-2"><TabsTrigger value="email">Email</TabsTrigger><TabsTrigger value="phone">Phone OTP</TabsTrigger></TabsList>}
                   <TabsContent value="email">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   {formError && (
@@ -252,7 +270,7 @@ const Auth = () => {
                 </Tabs>
               </TabsContent>
               
-              <TabsContent value="signup">
+              {isFamily && <TabsContent value="signup">
                 <form onSubmit={handleSignUp} className="space-y-4">
                   {formError && (
                     <Alert variant="destructive">
@@ -302,7 +320,7 @@ const Auth = () => {
                     {isLoading ? "Creating account..." : "Create Account"}
                   </Button>
                 </form>
-              </TabsContent>
+              </TabsContent>}
             </Tabs>
           </CardContent>
         </Card>

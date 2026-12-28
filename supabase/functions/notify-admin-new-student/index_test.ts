@@ -18,6 +18,7 @@ Deno.test('wrong submission permission cannot send an admin alert', async () => 
   globalThis.fetch=(async(input:RequestInfo|URL,init?:RequestInit)=>{
     const url=new URL(new Request(input,init).url);
     assertEquals(url.searchParams.get('registration_access_token'),'eq.00000000-0000-4000-8000-000000000002');
+    assertEquals(url.searchParams.get('admin_notified_at'),'is.null');
     requests++;return new Response(JSON.stringify(null),{headers:{'Content-Type':'application/json'}});
   }) as typeof fetch;
   try {

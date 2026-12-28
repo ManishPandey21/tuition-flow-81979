@@ -7,7 +7,7 @@
 - [ ] Restrict administrator email recipients, repeated rejection notices, and initial verification requests beyond registration ownership; awaiting approval because these change existing email workflows.
 - [ ] Block inactive students' historical assignment downloads; awaiting confirmation about historical access.
 - [x] Fixed and marked 38 selected findings; deployed changed senders and payment verification, with security tests passing.
-- [ ] Verify Maileroo delivery updates; awaiting verification credentials and approval of rejecting unsigned updates.
+- [ ] Verify Maileroo delivery updates; unsigned updates are refused in code, awaiting MAILEROO_WEBHOOK_SECRET and deployment.
 - [x] Protect individual answer marks and overall test results with independent server calculations; rollback regression tests and simulated browser submission passed, existing closed grades unchanged.
 - [x] Restrict assignment downloads to matching students/families and release times, preserving staff access; rollback access tests passed.
 - [x] Enable leaked-password checking through the hosted authentication setting.

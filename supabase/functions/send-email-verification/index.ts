@@ -54,6 +54,7 @@ export const handler = async (req: Request): Promise<Response> => {
   }
 
   let releaseClaim: (() => Promise<void>) | undefined;
+  let emailSent = false;
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -77,15 +78,13 @@ export const handler = async (req: Request): Promise<Response> => {
     if (!administrator && !registrationAccessToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     // Applicants can trigger one send for their own new registration. Claiming it in a
     // single update stops repeat calls; only administrators can send reminders.
-    let claim = adminClient
-      .from("student_registrations")
-      .update({ verification_sent_at: new Date().toISOString() })
-      .eq("id", registrationId)
-      .eq("approval_status", "pending");
-    if (!administrator) claim = claim.is("verification_sent_at", null).eq("registration_access_token", registrationAccessToken!);
-    const { data: registration, error: regError } = await claim
-      .select("email, first_name, last_name, parent_email, parent_name, student_verification_token, parent_verification_token")
-      .maybeSingle();
+    const fields = "email, first_name, last_name, parent_email, parent_name, student_verification_token, parent_verification_token";
+    const registrations = adminClient.from("student_registrations");
+    const recordSend = (sentAt: string | null) => registrations.update({ verification_sent_at: sentAt }).eq("id", registrationId);
+    const { data: registration, error: regError } = await (administrator
+      ? registrations.select(fields).eq("id", registrationId).eq("approval_status", "pending")
+      : recordSend(new Date().toISOString()).eq("approval_status", "pending").is("verification_sent_at", null)
+        .eq("registration_access_token", registrationAccessToken!).select(fields)).maybeSingle();
     if (regError && regError.code !== "PGRST116") throw new Error("Unable to load registration");
     if (!registration) {
       return new Response(
@@ -93,9 +92,9 @@ export const handler = async (req: Request): Promise<Response> => {
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    releaseClaim = async () => {
-      await adminClient.from("student_registrations").update({ verification_sent_at: null }).eq("id", registrationId);
-    };
+    // Links expire a week after this time, so a reminder restarts it once an email has gone out.
+    const afterSend = async () => { if (administrator) await recordSend(new Date().toISOString()); };
+    if (!administrator) releaseClaim = async () => { await recordSend(null); };
 
     // Recipients and codes come from the saved record, never from the request.
     const studentEmail = registration.email;
@@ -131,7 +130,7 @@ export const handler = async (req: Request): Promise<Response> => {
             <h1 style="color: #333;">Email Verification Required</h1>
             <p>Dear ${escapeHtml(studentName || "Student")},</p>
             <p>${isReminder ? "This is a reminder to verify your email address." : "Thank you for registering with our school management system."}</p>
-            <p>Please verify your email address by clicking the button below:</p>
+            <p>Please verify your email address by clicking the button below. The link works for 7 days:</p>
             <div style="text-align: center; margin: 24px 0;">
               <a href="${verifyUrl}?token=${escapeHtml(studentToken)}&type=student&id=${escapeHtml(registrationId)}" 
                  style="display: inline-block; padding: 14px 28px; background-color: #007bff; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">
@@ -147,6 +146,8 @@ export const handler = async (req: Request): Promise<Response> => {
           </div>
         `,
       });
+      if (!emailSent) await afterSend();
+      emailSent = true;
       console.log("send-email-verification: operation processed");
     }
 
@@ -168,7 +169,7 @@ export const handler = async (req: Request): Promise<Response> => {
             <h1 style="color: #333;">Email Verification Required</h1>
             <p>Dear ${escapeHtml(parentName || "Parent/Guardian")},</p>
             <p>${isReminder ? "This is a reminder to verify your email address." : `${escapeHtml(studentName || "A student")} has submitted a registration for our school management system.`}</p>
-            <p>Please verify your email address by clicking the button below:</p>
+            <p>Please verify your email address by clicking the button below. The link works for 7 days:</p>
             <div style="text-align: center; margin: 24px 0;">
               <a href="${verifyUrl}?token=${escapeHtml(parentToken)}&type=parent&id=${escapeHtml(registrationId)}" 
                  style="display: inline-block; padding: 14px 28px; background-color: #007bff; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">
@@ -184,6 +185,7 @@ export const handler = async (req: Request): Promise<Response> => {
           </div>
         `,
       });
+      if (!emailSent) await afterSend();
       console.log("send-email-verification: operation processed");
     }
 
@@ -194,8 +196,9 @@ export const handler = async (req: Request): Promise<Response> => {
     });
   } catch (error) {
     console.error("send-email-verification: operation failed");
-    // Let the applicant retry when the email provider failed.
-    await releaseClaim?.().catch(() => {});
+    // Let the applicant retry when nothing was sent. After a partial send only an administrator can send
+    // again; otherwise an undeliverable parent address would allow endless emails to the student address.
+    if (!emailSent) await releaseClaim?.().catch(() => {});
     return new Response(
       JSON.stringify({ error: "Failed to send verification emails" }),
       {

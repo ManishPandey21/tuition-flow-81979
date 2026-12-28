@@ -14,13 +14,18 @@ import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { clearUserData } from "@/lib/auth/clearUserSession";
+import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE } from "@/lib/auth/passwordRules";
 import { z } from "zod";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
 
 const authSchema = z.object({
   email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(1, "Enter your password"),
   fullName: z.string().min(2, "Name must be at least 2 characters").optional(),
+});
+
+const signUpSchema = authSchema.extend({
+  password: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE),
 });
 
 const ROLES = ["student", "parent", "teacher", "admin"];
@@ -131,7 +136,7 @@ const Auth = () => {
     setFormError("");
 
     try {
-      const validated = authSchema.parse({ email, password, fullName });
+      const validated = signUpSchema.parse({ email, password, fullName });
       
       const redirectUrl = window.location.origin;
       
@@ -309,8 +314,10 @@ const Auth = () => {
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      aria-describedby="signup-password-rule"
                       required
                     />
+                    <p id="signup-password-rule" className="text-sm text-muted-foreground">{PASSWORD_LENGTH_MESSAGE}</p>
                   </div>
                   <Button
                     type="submit"

@@ -9,7 +9,7 @@ const saved = {
 };
 const env = { SUPABASE_URL: "https://database.example.test", SUPABASE_SERVICE_ROLE_KEY: "service", MAILEROO_API_KEY: "mail" };
 
-const send = async (authorization: string, body: unknown, alreadySent = false, mailWorks = true) => {
+const send = async (authorization: string, body: unknown, alreadySent = false, mailWorks: boolean | string = true) => {
   const originalFetch = globalThis.fetch;
   const originalEnv = Object.fromEntries(Object.keys(env).map((key) => [key, Deno.env.get(key)]));
   for (const [key, value] of Object.entries(env)) Deno.env.set(key, value);
@@ -20,12 +20,13 @@ const send = async (authorization: string, body: unknown, alreadySent = false, m
     const url = new URL(request.url);
     const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
     if (url.hostname === "smtp.maileroo.com") {
-      recipients.push((await request.json()).to[0].address);
-      return json({}, mailWorks ? 200 : 500);
+      const address = (await request.json()).to[0].address;
+      recipients.push(address);
+      return json({}, mailWorks === true || mailWorks === address ? 200 : 500);
     }
     if (url.pathname === "/auth/v1/user") return json({ message: "Invalid session" }, 401);
     if (url.pathname === "/rest/v1/student_registrations") {
-      updates.push(await request.json());
+      if (request.method !== "GET") updates.push(await request.json());
       if (url.searchParams.has("registration_access_token") && url.searchParams.get("registration_access_token") !== `eq.${access}`) return json(null);
       const unmatched = alreadySent && url.searchParams.get("verification_sent_at") === "is.null";
       return unmatched
@@ -69,4 +70,17 @@ Deno.test("knowing a registration ID alone cannot trigger verification", options
   assertEquals([missing.status, missing.recipients, missing.updates], [403, [], []]);
   const wrong = await send("Bearer anon", { registrationId: id, registrationAccessToken: id });
   assertEquals([wrong.status, wrong.recipients], [409, []]);
+});
+
+Deno.test("a partial send cannot be repeated by the applicant", options, async () => {
+  const { status, recipients, updates } = await send("Bearer anon", { registrationId: id, registrationAccessToken: access }, false, "student@example.test");
+  assertEquals([status, recipients], [500, ["student@example.test", "parent@example.test"]]);
+  assertEquals(updates.length, 1);
+});
+
+Deno.test("a reminder restarts the link's lifetime only when an email went out", options, async () => {
+  const sent = await send("Bearer service", { registrationId: id, isReminder: true }, true);
+  assertEquals([sent.status, sent.updates.length, typeof sent.updates[0].verification_sent_at], [200, 1, "string"]);
+  const failed = await send("Bearer service", { registrationId: id, isReminder: true }, true, false);
+  assertEquals([failed.status, failed.updates], [500, []]);
 });

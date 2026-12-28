@@ -15,10 +15,18 @@ const USER_DATA_PATTERNS = [
 ];
 
 /**
+ * Deletes private responses that earlier versions of the site kept on the device.
+ */
+export function deleteStoredResponses(): void {
+  if ('caches' in window) void caches.delete('supabase-cache').catch(() => undefined);
+}
+
+/**
  * Clears all user-specific data from localStorage.
  * Supabase auth tokens are handled separately by signOut().
  */
 export function clearUserData(): void {
+  deleteStoredResponses();
   const keys = Object.keys(localStorage);
 
   keys.forEach((key) => {

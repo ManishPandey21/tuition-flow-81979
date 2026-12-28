@@ -43,3 +43,7 @@
 - A refund is a negative `fee_payments` row with method `refund`, so any balance must add up every row and never filter to positive amounts.
 - `razorpay-webhook` has no signed-in caller: check the signature on the raw body first, and answer 5xx only when a retry can help.
 - Keep Razorpay's `reference_id` and `receipt` within 40 characters and each note within 256, or it rejects the request.
+- Limit public registrations and photo uploads through `claim_registration_attempt`, which trusts only `cf-connecting-ip`; each applicant-triggered email is claimed in the database so it is sent once.
+- `email-webhook` accepts only bodies signed with `MAILEROO_WEBHOOK_SECRET`; verification links expire 7 days after `verification_sent_at`.
+- Never cache Supabase responses in the service worker; they hold private records and outlive sign-out.
+- Take the minimum password length from `passwordRules` wherever a password is set, never at sign-in, and keep the backend's own minimum equal to it.

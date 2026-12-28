@@ -1,117 +1,69 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
+import { serviceClient } from "../_shared/messagingSettings.ts";
+import { signaturesMatch, signHmac } from "../_shared/razorpay.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const reply = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+// Maileroo event names and the names used in our logs. Other events are acknowledged and ignored.
+const EVENTS: Record<string, string> = { delivered: "delivered", opened: "opened", clicked: "clicked", failed: "failed", rejected: "failed" };
+
+/**
+ * Maileroo reports here what happened to bulk emails. Anyone can call this address, so the
+ * signature on the raw body is checked before anything else is read.
+ */
+export const handler = async (req: Request): Promise<Response> => {
+  if (req.method !== "POST") return reply(405, { error: "Method not allowed" });
+  const secret = Deno.env.get("MAILEROO_WEBHOOK_SECRET");
+  if (!secret) {
+    console.error("MAILEROO_WEBHOOK_SECRET is not configured");
+    return reply(500, { error: "Webhook is not configured" });
+  }
+  const body = await req.text();
+  if (!signaturesMatch(await signHmac(secret, body), req.headers.get("x-maileroo-signature") ?? "")) {
+    return reply(401, { error: "Invalid signature" });
   }
 
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
+    const payload = JSON.parse(body);
+    const eventType = Object.hasOwn(EVENTS, payload.event_type) ? EVENTS[payload.event_type] : undefined;
+    const messageIds = [payload.message_reference_id, payload.message_id].filter((id) => typeof id === "string" && id);
+    if (!eventType || !messageIds.length) return reply(200, { ignored: true });
 
-    const webhookData = await req.json();
-    console.log("email-webhook: operation processed");
-
-    // Maileroo webhook payload structure:
-    // {
-    //   event: 'delivered' | 'opened' | 'bounced' | 'failed' | 'clicked',
-    //   message_id: 'xxx',
-    //   email: 'recipient@example.com',
-    //   timestamp: '2024-01-01T00:00:00Z',
-    //   ...other fields
-    // }
-
-    const { event, message_id, email, timestamp, ...eventData } = webhookData;
-
-    if (!event || !message_id || !email) {
-      console.error("email-webhook: operation failed");
-      return new Response(
-        JSON.stringify({ error: "Invalid webhook payload" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
-        }
-      );
-    }
-
-    // Find the email log by message_id
-    const { data: emailLogs, error: findError } = await supabase
-      .from("email_logs")
-      .select("id, delivery_stats")
-      .contains("maileroo_message_ids", [message_id]);
-
-    if (findError || !emailLogs || emailLogs.length === 0) {
-      console.error("email-webhook: operation failed");
-      return new Response(
-        JSON.stringify({ error: "Email log not found" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 404,
-        }
-      );
-    }
-
-    const emailLog = emailLogs[0];
-
-    // Insert tracking event
-    const { error: eventError } = await supabase
+    const supabase = serviceClient();
+    // Opened and clicked events carry no address, so the recipient comes from our own record of the send.
+    const { data: sent, error: findError } = await supabase
       .from("email_tracking_events")
-      .insert({
-        email_log_id: emailLog.id,
-        recipient_email: email,
-        event_type: event,
-        maileroo_message_id: message_id,
-        event_data: { timestamp, ...eventData },
-      });
+      .select("email_log_id, recipient_email, maileroo_message_id")
+      .eq("event_type", "sent")
+      .in("maileroo_message_id", messageIds)
+      .limit(1)
+      .maybeSingle();
+    if (findError) throw findError;
+    // Single emails, such as receipts, are not logged.
+    if (!sent) return reply(200, { ignored: true });
 
-    if (eventError) {
-      console.error("email-webhook: operation failed");
-    }
+    const { error: eventError } = await supabase.from("email_tracking_events").insert({
+      email_log_id: sent.email_log_id,
+      recipient_email: sent.recipient_email,
+      event_type: eventType,
+      maileroo_message_id: sent.maileroo_message_id,
+      event_data: payload.event_data ?? {},
+    });
+    if (eventError) throw eventError;
 
-    // Update delivery stats
-    const stats = emailLog.delivery_stats || {
-      sent: 0,
-      delivered: 0,
-      opened: 0,
-      bounced: 0,
-      failed: 0,
-    };
-
-    if (event === 'delivered') stats.delivered = (stats.delivered || 0) + 1;
-    if (event === 'opened') stats.opened = (stats.opened || 0) + 1;
-    if (event === 'bounced') stats.bounced = (stats.bounced || 0) + 1;
-    if (event === 'failed') stats.failed = (stats.failed || 0) + 1;
-
-    await supabase
-      .from("email_logs")
-      .update({ delivery_stats: stats })
-      .eq("id", emailLog.id);
-
-    console.log("email-webhook: operation processed");
-
-    return new Response(
-      JSON.stringify({ success: true }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      }
-    );
-  } catch (error: any) {
+    const { data: log, error: logError } = await supabase.from("email_logs").select("delivery_stats").eq("id", sent.email_log_id).single();
+    if (logError) throw logError;
+    const stats = log.delivery_stats ?? {};
+    const { error: updateError } = await supabase.from("email_logs")
+      .update({ delivery_stats: { ...stats, [eventType]: (stats[eventType] ?? 0) + 1 } })
+      .eq("id", sent.email_log_id);
+    if (updateError) throw updateError;
+    return reply(200, { success: true });
+  } catch {
     console.error("email-webhook: operation failed");
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 500,
-      }
-    );
+    return reply(500, { error: "Unable to record the event" });
   }
-});
+};
+
+if (import.meta.main) serve(handler);

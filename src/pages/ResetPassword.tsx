@@ -8,9 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE } from "@/lib/auth/passwordRules";
 import { isRecoveryVisit } from "@/lib/auth/passwordRecovery";
-
-const MIN_LENGTH = 8;
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -54,8 +53,8 @@ const ResetPassword = () => {
 
   const savePassword = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (password.length < MIN_LENGTH) {
-      setError(`Use at least ${MIN_LENGTH} characters.`);
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(PASSWORD_LENGTH_MESSAGE);
       return;
     }
     if (password !== confirmation) {
@@ -87,7 +86,7 @@ const ResetPassword = () => {
           </h1>
           <CardDescription>
             {canSetPassword
-              ? `Use at least ${MIN_LENGTH} characters.`
+              ? PASSWORD_LENGTH_MESSAGE
               : "Enter the email you sign in with and we'll send you a link."}
           </CardDescription>
         </CardHeader>

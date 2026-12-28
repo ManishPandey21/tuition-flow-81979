@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { PublicHeader } from "@/components/PublicHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -76,8 +77,10 @@ const ResetPassword = () => {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-subtle flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-large">
+    <div className="locus-brand brand-page">
+      <PublicHeader />
+    <main className="flex flex-1 items-center justify-center px-4 py-10">
+      <Card className="w-full max-w-md rounded-2xl shadow-large">
         <CardHeader>
           <h1 className="text-2xl font-semibold tracking-tight">
             {canSetPassword ? "Choose a new password" : "Reset your password"}
@@ -133,6 +136,7 @@ const ResetPassword = () => {
         </CardContent>
       </Card>
     </main>
+    </div>
   );
 };
 

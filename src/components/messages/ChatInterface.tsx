@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { familyAccessClient } from "@/lib/familyAccessClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,7 @@ const ChatInterface = ({ conversationId }: ChatInterfaceProps) => {
   const { data: participants } = useQuery({
     queryKey: ["participants", conversationId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("conversation_people", { p_conversation: conversationId });
+      const { data, error } = await familyAccessClient.rpc("conversation_people", { p_conversation: conversationId });
 
       if (error) throw error;
       return data;

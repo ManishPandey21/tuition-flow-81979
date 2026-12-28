@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { familyAccessClient } from "@/lib/familyAccessClient";
 import {
   Accordion,
   AccordionContent,
@@ -56,7 +57,7 @@ export const ParticipantSelector = ({
     queryFn: async (): Promise<ParticipantGroups> => {
       // The server decides whom this person may write to.
       const [contacts, classes] = await Promise.all([
-        supabase.rpc("messaging_contacts"),
+        familyAccessClient.rpc("messaging_contacts"),
         canPickClasses ? supabase.from("classes").select("id, name, grade, section, student_classes(count)").order("name") : null,
       ]);
       if (contacts.error) throw contacts.error;

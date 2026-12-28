@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
+import { familyAccessClient } from "@/lib/familyAccessClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -142,7 +143,7 @@ export default function TakeTest() {
 
   const openQuestions = async (current: Test, submission: { id: string; started_at: string }) => {
     // The server gives out questions only after the test is started, and never the answers.
-    const { data: testQuestions, error: questionsError } = await supabase.rpc("get_test_questions", { p_test: current.id });
+    const { data: testQuestions, error: questionsError } = await familyAccessClient.rpc("get_test_questions", { p_test: current.id });
     if (questionsError) throw questionsError;
     if (testQuestions.length === 0) throw new Error("This test has no questions yet. Please tell your teacher.");
 

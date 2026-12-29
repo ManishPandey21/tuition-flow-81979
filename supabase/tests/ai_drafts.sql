@@ -71,3 +71,19 @@ SELECT test.act_as('rc-teach');
 DELETE FROM parent_summaries;
 SELECT test.act_as('al-mum');
 SELECT test.ok((SELECT count(*) = 0 FROM parent_summaries) AND (SELECT count(*) = 0 FROM notifications WHERE title LIKE 'Progress summary%'), 'taking it back removes the alert too');
+
+-- The homework marked alert
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', false);
+INSERT INTO assignment_submissions (assignment_id, student_id, submission_text, marks_obtained) VALUES (test.id('ai-work', 2), test.id('al', 1), 'Marked long ago', 5);
+SET ROLE authenticated;
+SELECT test.act_as('rc-teach');
+UPDATE assignment_submissions SET marks_obtained = 7, feedback = 'Good', graded_by = auth.uid(), graded_at = now() WHERE assignment_id = test.id('ai-work', 1);
+UPDATE assignment_submissions SET marks_obtained = 8, graded_at = now() + interval '1 minute' WHERE assignment_id = test.id('ai-work', 1);
+UPDATE assignment_submissions SET marks_obtained = 6, graded_at = now() WHERE assignment_id = test.id('ai-work', 2);
+SELECT test.ok((SELECT count(*) = 2 AND bool_and(graded_at IS NOT NULL) FROM assignment_submissions WHERE assignment_id IN (test.id('ai-work', 1), test.id('ai-work', 2))), 'the teacher marks homework');
+SELECT test.act_as('al-mum');
+SELECT test.ok((SELECT count(*) = 1 FROM notifications WHERE title = 'Homework marked: Handed in'), 'the parent hears once when homework is marked');
+SELECT test.ok((SELECT count(*) = 0 FROM notifications WHERE title = 'Homework marked: Missed'), 'and not when older marks are corrected');
+SELECT test.act_as('al-kid');
+SELECT test.ok((SELECT count(*) = 1 FROM notifications WHERE title = 'Homework marked: Handed in'), 'the student hears too');

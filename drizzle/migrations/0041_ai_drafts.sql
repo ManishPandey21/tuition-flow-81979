@@ -120,3 +120,9 @@ CREATE TRIGGER alert_parent_summary AFTER INSERT OR DELETE ON public.parent_summ
 
 REVOKE ALL ON FUNCTION public.claim_ai_draft(text), public.can_write_about_student(uuid), public.progress_facts(uuid, date, date), public.alert_parent_summary() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_ai_draft(text), public.can_write_about_student(uuid), public.progress_facts(uuid, date, date) TO authenticated;
+
+-- Tells the family when homework is first marked. The marking page saves graded_at but not a "graded" status, so the alert never went out.
+-- Homework marked before this has graded_at already, so correcting it later stays quiet.
+DROP TRIGGER IF EXISTS alert_marked_homework ON public.assignment_submissions;
+CREATE TRIGGER alert_marked_homework AFTER UPDATE OF graded_at ON public.assignment_submissions FOR EACH ROW
+ WHEN (OLD.graded_at IS NULL AND OLD.marks_obtained IS NULL AND NEW.graded_at IS NOT NULL) EXECUTE FUNCTION public.alert_marked_homework();

@@ -183,6 +183,13 @@
       "when": 1798556280890,
       "tag": "0025_event_ownership_and_test_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798559817918,
+      "tag": "0026_apply_pending_event_ownership_and_test_limits",
+      "breakpoints": true
     }
   ]
 }

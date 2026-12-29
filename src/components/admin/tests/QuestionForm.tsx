@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, X, Upload, Image as ImageIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { allRows } from "@/lib/allRows";
 import { BOARDS, GRADES, useSubjectNames } from "@/lib/curriculum";
 
 const formSchema = z.object({
@@ -41,6 +42,7 @@ const formSchema = z.object({
   correct_answer: z.string().optional(),
   image_url: z.string().optional(),
   answer_image_url: z.string().optional(),
+  for_practice: z.boolean(),
 });
 
 interface QuestionFormProps {
@@ -63,7 +65,8 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: question || {
+    // Empty columns come back as null, which the text fields refuse without saying so.
+    defaultValues: question ? { ...Object.fromEntries(Object.entries(question).map(([name, value]) => [name, value ?? undefined])), for_practice: question.for_practice ?? true } : {
       question_text: "",
       question_type: "mcq",
       subject: "",
@@ -76,6 +79,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
       correct_answer: "",
       image_url: "",
       answer_image_url: "",
+      for_practice: true,
     },
   });
   const taughtSubjects = useSubjectNames(form.watch("board"), form.watch("grade"));
@@ -83,6 +87,17 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
   const subjects = chosenSubject && !taughtSubjects.includes(chosenSubject) ? [chosenSubject, ...taughtSubjects] : taughtSubjects;
 
   const questionType = form.watch("question_type");
+  // Offering the names already in use keeps one topic from being split by spelling.
+  const [board, grade] = [form.watch("board"), form.watch("grade")];
+  const { data: topics = [] } = useQuery({
+    queryKey: ["question-topics", chosenSubject, board, grade],
+    enabled: Boolean(chosenSubject && board && grade),
+    queryFn: async () => {
+      const rows = await allRows((from, to) =>
+        supabase.from("questions").select("topic").eq("subject", chosenSubject).eq("board", board).eq("grade", grade).not("topic", "is", null).order("id").range(from, to));
+      return [...new Set(rows.map(({ topic }) => topic?.trim()).filter(Boolean))].sort() as string[];
+    },
+  });
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -421,8 +436,9 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
               <FormItem>
                 <FormLabel>Topic (Optional)</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} list="question-topics" autoComplete="off" />
                 </FormControl>
+                <datalist id="question-topics">{topics.map((topic) => <option key={topic} value={topic} />)}</datalist>
                 <FormMessage />
               </FormItem>
             )}
@@ -563,6 +579,26 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
             </FormItem>
           )}
         />
+
+        {questionType !== "descriptive" && (
+          <FormField
+            control={form.control}
+            name="for_practice"
+            render={({ field }) => (
+              <FormItem className="flex items-start gap-3 space-y-0 rounded-lg border p-4">
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+                </FormControl>
+                <div className="space-y-1">
+                  <FormLabel>Students can practise with this question</FormLabel>
+                  <p className="text-sm text-muted-foreground">
+                    Practice shows the answer. The question is held back by itself while a test that uses it is a draft, scheduled or open.
+                  </p>
+                </div>
+              </FormItem>
+            )}
+          />
+        )}
 
         <Button type="submit" className="w-full" disabled={saveMutation.isPending || isUploadingImage}>
           {isUploadingImage 

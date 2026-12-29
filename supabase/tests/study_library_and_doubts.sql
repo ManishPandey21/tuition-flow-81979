@@ -36,6 +36,16 @@ SELECT test.act_as('al-kid');
 SELECT test.refused($$INSERT INTO library_items (title, subject, class_id, url) VALUES ('x', 'Maths', test.id('al-class', 1), 'https://example.test')$$, 'a student cannot add material');
 
 -- Library: reading
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', false);
+INSERT INTO auth.users (id, email) VALUES (test.id('user-sl-desk', 0), 'desk@example.test');
+INSERT INTO user_roles (user_id, role) VALUES (test.id('user-sl-desk', 0), 'staff');
+INSERT INTO staff_members (user_id, full_name, email, permissions) VALUES (test.id('user-sl-desk', 0), 'Desk', 'desk@example.test', ARRAY['fees', 'students', 'registrations', 'attendance']);
+SET ROLE authenticated;
+SELECT test.act_as('sl-desk');
+SELECT test.ok((SELECT count(*) = 0 FROM library_items) AND (SELECT count(*) = 0 FROM doubts), 'front desk staff see neither the library nor doubts');
+SELECT test.refused($$INSERT INTO library_items (title, subject, class_id, url) VALUES ('x', 'Maths', test.id('al-class', 1), 'https://example.test')$$, 'and cannot add to it');
+SELECT test.act_as('al-kid');
 SELECT test.ok((SELECT count(*) = 4 FROM library_items), 'a student sees their class, grade and centre material');
 SELECT test.ok((SELECT count(*) = 1 FROM storage.objects WHERE name = 'notes.pdf'), 'and can open the class file');
 SELECT test.act_as('al-mum');
@@ -108,6 +118,9 @@ SELECT test.ok((SELECT answered_at IS NOT NULL FROM doubts), 'a teacher can mark
 DELETE FROM storage.objects WHERE name = 'photo.jpg';
 DELETE FROM doubts;
 SELECT test.ok((SELECT count(*) = 0 FROM doubts) AND (SELECT count(*) = 0 FROM doubt_replies) AND (SELECT count(*) = 0 FROM storage.objects WHERE name = 'photo.jpg'), 'a teacher can remove a doubt with its picture');
+SELECT test.act_as('head');
+SELECT test.ok((SELECT count(*) = 1 AND bool_and(action = 'removed' AND subject = 'Kid (Renamed)' AND changes IS NULL) FROM audit_logs WHERE entity_type = 'doubts'), 'the log says whose doubt was removed, without its words');
+SELECT test.ok((SELECT count(*) = 3 FROM audit_logs WHERE entity_type = 'library_items' AND action = 'added'), 'and keeps who added material');
 
 SELECT test.act_as('sl-away');
 INSERT INTO doubts (class_id, title) VALUES (test.id('sl-class', 1), 'Anyone?');

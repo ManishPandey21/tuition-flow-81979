@@ -343,7 +343,7 @@ const StudentDashboard = () => {
             <CardDescription>Commonly used tools and features</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               <button
                 onClick={() => navigate("/student/assignments")}
                 className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
@@ -354,6 +354,18 @@ const StudentDashboard = () => {
                 <div>
                   <h3 className="font-semibold text-foreground">Assignments</h3>
                   <p className="text-sm text-muted-foreground mt-1">View and submit</p>
+                </div>
+              </button>
+              <button
+                onClick={() => navigate("/student/practice")}
+                className="flex items-start gap-3 p-4 rounded-lg bg-muted hover:bg-secondary transition-smooth text-left"
+              >
+                <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                  <Target className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">Practice</h3>
+                  <p className="text-sm text-muted-foreground mt-1">Work on weak topics</p>
                 </div>
               </button>
               <button

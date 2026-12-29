@@ -10,7 +10,8 @@ export const isJob = async (req: Request): Promise<boolean> => {
 };
 
 // Internal callers use the service credential, the database's timer its own job key, and people need a saved admin role.
-export const isPrivilegedCaller = async (req: Request): Promise<boolean> => {
+// With an area, a switched-on staff account that has it may call too.
+export const isPrivilegedCaller = async (req: Request, area?: 'registrations'): Promise<boolean> => {
   const token = req.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!serviceKey) return false;
@@ -22,6 +23,8 @@ export const isPrivilegedCaller = async (req: Request): Promise<boolean> => {
   });
   const { data: { user }, error } = await admin.auth.getUser(token);
   if (error || !user) return false;
-  const { data, error: roleError } = await admin.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+  const { data, error: roleError } = await (area
+    ? admin.rpc('staff_member_can', { p_user: user.id, p_area: area })
+    : admin.rpc('has_role', { _user_id: user.id, _role: 'admin' }));
   return !roleError && data === true;
 };

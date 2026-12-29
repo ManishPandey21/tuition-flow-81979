@@ -261,3 +261,13 @@ CREATE TRIGGER keep_class_study_records BEFORE DELETE ON public.classes FOR EACH
 REVOKE ALL ON FUNCTION public.can_manage_class(uuid), public.my_student_in_class(uuid), public.can_read_library_item(uuid, text, text), public.my_part_in_doubt(uuid), public.can_read_doubt(uuid), public.doubt_people(uuid[]),
  public.check_library_item(), public.fill_doubt(), public.fill_doubt_reply(), public.mark_doubt_answered(), public.alert_library_item(), public.alert_doubt(), public.keep_class_study_records() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.can_manage_class(uuid), public.my_student_in_class(uuid), public.can_read_library_item(uuid, text, text), public.my_part_in_doubt(uuid), public.can_read_doubt(uuid), public.doubt_people(uuid[]) TO authenticated;
+
+-- The activity log. For doubts it keeps only that one was removed and whose it was, never the words.
+DROP TRIGGER IF EXISTS record_added ON public.library_items;
+CREATE TRIGGER record_added AFTER INSERT ON public.library_items REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');
+DROP TRIGGER IF EXISTS record_changed ON public.library_items;
+CREATE TRIGGER record_changed AFTER UPDATE ON public.library_items REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');
+DROP TRIGGER IF EXISTS record_removed ON public.library_items;
+CREATE TRIGGER record_removed AFTER DELETE ON public.library_items REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');
+DROP TRIGGER IF EXISTS record_removed ON public.doubts;
+CREATE TRIGGER record_removed AFTER DELETE ON public.doubts REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');

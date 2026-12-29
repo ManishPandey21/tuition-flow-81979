@@ -74,7 +74,7 @@ export const handler = async (req: Request): Promise<Response> => {
     }
 
     const adminClient = createClient(supabaseUrl, serviceKey);
-    const administrator = await isPrivilegedCaller(req);
+    const administrator = await isPrivilegedCaller(req, 'registrations');
     if (!administrator && !registrationAccessToken) return new Response(JSON.stringify({ error: "Registration permission required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     // Applicants can trigger one send for their own new registration. Claiming it in a
     // single update stops repeat calls; only administrators can send reminders.

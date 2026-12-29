@@ -27,7 +27,7 @@ const approve = async (overrides: Record<string, unknown> = {}, accounts: Accoun
     if (request.method !== "GET") calls.push({ method: request.method, path, body });
     const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
     if (path === "/auth/v1/user") return json({ id: "admin", aud: "authenticated" });
-    if (path.endsWith("/rpc/has_role")) return json(true);
+    if (path.endsWith("/rpc/staff_can")) return json(true);
     if (path === "/auth/v1/admin/users" && request.method === "GET") return json({ users: accounts, aud: "authenticated" });
     if (path === "/auth/v1/admin/users") return json({ id: `00000000-0000-4000-9000-00000000000${++created}`, email: body.email });
     if (path === `/rest/v1/${failTable}`) return json({ message: "Simulated failure" }, 400);
@@ -44,7 +44,7 @@ const approve = async (overrides: Record<string, unknown> = {}, accounts: Accoun
     }));
     const result = await response.json();
     await new Promise((resolve) => setTimeout(resolve, 20));
-    return { status: response.status, result, changes: calls.filter(({ path }) => !path.endsWith("/rpc/has_role")) };
+    return { status: response.status, result, changes: calls.filter(({ path }) => !path.endsWith("/rpc/staff_can")) };
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, value] of Object.entries(originalEnv)) value === undefined ? Deno.env.delete(key) : Deno.env.set(key, value);

@@ -6,6 +6,9 @@ verify_jwt = true
 [functions.register-teacher]
 verify_jwt = true
 
+[functions.register-staff]
+verify_jwt = true
+
 [functions.link-existing-students]
 verify_jwt = true
 

@@ -10,6 +10,7 @@ import { TeacherRegistrationForm } from "@/components/admin/TeacherRegistrationF
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { PendingApprovalsPage } from "@/components/admin/pending/PendingApprovalsPage";
 import { ApprovedStudentsList } from "@/components/admin/pending/ApprovedStudentsList";
+import { StaffAccounts } from "@/components/admin/StaffAccounts";
 import { useQuery } from "@tanstack/react-query";
 
 const UserManagement = () => {
@@ -43,13 +44,14 @@ const UserManagement = () => {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-foreground">User Management</h1>
-          <p className="text-muted-foreground mt-1">Register and manage students and teachers</p>
+          <p className="text-muted-foreground mt-1">Register and manage students, teachers and staff</p>
         </div>
 
         <Tabs defaultValue="students" className="w-full">
-          <TabsList className="grid h-auto w-full max-w-2xl grid-cols-2 sm:grid-cols-4">
+          <TabsList className="grid h-auto w-full max-w-3xl grid-cols-2 sm:grid-cols-5">
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="teachers">Teachers</TabsTrigger>
+            <TabsTrigger value="staff">Staff</TabsTrigger>
             <TabsTrigger value="pending">Pending ({pendingCount ?? 0})</TabsTrigger>
             <TabsTrigger value="approved">Approved</TabsTrigger>
           </TabsList>
@@ -59,8 +61,11 @@ const UserManagement = () => {
           <TabsContent value="teachers" className="mt-6">
             <TeacherRegistrationForm />
           </TabsContent>
+          <TabsContent value="staff" className="mt-6">
+            <StaffAccounts />
+          </TabsContent>
           <TabsContent value="pending" className="mt-6">
-            <PendingApprovalsPage adminId={user?.id} />
+            <PendingApprovalsPage />
           </TabsContent>
           <TabsContent value="approved" className="mt-6">
             <ApprovedStudentsList adminId={user?.id} />

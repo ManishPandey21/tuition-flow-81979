@@ -3309,7 +3309,6 @@ export type Database = {
         Args: { p_fee_id: string; p_student_id: string }
         Returns: number
       }
-      run_report: { Args: { p_filters?: Json; p_report: string }; Returns: Json }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }
         Returns: boolean

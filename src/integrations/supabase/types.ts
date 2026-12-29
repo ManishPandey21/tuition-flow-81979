@@ -103,21 +103,18 @@ export type Database = {
       }
       alert_choices: {
         Row: {
-          email: boolean | null
-          phone: boolean | null
+          email: boolean
           type: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          email?: boolean | null
-          phone?: boolean | null
+          email: boolean
           type: string
           user_id?: string
         }
         Update: {
-          email?: boolean | null
-          phone?: boolean | null
+          email?: boolean
           type?: string
           user_id?: string
         }
@@ -127,18 +124,15 @@ export type Database = {
         Row: {
           emails_on: boolean
           id: boolean
-          phone_on: boolean
         }
         ComputedFields: never
         Insert: {
           emails_on?: boolean
           id?: boolean
-          phone_on?: boolean
         }
         Update: {
           emails_on?: boolean
           id?: boolean
-          phone_on?: boolean
         }
         Relationships: []
       }
@@ -1724,11 +1718,6 @@ export type Database = {
           link: string | null
           message: string
           metadata: Json | null
-          phone_after: string | null
-          phone_attempts: number
-          phone_error: string | null
-          phone_message_id: string | null
-          phone_status: string
           student_id: string | null
           title: string
           type: string
@@ -1746,11 +1735,6 @@ export type Database = {
           link?: string | null
           message: string
           metadata?: Json | null
-          phone_after?: string | null
-          phone_attempts?: number
-          phone_error?: string | null
-          phone_message_id?: string | null
-          phone_status?: string
           student_id?: string | null
           title: string
           type: string
@@ -1767,11 +1751,6 @@ export type Database = {
           link?: string | null
           message?: string
           metadata?: Json | null
-          phone_after?: string | null
-          phone_attempts?: number
-          phone_error?: string | null
-          phone_message_id?: string | null
-          phone_status?: string
           student_id?: string | null
           title?: string
           type?: string
@@ -3987,20 +3966,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           email: boolean
-          phone: boolean | null
           type: string
         }[]
       }
       my_part_in_doubt: { Args: { p_doubt: string }; Returns: string }
-      my_phone_alerts: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          agreed: boolean
-          available: boolean
-          number: string | null
-        }[]
-      }
-      set_phone_alerts: { Args: { p_number?: string; p_on: boolean }; Returns: undefined }
       my_practice: {
         Args: Record<PropertyKey, never>
         Returns: {

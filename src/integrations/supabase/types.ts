@@ -3194,6 +3194,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      letter_grade: { Args: { p_percentage: number }; Returns: string }
       messaging_contacts: {
         Args: Record<PropertyKey, never>
         Returns: {

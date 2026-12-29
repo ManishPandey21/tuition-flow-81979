@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useClearCacheOnUserChange } from "@/hooks/useClearCacheOnUserChange";
 import { BrandingHead } from "@/components/BrandingHead";
 import Landing from "./pages/Landing";
@@ -45,13 +45,14 @@ const TeacherAttendanceManagement = React.lazy(() => import("./pages/teacher/Att
 const Messages = React.lazy(() => import("./pages/Messages"));
 const Announcements = React.lazy(() => import("./pages/Announcements"));
 const Notifications = React.lazy(() => import("./pages/Notifications"));
+const SharedCalendar = React.lazy(() => import("./pages/SharedCalendar"));
+const ReportCards = React.lazy(() => import("./pages/ReportCards"));
+const ReportCardBuilder = React.lazy(() => import("./pages/ReportCardBuilder"));
 const Reports = React.lazy(() => import("./pages/admin/Reports"));
 const ParentFeeManagement = React.lazy(() => import("./pages/parent/FeeManagement"));
 const ParentAttendanceDetails = React.lazy(() => import("./pages/parent/AttendanceDetails"));
 const ParentPerformanceAnalytics = React.lazy(() => import("./pages/parent/PerformanceAnalytics"));
 const ParentHomeworkTracking = React.lazy(() => import("./pages/parent/HomeworkTracking"));
-const ParentSchoolCalendar = React.lazy(() => import("./pages/parent/SchoolCalendar"));
-const ParentReportCards = React.lazy(() => import("./pages/parent/ReportCards"));
 const StudentSignupPage = React.lazy(() => import("./pages/student/StudentSignup"));
 const ParentProfile = React.lazy(() => import("./pages/profile/ParentProfile"));
 const VerifyEmail = React.lazy(() => import("./pages/VerifyEmail"));
@@ -96,6 +97,7 @@ const AppContent = () => {
             <Route path="/dashboard/student" element={<StudentDashboard />} />
             <Route path="/profile/student" element={<StudentProfile />} />
             <Route path="/student/test/:testId" element={<TakeTest />} />
+            <Route path="/student/reports" element={<ReportCards />} />
             <Route path="/student/performance" element={<StudentPerformanceAnalytics />} />
             <Route path="/student/assignments" element={<StudentAssignments />} />
             <Route path="/student/assignment/:assignmentId" element={<AssignmentSubmission />} />
@@ -107,8 +109,8 @@ const AppContent = () => {
             <Route path="/parent/attendance" element={<ParentAttendanceDetails />} />
             <Route path="/parent/performance" element={<ParentPerformanceAnalytics />} />
             <Route path="/parent/homework" element={<ParentHomeworkTracking />} />
-            <Route path="/parent/calendar" element={<ParentSchoolCalendar />} />
-            <Route path="/parent/reports" element={<ParentReportCards />} />
+            <Route path="/parent/calendar" element={<Navigate to="/calendar" replace />} />
+            <Route path="/parent/reports" element={<ReportCards />} />
           </Route>
           <Route element={<RequireRole roles={["teacher"]} />}>
             <Route path="/dashboard/teacher" element={<TeacherDashboard />} />
@@ -133,6 +135,7 @@ const AppContent = () => {
             <Route path="/admin/reports" element={<Reports />} />
           </Route>
           <Route element={<RequireRole roles={["teacher", "admin"]} />}>
+            <Route path="/report-cards" element={<ReportCardBuilder />} />
             <Route path="/teacher/test-results/:testId" element={<TestResults />} />
             <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />
             <Route path="/teacher/offline-scores/:testId" element={<OfflineScoreEntry />} />
@@ -141,6 +144,7 @@ const AppContent = () => {
             <Route path="/messages" element={<Messages />} />
             <Route path="/announcements" element={<Announcements />} />
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/calendar" element={<SharedCalendar />} />
           </Route>
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

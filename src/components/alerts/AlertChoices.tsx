@@ -9,8 +9,10 @@ const FAMILY = ["parent", "student"];
 const CHOICES: { type: string; label: string; about: string; roles: string[] }[] = [
   { type: "absence", label: "Absence", about: "When your child is marked absent, about half an hour later", roles: ["parent"] },
   { type: "fee", label: "Fees", about: "Once before a fee is due, and once if it is late", roles: ["parent"] },
-  { type: "result", label: "Results", about: "When a test has been marked", roles: FAMILY },
+  { type: "result", label: "Results", about: "When a test has been marked or a report card is ready", roles: FAMILY },
+  { type: "timetable", label: "Class changes", about: "When a class is moved, cancelled or gets new times", roles: [...FAMILY, "teacher"] },
   { type: "homework", label: "Homework", about: "New homework, and homework that has been marked", roles: FAMILY },
+  { type: "event", label: "Events", about: "The day before something on the calendar", roles: [...FAMILY, "teacher"] },
   { type: "announcement", label: "Announcements", about: "New notices from the centre", roles: [...FAMILY, "teacher", "admin"] },
   { type: "message", label: "Messages", about: "When someone writes to you and you have not read it", roles: [...FAMILY, "teacher", "admin"] },
 ];

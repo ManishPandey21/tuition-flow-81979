@@ -43,6 +43,7 @@ import { dateText } from "@/lib/feeDocuments";
 import { OnlinePaymentWidget } from "@/components/parent/OnlinePaymentWidget";
 import { ATTENDANCE_RULE, monthBounds, summariseAttendance } from "@/lib/attendance";
 import { loadMarkedResults } from "@/lib/testResults";
+import { TodayCard } from "@/components/calendar/TodayCard";
 
 const ParentDashboard = () => {
   const navigate = useNavigate();
@@ -427,6 +428,8 @@ const ParentDashboard = () => {
                 }}
               />
             )}
+
+            <TodayCard />
 
             {/* Quick Actions */}
             <Card className="shadow-soft">

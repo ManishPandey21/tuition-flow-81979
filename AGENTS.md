@@ -66,3 +66,5 @@
 - Add alerts only in the database, through `notify_user` or `notify_family` with a key that names the event, so a repeat is never told twice; browsers may only mark their own as read. An alert must never stop the record that caused it from being saved.
 - Alert emails go out only while `alert_settings.emails_on` is true and the person's choice for that type (`alert_types` holds the defaults) allows it. `claim_alert_emails` hands each one out once and drops those already read.
 - Keep the words of private messages out of alerts and emails.
+- Build every calendar and timetable view through `loadAgenda`, which puts weekly class times, `class_changes`, events, tests and homework on their days. Move or cancel one class with a `class_changes` row; change `classes` only when the weekly times change. The database alerts the families.
+- Figures on report cards are written only by `prepare_report_cards` and shown to families only by `publish_report_cards`; staff write remarks, and a published card is locked until it is taken back.

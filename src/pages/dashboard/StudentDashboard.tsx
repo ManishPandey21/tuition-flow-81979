@@ -36,6 +36,7 @@ import {
 } from "recharts";
 import { monthBounds, summariseAttendance } from "@/lib/attendance";
 import { loadMarkedResults } from "@/lib/testResults";
+import { TodayCard } from "@/components/calendar/TodayCard";
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
@@ -332,6 +333,8 @@ const StudentDashboard = () => {
             </CardContent>
           </Card>
         </div>
+
+        <TodayCard />
 
         {/* Quick Actions */}
         <Card className="shadow-soft">

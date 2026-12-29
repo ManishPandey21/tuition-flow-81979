@@ -12,6 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ClassStudentsDialog } from "./ClassStudentsDialog";
 import { academicYear } from "@/lib/academicYear";
+import { ClassTimesDialog } from "./ClassTimesDialog";
 
 type Class = {
   id: string;
@@ -47,6 +48,7 @@ export const ClassManagement = () => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [selectedClass, setSelectedClass] = useState<Class | null>(null);
   const [rosterClass, setRosterClass] = useState<Class | null>(null);
+  const [timesClass, setTimesClass] = useState<Class | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isAssignTeacherOpen, setIsAssignTeacherOpen] = useState(false);
@@ -561,6 +563,7 @@ export const ClassManagement = () => {
                         ? cls.weekdays.map(d => d.slice(0, 3)).join(", ")
                         : "Not set"}
                     </div>
+                    <Button variant="link" size="sm" className="h-auto p-0 text-xs" aria-label={`Change times of ${cls.name}`} onClick={() => setTimesClass(cls)}>Change times</Button>
                   </TableCell>
                   <TableCell><Button variant="link" size="sm" className="whitespace-nowrap" onClick={() => setRosterClass(cls)} aria-label={`View students in ${cls.name}`}><Users className="mr-1 h-4 w-4" />{cls.student_count || 0} students</Button></TableCell>
                   <TableCell className="text-right space-x-2">
@@ -611,6 +614,8 @@ export const ClassManagement = () => {
             )}
           </TableBody>
         </Table>
+
+        {timesClass && <ClassTimesDialog item={timesClass} onClose={() => setTimesClass(null)} onSaved={fetchClasses} />}
 
         {/* Assign Teacher Dialog */}
         <Dialog open={isAssignTeacherOpen} onOpenChange={setIsAssignTeacherOpen}>

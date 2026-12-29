@@ -60,7 +60,7 @@ const build = (page: Document, content: PrintPage) => {
       const row = add(section, "tr");
       cells.forEach((cell, index) => { if (table.right?.includes(index)) add(row, tag, String(cell)).className = "right"; else add(row, tag, String(cell)); });
     };
-    line(add(element, "thead"), "th", table.columns);
+    if (table.columns.length) line(add(element, "thead"), "th", table.columns);
     const body = add(element, "tbody");
     table.rows.forEach((cells) => line(body, "td", cells));
     if (table.footer) line(add(element, "tfoot"), "td", table.footer);

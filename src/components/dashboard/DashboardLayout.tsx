@@ -28,6 +28,8 @@ import {
   Megaphone,
   WifiOff,
   BookMarked,
+  Library,
+  MessageCircleQuestion,
   Dumbbell,
   HeartHandshake,
   History,
@@ -108,6 +110,8 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
         return [
           ...baseNav,
           { icon: FileText, label: "Assignments", path: `/student/assignments` },
+          { icon: Library, label: "Study Library", path: `/library` },
+          { icon: MessageCircleQuestion, label: "Doubts", path: `/doubts` },
           { icon: Calendar, label: "Calendar", path: `/calendar` },
           { icon: Dumbbell, label: "Practice", path: `/student/practice` },
           { icon: BarChart3, label: "Performance", path: `/student/performance` },
@@ -120,6 +124,8 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
         return [
           ...baseNav,
           { icon: FileText, label: "Assignments", path: `/teacher/assignments` },
+          { icon: Library, label: "Study Library", path: `/library` },
+          { icon: MessageCircleQuestion, label: "Doubts", path: `/doubts` },
           { icon: Award, label: "Tests", path: `/teacher/tests` },
           { icon: ClipboardCheck, label: "Attendance", path: `/teacher/attendance` },
           { icon: Calendar, label: "Calendar", path: `/calendar` },
@@ -139,6 +145,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: ClipboardCheck, label: "Attendance", path: `/parent/attendance` },
           { icon: BarChart3, label: "Performance", path: `/parent/performance` },
           { icon: BookOpen, label: "Homework", path: `/parent/homework` },
+          { icon: Library, label: "Study Library", path: `/library` },
           { icon: Calendar, label: "Calendar", path: `/calendar` },
           { icon: FileText, label: "Report Cards", path: `/parent/reports` },
           { icon: UserCircle, label: "Profile", path: `/profile/parent` },
@@ -163,6 +170,8 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: HeartHandshake, label: "Student Progress", path: `/student-progress` },
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
           { icon: BookMarked, label: "Curriculum", path: `/admin/curriculum` },
+          { icon: Library, label: "Study Library", path: `/library` },
+          { icon: MessageCircleQuestion, label: "Doubts", path: `/doubts` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },
           { icon: Megaphone, label: "Announcements", path: `/announcements` },
           { icon: Mail, label: "Email Communications", path: `/admin/emails` },
@@ -176,7 +185,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
 
   const navigation = getRoleNavigation();
   
-  const isActivePath = (path: string) => location.pathname === path;
+  const isActivePath = (path: string) => location.pathname === path || (path === "/doubts" && location.pathname.startsWith("/doubts/"));
 
   // Mobile quick actions
   const mobileQuickActions = role === "staff" ? navigation.slice(0, 4).map((item) => ({ ...item, key: item.path })) : [

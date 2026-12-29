@@ -26,6 +26,8 @@ const RECORDS: Record<string, { one: string; many: string; group: string }> = {
   attendance_records: { one: "attendance", many: "attendance records", group: "Classes" },
   school_events: { one: "an event", many: "events", group: "Classes" },
   announcements: { one: "an announcement", many: "announcements", group: "Classes" },
+  library_items: { one: "study material", many: "study materials", group: "Classes" },
+  doubts: { one: "a doubt", many: "doubts", group: "Classes" },
   tests: { one: "a test", many: "tests", group: "Marks" },
   test_submissions: { one: "test marks", many: "test marks", group: "Marks" },
   offline_test_scores: { one: "a paper test score", many: "paper test scores", group: "Marks" },

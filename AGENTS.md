@@ -77,3 +77,8 @@
 - Functions that change records with the service key send the signed-in person's id in `x-acting-user`, or the log cannot say who did it.
 - Health details live in `student_health`, which staff accounts can never read; a trigger moves anything written to the old columns on `students`. Never show them on a staff page or copy them into a table staff can read.
 - Read waiting registrations through `registrations_for_review` and correct or reject them through `review_registration`; staff have no access to `student_registrations`, which holds health notes and email confirmation codes.
+- Who may see a study material, a doubt or a reply is decided by its own table rules, and the private `study-files` bucket follows them, so a file opens only for people who can see its row. Upload through `saveWithFile` and use names that say nothing about the uploader.
+- `doubts.student_id` and `doubt_replies.author_id` are not readable by signed-in accounts. Take names from `doubt_people`, which gives a student's name only to that student and to staff; classmates see "A classmate".
+- A doubt is answered while its latest reply is from staff; the database sets `answered_at` and fills in who asked or replied. Only staff and the student who asked may reply.
+- Class staff rights for the library and doubts go through `can_manage_class`. Materials with no class belong to administrators.
+- `/library?topic=<curriculum_topics.id>` and `/library?subject=<name>` open the library at one place.

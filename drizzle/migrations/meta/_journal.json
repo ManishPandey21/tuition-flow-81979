@@ -260,6 +260,13 @@
       "when": 1798568869351,
       "tag": "0037_practice_progress_and_warnings",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798569349144,
+      "tag": "0039_study_library_and_doubts",
+      "breakpoints": true
     }
   ]
 }

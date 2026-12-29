@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { HomeworkMaterials } from "@/components/library/HomeworkMaterials";
 import { useToast } from "@/hooks/use-toast";
 import { format, isPast } from "date-fns";
 import { Calendar, FileText, Upload, X, CheckCircle, AlertCircle, Download } from "lucide-react";
@@ -328,6 +329,8 @@ const AssignmentSubmission = () => {
                 )}
               </CardContent>
             </Card>
+
+            <HomeworkMaterials assignmentId={assignment.id} subject={assignment.subject} />
 
             {existingSubmission?.feedback && (
               <Card>

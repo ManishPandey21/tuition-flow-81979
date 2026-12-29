@@ -18,24 +18,20 @@ export const EmailHistory = () => {
   const [endDate, setEndDate] = useState("");
   const [selectedEmail, setSelectedEmail] = useState<any>(null);
 
-  const { data: emailLogs, isLoading, refetch } = useQuery({
-    queryKey: ["email-logs", searchTerm, startDate, endDate],
+  const { data: sentEmails, isLoading, refetch } = useQuery({
+    queryKey: ["email-logs", startDate, endDate],
     queryFn: async () => {
       let query = supabase
         .from("email_logs")
         .select("*")
         .order("sent_at", { ascending: false });
 
-      if (searchTerm) {
-        query = query.or(`subject.ilike.%${searchTerm}%,recipients.cs.${searchTerm}`);
-      }
-
       if (startDate) {
-        query = query.gte("sent_at", startDate);
+        query = query.gte("sent_at", `${startDate}T00:00:00+05:30`);
       }
 
       if (endDate) {
-        query = query.lte("sent_at", endDate);
+        query = query.lte("sent_at", `${endDate}T23:59:59.999+05:30`);
       }
 
       const { data, error } = await query;
@@ -43,6 +39,12 @@ export const EmailHistory = () => {
       return data;
     },
   });
+
+  const term = searchTerm.trim().toLowerCase();
+  const emailLogs = sentEmails?.filter(({ subject, recipients }) =>
+    !term || subject.toLowerCase().includes(term) ||
+    (Array.isArray(recipients) ? recipients as { name?: string; email?: string }[] : [])
+      .some(({ name, email }) => `${name ?? ""} ${email ?? ""}`.toLowerCase().includes(term)));
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -73,44 +75,26 @@ export const EmailHistory = () => {
     <div className="space-y-6">
       <Card className="p-6">
         <div className="space-y-4">
-          <div className="flex gap-4">
-            <div className="flex-1">
+          <div className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]">
+            <div className="space-y-2 sm:col-span-2 xl:col-span-1">
               <Label htmlFor="search">Search</Label>
               <div className="relative">
-                <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="search"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search by subject or recipient"
-                  className="pl-9"
-                />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input id="search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Subject or recipient" className="pl-9" />
               </div>
             </div>
-            <div>
-              <Label htmlFor="startDate">Start Date</Label>
-              <Input
-                id="startDate"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
+            <div className="space-y-2">
+              <Label htmlFor="startDate">Sent from</Label>
+              <Input id="startDate" type="date" max={endDate || undefined} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
-            <div>
-              <Label htmlFor="endDate">End Date</Label>
-              <Input
-                id="endDate"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
+            <div className="space-y-2">
+              <Label htmlFor="endDate">Sent to</Label>
+              <Input id="endDate" type="date" min={startDate || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
-            <div className="flex items-end">
-              <Button onClick={() => refetch()} variant="outline">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
-              </Button>
-            </div>
+            <Button onClick={() => refetch()} variant="outline" className="justify-self-start">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Refresh
+            </Button>
           </div>
         </div>
       </Card>

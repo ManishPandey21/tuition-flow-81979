@@ -92,13 +92,13 @@ const AttendanceRanking = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold">Student Attendance Ranking</h2>
           <p className="text-muted-foreground">Students ranked by attendance percentage. {ATTENDANCE_RULE}</p>
         </div>
         <Select value={selectedClass} onValueChange={setSelectedClass}>
-          <SelectTrigger className="w-[200px]" aria-label="Select class">
+          <SelectTrigger className="w-full shrink-0 sm:w-[200px]" aria-label="Select class">
             <SelectValue placeholder="Select class" />
           </SelectTrigger>
           <SelectContent>

@@ -103,13 +103,13 @@ const AttendanceAnalytics = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold">Attendance Analytics</h2>
           <p className="text-muted-foreground">Detailed attendance insights and trends</p>
         </div>
         <Select value={timeRange} onValueChange={setTimeRange}>
-          <SelectTrigger className="w-[180px]" aria-label="Select time range">
+          <SelectTrigger className="w-full shrink-0 sm:w-[180px]" aria-label="Select time range">
             <SelectValue placeholder="Select time range" />
           </SelectTrigger>
           <SelectContent>

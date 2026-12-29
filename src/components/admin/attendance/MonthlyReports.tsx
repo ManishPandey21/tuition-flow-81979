@@ -127,14 +127,14 @@ const MonthlyReports = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <h2 className="text-2xl font-bold">Monthly Reports</h2>
           <p className="text-muted-foreground">Generate and send monthly attendance reports</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-[180px]" aria-label="Select month">
+            <SelectTrigger className="w-full sm:w-[180px]" aria-label="Select month">
               <SelectValue placeholder="Select month" />
             </SelectTrigger>
             <SelectContent>
@@ -145,7 +145,7 @@ const MonthlyReports = () => {
             </SelectContent>
           </Select>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="w-[180px]" aria-label="Select class">
+            <SelectTrigger className="w-full sm:w-[180px]" aria-label="Select class">
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
             <SelectContent>

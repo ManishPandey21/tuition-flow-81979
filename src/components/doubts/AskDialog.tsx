@@ -30,7 +30,8 @@ export const AskDialog = ({ onClose }: { onClose: () => void }) => {
     setSaving(true);
     try {
       const id = await saveWithFile(file, async (saved) => {
-        const { data, error } = await supabase.from("doubts").insert({ class_id: classId, title: title.trim(), body: body.trim() || null, ...saved }).select("id").single();
+        // The database fills student_id from the signed-in student.
+        const { data, error } = await supabase.from("doubts").insert({ class_id: classId, title: title.trim(), body: body.trim() || null, ...saved } as never).select("id").single();
         if (error) throw error;
         return data.id;
       });

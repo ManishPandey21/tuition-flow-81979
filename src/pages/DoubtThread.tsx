@@ -41,7 +41,7 @@ const DoubtThread = () => {
   const isStaff = role === "admin" || role === "teacher";
   const mine = data?.people.get(doubtId)?.mine ?? false;
   const canReply = isStaff || mine;
-  const newest = data?.replies.at(-1)?.id;
+  const newest = data?.replies.length ? data.replies[data.replies.length - 1].id : undefined;
 
   // Reading the doubt is reading its alert.
   useEffect(() => { if (doubt?.id) markRead({ link: `/doubts/${doubt.id}` }); }, [doubt?.id, newest, markRead]);
@@ -63,7 +63,8 @@ const DoubtThread = () => {
 
   const reply = async () => {
     const sent = await run(() => saveWithFile(file, async (saved) => {
-      const { error } = await supabase.from("doubt_replies").insert({ doubt_id: doubtId, body: body.trim(), ...saved });
+      // The database fills author_id and from_staff for the signed-in person.
+      const { error } = await supabase.from("doubt_replies").insert({ doubt_id: doubtId, body: body.trim(), ...saved } as never);
       if (error) throw error;
     }), "Could not send the reply");
     if (!sent) return;

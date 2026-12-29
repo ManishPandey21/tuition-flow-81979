@@ -229,8 +229,15 @@
     {
       "idx": 32,
       "version": "7",
-      "when": 1798561718099,
-      "tag": "0032_report_cards_and_calendar",
+      "when": 1798561982413,
+      "tag": "0032_apply_pending_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798562197630,
+      "tag": "0033_report_cards_and_calendar",
       "breakpoints": true
     }
   ]

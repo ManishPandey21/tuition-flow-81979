@@ -3255,6 +3255,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      alert_types: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email_default: boolean
+          type: string
+        }[]
+      }
       answer_is_correct: {
         Args: {
           p_correct: string
@@ -3314,6 +3321,17 @@ export type Database = {
           conflicting_start_time: string
           conflicting_weekdays: string[]
           has_overlap: boolean
+        }[]
+      }
+      claim_alert_emails: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          id: string
+          link: string
+          message: string
+          person: string
+          title: string
         }[]
       }
       claim_messaging_settings_test: {
@@ -3384,6 +3402,10 @@ export type Database = {
         Returns: Json
       }
       family_can_read_test: { Args: { p_test: string }; Returns: boolean }
+      finish_alert_emails: {
+        Args: { p_no_address: string[]; p_retry: string[]; p_sent: string[] }
+        Returns: undefined
+      }
       generate_monthly_student_charges: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3419,11 +3441,44 @@ export type Database = {
           user_id: string
         }[]
       }
+      my_alert_choices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: boolean
+          type: string
+        }[]
+      }
       next_report_run: { Args: { p_type: string }; Returns: string }
       normalize_contact_phone: { Args: { p: string }; Returns: string }
-      my_alert_choices: {
-        Args: never
-        Returns: { email: boolean; type: string }[]
+      notify_family: {
+        Args: {
+          p_delay?: string
+          p_email?: boolean
+          p_key: string
+          p_link: string
+          p_message: string
+          p_student: string
+          p_student_link?: string
+          p_student_message?: string
+          p_title: string
+          p_type: string
+        }
+        Returns: undefined
+      }
+      notify_user: {
+        Args: {
+          p_again?: boolean
+          p_delay?: string
+          p_email?: boolean
+          p_key: string
+          p_link: string
+          p_message: string
+          p_student?: string
+          p_title: string
+          p_type: string
+          p_user: string
+        }
+        Returns: undefined
       }
       parent_can_read_assignment: {
         Args: { p_assignment: string }
@@ -3490,10 +3545,13 @@ export type Database = {
         Args: { p_filters: Json }
         Returns: Record<string, unknown>
       }
+      run_alerts: { Args: Record<PropertyKey, never>; Returns: undefined }
       run_report: {
         Args: { p_filters?: Json; p_report: string }
         Returns: Json
       }
+      rupees: { Args: { p_amount: number }; Returns: string }
+      short_date: { Args: { p_date: string }; Returns: string }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }
         Returns: boolean

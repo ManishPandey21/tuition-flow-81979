@@ -1,0 +1,1 @@
+-- Apply the pending 0031_alerts migration exactly as written.

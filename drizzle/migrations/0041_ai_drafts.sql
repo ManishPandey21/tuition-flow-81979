@@ -1,8 +1,9 @@
 -- AI drafts for staff (marking, remarks, parent summaries), and the summaries that parents can read.
 -- Nothing is sent to the AI service until an administrator switches drafts on in Settings.
 
+-- Always one row. The activity log needs a uuid to record who used the switch.
 CREATE TABLE public.ai_settings (
- id boolean PRIMARY KEY DEFAULT true CHECK (id),
+ id uuid PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000001' CHECK (id = '00000000-0000-0000-0000-000000000001'),
  drafts_on boolean NOT NULL DEFAULT false
 );
 ALTER TABLE public.ai_settings ENABLE ROW LEVEL SECURITY;
@@ -126,3 +127,8 @@ GRANT EXECUTE ON FUNCTION public.claim_ai_draft(text), public.can_write_about_st
 DROP TRIGGER IF EXISTS alert_marked_homework ON public.assignment_submissions;
 CREATE TRIGGER alert_marked_homework AFTER UPDATE OF graded_at ON public.assignment_submissions FOR EACH ROW
  WHEN (OLD.graded_at IS NULL AND OLD.marks_obtained IS NULL AND NEW.graded_at IS NOT NULL) EXECUTE FUNCTION public.alert_marked_homework();
+
+-- The activity log says who used the switch, and who sent or took back a summary. The words of a summary stay out of it.
+CREATE TRIGGER record_changed AFTER UPDATE ON public.ai_settings REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');
+CREATE TRIGGER record_added AFTER INSERT ON public.parent_summaries REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');
+CREATE TRIGGER record_removed AFTER DELETE ON public.parent_summaries REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');

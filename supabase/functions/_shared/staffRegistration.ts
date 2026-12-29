@@ -8,7 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-type Role = "student" | "parent" | "teacher";
+type Role = "student" | "parent" | "teacher" | "staff";
 
 /** A refusal the administrator can act on. Its message is shown on the form. */
 export class RegistrationRefused extends Error {
@@ -25,8 +25,13 @@ const client = (key: string, headers: Record<string, string> = {}) =>
 
 /** Accounts made during one registration, so a failure part-way can be undone without touching anyone else's. */
 export class Accounts {
-  readonly admin = client("SUPABASE_SERVICE_ROLE_KEY");
+  readonly admin: ReturnType<typeof client>;
   private readonly created: string[] = [];
+
+  /** The activity log records this work under the administrator who asked for it. */
+  constructor(actingUser: string) {
+    this.admin = client("SUPABASE_SERVICE_ROLE_KEY", { "x-acting-user": actingUser });
+  }
 
   async find(email: string): Promise<string | undefined> {
     const wanted = email.trim().toLowerCase();
@@ -111,7 +116,7 @@ export const registrationHandler = <T extends z.ZodType>(
     const input = schema.safeParse(await req.json().catch(() => null));
     if (!input.success) return respond({ error: `Check the form: ${input.error.issues.map((issue) => issue.message).join(", ")}` }, 400);
 
-    const accounts = new Accounts();
+    const accounts = new Accounts(user.id);
     try {
       return respond({ success: true, ...await register(input.data, accounts) });
     } catch (error) {

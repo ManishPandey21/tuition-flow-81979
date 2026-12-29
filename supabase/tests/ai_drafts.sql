@@ -87,3 +87,19 @@ SELECT test.ok((SELECT count(*) = 1 FROM notifications WHERE title = 'Homework m
 SELECT test.ok((SELECT count(*) = 0 FROM notifications WHERE title = 'Homework marked: Missed'), 'and not when older marks are corrected');
 SELECT test.act_as('al-kid');
 SELECT test.ok((SELECT count(*) = 1 FROM notifications WHERE title = 'Homework marked: Handed in'), 'the student hears too');
+
+-- Staff accounts and the activity log
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', false);
+INSERT INTO auth.users (id, email) VALUES (test.id('user-ai-desk', 0), 'ai-desk@example.test');
+INSERT INTO user_roles (user_id, role) VALUES (test.id('user-ai-desk', 0), 'staff');
+INSERT INTO staff_members (user_id, full_name, email, permissions, is_active) VALUES (test.id('user-ai-desk', 0), 'Desk', 'ai-desk@example.test', '{students}', true);
+SET ROLE authenticated;
+SELECT test.act_as('rc-teach');
+INSERT INTO parent_summaries (student_id, date_from, date_to, body) VALUES (test.id('al', 1), test.today() - 6, test.today(), 'Private words');
+SELECT test.act_as('ai-desk');
+SELECT test.refused($$SELECT claim_ai_draft('summary')$$, 'a staff account cannot use AI drafts');
+SELECT test.ok((SELECT count(*) = 0 FROM parent_summaries), 'or read summaries');
+SELECT test.act_as('head');
+SELECT test.ok((SELECT count(*) = 1 AND bool_and(changes = '{"drafts_on": {"from": false, "to": true}}' AND performed_by = auth.uid()) FROM audit_logs WHERE entity_type = 'ai_settings'), 'the log says who switched drafts on');
+SELECT test.ok((SELECT count(*) FILTER (WHERE action = 'added') = 2 AND count(*) FILTER (WHERE action = 'removed') = 1 AND bool_and(changes IS NULL AND subject IS NOT NULL) FROM audit_logs WHERE entity_type = 'parent_summaries'), 'and who sent or took back a summary, without its words');

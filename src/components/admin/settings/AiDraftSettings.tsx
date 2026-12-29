@@ -27,7 +27,7 @@ const AiDraftSettings = () => {
   });
   const save = useMutation({
     mutationFn: async (drafts_on: boolean) => {
-      const { error } = await supabase.from("ai_settings").update({ drafts_on }).eq("id", true).select().single();
+      const { error } = await supabase.from("ai_settings").update({ drafts_on }).not("id", "is", null).select().single();
       if (error) throw error;
     },
     onSuccess: (_, value) => toast({ title: value ? "AI drafts are on" : "AI drafts are off" }),

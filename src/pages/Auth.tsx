@@ -28,7 +28,7 @@ const signUpSchema = authSchema.extend({
   password: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE),
 });
 
-const ROLES = ["student", "parent", "teacher", "admin"];
+const ROLES = ["student", "parent", "teacher", "staff", "admin"];
 
 const Auth = () => {
   const navigate = useNavigate();

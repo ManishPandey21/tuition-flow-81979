@@ -13,6 +13,8 @@ import { Search, Download, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { ChangeStudentClass } from "./ChangeStudentClass";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EmergencyContacts } from "./EmergencyContacts";
 import { allRows } from "@/lib/allRows";
 
 type Student = {
@@ -26,8 +28,10 @@ type Student = {
   created_at: string;
 };
 
-export const StudentList = () => {
+/** With contactsOnly, staff see the list and correct contact details; enrolment stays with administrators. */
+export const StudentList = ({ contactsOnly = false }: { contactsOnly?: boolean }) => {
   const navigate = useNavigate();
+  const [contactsFor, setContactsFor] = useState<Student | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
@@ -124,7 +128,13 @@ export const StudentList = () => {
 
   return (
     <Card>
-      {editingId && <StudentFamilyEditor studentId={editingId} onClose={() => setEditingId(null)} onSaved={() => void fetchStudents()} />}
+      {editingId && <StudentFamilyEditor studentId={editingId} contactsOnly={contactsOnly} onClose={() => setEditingId(null)} onSaved={() => void fetchStudents()} />}
+      <Dialog open={Boolean(contactsFor)} onOpenChange={(open) => { if (!open) setContactsFor(null); }}>
+        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+          <DialogHeader><DialogTitle>Emergency contacts for {contactsFor?.full_name}</DialogTitle></DialogHeader>
+          {contactsFor && <EmergencyContacts studentId={contactsFor.id} />}
+        </DialogContent>
+      </Dialog>
       <CardHeader>
         <CardTitle>Student Directory</CardTitle>
       </CardHeader>
@@ -163,10 +173,10 @@ export const StudentList = () => {
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={exportToCSV} variant="outline">
+          {!contactsOnly && <Button onClick={exportToCSV} variant="outline">
             <Download className="w-4 h-4 mr-2" />
             Export Excel
-          </Button>
+          </Button>}
         </div>
 
         <div className="rounded-md border">
@@ -202,6 +212,9 @@ export const StudentList = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex flex-wrap justify-end gap-1">
+                        {contactsOnly ? (
+                          <Button variant="ghost" size="sm" onClick={() => setContactsFor(student)}>Emergency contacts</Button>
+                        ) : (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -210,9 +223,10 @@ export const StudentList = () => {
                           <Eye className="w-4 h-4 mr-1" />
                           View
                         </Button>
+                        )}
                         <Button variant="outline" size="sm" onClick={() => setEditingId(student.id)}>Edit family</Button>
-                        <StudentStatusControl student={student} onSaved={() => void fetchStudents()} />
-                        {student.grade && (
+                        {!contactsOnly && <StudentStatusControl student={student} onSaved={() => void fetchStudents()} />}
+                        {!contactsOnly && student.grade && (
                           <ChangeStudentClass
                             studentId={student.id}
                             studentName={student.full_name}

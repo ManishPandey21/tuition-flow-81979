@@ -71,3 +71,17 @@
 - Send anything about a student to the AI service only through `draft-with-ai`: it reads with the caller's own access, calls `claim_ai_draft` (role, the switch in Settings, daily limits) first, and takes out the student's name, emails and mobile numbers with `withoutIdentity`. Never send photos, files, medical notes or fees.
 - AI writes drafts only. Nothing it returns is saved until a person uses it and saves it themselves. Name the AI model only in `_shared/aiGateway.ts`, and never log what is sent or received.
 - A `parent_summaries` row exists only once staff have sent it; parents see it and the student does not. Take its figures from `progress_facts`.
+- Practice lives in `practice_sessions` and `practice_answers`, reached only through `start_practice`, `get_practice`, `answer_practice` and `my_practice`. Never store it as a test submission or mix it into marks, averages or report cards.
+- Practice shows answers, so offer only questions that pass `can_practise`: markable, `for_practice`, and not in a test that is a draft, scheduled or still open.
+- Judge a topic only through `topic_levels` (test questions, one-topic paper tests and counted practice; a repeat within 7 days is not counted), and name its levels with `LEVELS` in `src/lib/practice.ts`.
+- Keep the early warning rules in `warning_signs` and their plain wording in `EarlyWarnings.tsx` the same. The list and `student_follow_ups` are for administrators and the student's teachers, never families.
+- Staff accounts hold the `staff` role and open only the areas in `staff_members.permissions`. Check them with `staff_can('area')` (administrators pass too), or `staff_member_can` in functions through `isPrivilegedCaller`; never give staff the teacher or admin role, and never add a delete, refund, discount or settings right for them.
+- The database writes the activity log itself through `record_activity`; never insert into `audit_logs` from the browser. When adding a table people change, attach its triggers with the columns to log, and leave out secrets, private messages and health details.
+- Functions that change records with the service key send the signed-in person's id in `x-acting-user`, or the log cannot say who did it.
+- Health details live in `student_health`, which staff accounts can never read; a trigger moves anything written to the old columns on `students`. Never show them on a staff page or copy them into a table staff can read.
+- Read waiting registrations through `registrations_for_review` and correct or reject them through `review_registration`; staff have no access to `student_registrations`, which holds health notes and email confirmation codes.
+- Who may see a study material, a doubt or a reply is decided by its own table rules, and the private `study-files` bucket follows them, so a file opens only for people who can see its row. Upload through `saveWithFile` and use names that say nothing about the uploader.
+- `doubts.student_id` and `doubt_replies.author_id` are not readable by signed-in accounts. Take names from `doubt_people`, which gives a student's name only to that student and to staff; classmates see "A classmate".
+- A doubt is answered while its latest reply is from staff; the database sets `answered_at` and fills in who asked or replied. Only staff and the student who asked may reply.
+- Class staff rights for the library and doubts go through `can_manage_class`. Materials with no class belong to administrators.
+- `/library?topic=<curriculum_topics.id>` and `/library?subject=<name>` open the library at one place.

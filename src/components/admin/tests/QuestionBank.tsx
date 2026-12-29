@@ -188,6 +188,7 @@ const QuestionBank = () => {
             board: q.board,
             grade: q.grade,
             image_url: q.image_url,
+            for_practice: q.for_practice ?? true,
             created_by: user?.id,
           })));
 

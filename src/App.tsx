@@ -33,6 +33,9 @@ const StudentProfile = React.lazy(() => import("./pages/profile/StudentProfile")
 const TeacherProfile = React.lazy(() => import("./pages/profile/TeacherProfile"));
 const TakeTest = React.lazy(() => import("./pages/student/TakeTest"));
 const StudentPerformanceAnalytics = React.lazy(() => import("./pages/student/PerformanceAnalytics"));
+const Practice = React.lazy(() => import("./pages/student/Practice"));
+const PracticeSession = React.lazy(() => import("./pages/student/PracticeSession"));
+const StudentProgress = React.lazy(() => import("./pages/StudentProgress"));
 const TestResults = React.lazy(() => import("./pages/teacher/TestResults"));
 const GradeSubmission = React.lazy(() => import("./pages/teacher/GradeSubmission"));
 const OfflineScoreEntry = React.lazy(() => import("./pages/teacher/OfflineScoreEntry"));
@@ -46,6 +49,9 @@ const Messages = React.lazy(() => import("./pages/Messages"));
 const Announcements = React.lazy(() => import("./pages/Announcements"));
 const Notifications = React.lazy(() => import("./pages/Notifications"));
 const SharedCalendar = React.lazy(() => import("./pages/SharedCalendar"));
+const StudyLibrary = React.lazy(() => import("./pages/StudyLibrary"));
+const Doubts = React.lazy(() => import("./pages/Doubts"));
+const DoubtThread = React.lazy(() => import("./pages/DoubtThread"));
 const ReportCards = React.lazy(() => import("./pages/ReportCards"));
 const ReportCardBuilder = React.lazy(() => import("./pages/ReportCardBuilder"));
 const ParentSummaries = React.lazy(() => import("./pages/ParentSummaries"));
@@ -54,6 +60,12 @@ const ParentFeeManagement = React.lazy(() => import("./pages/parent/FeeManagemen
 const ParentAttendanceDetails = React.lazy(() => import("./pages/parent/AttendanceDetails"));
 const ParentPerformanceAnalytics = React.lazy(() => import("./pages/parent/PerformanceAnalytics"));
 const ParentHomeworkTracking = React.lazy(() => import("./pages/parent/HomeworkTracking"));
+const ActivityLog = React.lazy(() => import("./pages/admin/ActivityLog"));
+const StaffDashboard = React.lazy(() => import("./pages/staff/StaffDashboard"));
+const StaffFees = React.lazy(() => import("./pages/staff/StaffFees"));
+const StaffStudents = React.lazy(() => import("./pages/staff/StaffStudents"));
+const StaffRegistrations = React.lazy(() => import("./pages/staff/StaffRegistrations"));
+const StaffAttendance = React.lazy(() => import("./pages/staff/StaffAttendance"));
 const StudentSignupPage = React.lazy(() => import("./pages/student/StudentSignup"));
 const ParentProfile = React.lazy(() => import("./pages/profile/ParentProfile"));
 const VerifyEmail = React.lazy(() => import("./pages/VerifyEmail"));
@@ -98,6 +110,8 @@ const AppContent = () => {
             <Route path="/dashboard/student" element={<StudentDashboard />} />
             <Route path="/profile/student" element={<StudentProfile />} />
             <Route path="/student/test/:testId" element={<TakeTest />} />
+            <Route path="/student/practice" element={<Practice />} />
+            <Route path="/student/practice/:sessionId" element={<PracticeSession />} />
             <Route path="/student/reports" element={<ReportCards />} />
             <Route path="/student/performance" element={<StudentPerformanceAnalytics />} />
             <Route path="/student/assignments" element={<StudentAssignments />} />
@@ -134,18 +148,34 @@ const AppContent = () => {
             <Route path="/admin/emails" element={<EmailCommunications />} />
             <Route path="/admin/settings" element={<Settings />} />
             <Route path="/admin/reports" element={<Reports />} />
+            <Route path="/admin/activity" element={<ActivityLog />} />
+          </Route>
+          <Route element={<RequireRole roles={["staff"]} />}>
+            <Route path="/dashboard/staff" element={<StaffDashboard />} />
+            <Route path="/staff/fees" element={<StaffFees />} />
+            <Route path="/staff/students" element={<StaffStudents />} />
+            <Route path="/staff/registrations" element={<StaffRegistrations />} />
+            <Route path="/staff/attendance" element={<StaffAttendance />} />
           </Route>
           <Route element={<RequireRole roles={["teacher", "admin"]} />}>
+            <Route path="/student-progress" element={<StudentProgress />} />
             <Route path="/report-cards" element={<ReportCardBuilder />} />
             <Route path="/parent-summaries" element={<ParentSummaries />} />
             <Route path="/teacher/test-results/:testId" element={<TestResults />} />
             <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />
             <Route path="/teacher/offline-scores/:testId" element={<OfflineScoreEntry />} />
           </Route>
+          <Route element={<RequireRole roles={["admin", "teacher", "student"]} />}>
+            <Route path="/doubts" element={<Doubts />} />
+            <Route path="/doubts/:doubtId" element={<DoubtThread />} />
+          </Route>
           <Route element={<RequireRole roles={["admin", "teacher", "parent", "student"]} />}>
+            <Route path="/library" element={<StudyLibrary />} />
             <Route path="/messages" element={<Messages />} />
-            <Route path="/announcements" element={<Announcements />} />
             <Route path="/notifications" element={<Notifications />} />
+          </Route>
+          <Route element={<RequireRole roles={["admin", "teacher", "staff", "parent", "student"]} />}>
+            <Route path="/announcements" element={<Announcements />} />
             <Route path="/calendar" element={<SharedCalendar />} />
           </Route>
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

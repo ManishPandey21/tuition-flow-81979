@@ -377,7 +377,7 @@ const ParentDashboard = () => {
                     {unreadAnnouncements || 0}
                   </div>
                   <p className="text-xs text-muted-foreground mt-2">
-                    Unread notifications
+                    Unread notices
                   </p>
                 </CardContent>
               </Card>

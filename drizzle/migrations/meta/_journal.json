@@ -218,6 +218,13 @@
       "when": 1798561348855,
       "tag": "0030_apply_pending_reports_and_schedules",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798561564851,
+      "tag": "0031_alerts",
+      "breakpoints": true
     }
   ]
 }

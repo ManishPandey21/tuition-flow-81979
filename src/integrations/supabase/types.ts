@@ -63,6 +63,41 @@ export type Database = {
           },
         ]
       }
+      alert_choices: {
+        Row: {
+          email: boolean
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: boolean
+          type: string
+          user_id?: string
+        }
+        Update: {
+          email?: boolean
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      alert_settings: {
+        Row: {
+          emails_on: boolean
+          id: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          emails_on?: boolean
+          id?: boolean
+        }
+        Update: {
+          emails_on?: boolean
+          id?: boolean
+        }
+        Relationships: []
+      }
       announcement_attachments: {
         Row: {
           announcement_id: string
@@ -141,6 +176,7 @@ export type Database = {
       }
       announcements: {
         Row: {
+          alerted_at: string | null
           audience: Database["public"]["Enums"]["announcement_audience"]
           author_name: string | null
           class_id: string | null
@@ -155,6 +191,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alerted_at?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           author_name?: string | null
           class_id?: string | null
@@ -168,6 +205,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          alerted_at?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           author_name?: string | null
           class_id?: string | null
@@ -339,6 +377,7 @@ export type Database = {
       }
       assignments: {
         Row: {
+          alerted_at: string | null
           assign_to: string
           assigned_date: string
           class_id: string | null
@@ -363,6 +402,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alerted_at?: string | null
           assign_to?: string
           assigned_date?: string
           class_id?: string | null
@@ -386,6 +426,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          alerted_at?: string | null
           assign_to?: string
           assigned_date?: string
           class_id?: string | null
@@ -1393,10 +1434,16 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string
+          dedupe_key: string | null
+          email_after: string | null
+          email_attempts: number
+          email_status: string
           id: string
-          is_read: boolean | null
+          is_read: boolean
+          link: string | null
           message: string
           metadata: Json | null
+          student_id: string | null
           title: string
           type: string
           user_id: string
@@ -1404,25 +1451,45 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          dedupe_key?: string | null
+          email_after?: string | null
+          email_attempts?: number
+          email_status?: string
           id?: string
-          is_read?: boolean | null
+          is_read?: boolean
+          link?: string | null
           message: string
           metadata?: Json | null
+          student_id?: string | null
           title: string
           type: string
           user_id: string
         }
         Update: {
           created_at?: string
+          dedupe_key?: string | null
+          email_after?: string | null
+          email_attempts?: number
+          email_status?: string
           id?: string
-          is_read?: boolean | null
+          is_read?: boolean
+          link?: string | null
           message?: string
           metadata?: Json | null
+          student_id?: string | null
           title?: string
           type?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "notifications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       offline_test_scores: {
         Row: {
@@ -3288,6 +3355,10 @@ export type Database = {
       }
       next_report_run: { Args: { p_type: string }; Returns: string }
       normalize_contact_phone: { Args: { p: string }; Returns: string }
+      my_alert_choices: {
+        Args: never
+        Returns: { email: boolean; type: string }[]
+      }
       parent_can_read_assignment: {
         Args: { p_assignment: string }
         Returns: boolean

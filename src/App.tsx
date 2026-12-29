@@ -44,6 +44,7 @@ const AssignmentGrading = React.lazy(() => import("./pages/teacher/AssignmentGra
 const TeacherAttendanceManagement = React.lazy(() => import("./pages/teacher/AttendanceManagement"));
 const Messages = React.lazy(() => import("./pages/Messages"));
 const Announcements = React.lazy(() => import("./pages/Announcements"));
+const Notifications = React.lazy(() => import("./pages/Notifications"));
 const Reports = React.lazy(() => import("./pages/admin/Reports"));
 const ParentFeeManagement = React.lazy(() => import("./pages/parent/FeeManagement"));
 const ParentAttendanceDetails = React.lazy(() => import("./pages/parent/AttendanceDetails"));
@@ -139,6 +140,7 @@ const AppContent = () => {
           <Route element={<RequireRole roles={["admin", "teacher", "parent", "student"]} />}>
             <Route path="/messages" element={<Messages />} />
             <Route path="/announcements" element={<Announcements />} />
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

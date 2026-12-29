@@ -76,7 +76,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
  WHERE p.student_id = ANY (p_students) AND a.counted AND a.answered_at > now() - interval '1 year'
 $$;
 
--- Uses about the last 20 questions of each topic, so new work soon shows. Fewer than five is too little to judge.
+-- A topic is named by its most used spelling. Uses about the last 20 questions of each topic, so new work soon shows. Fewer than five is too little to judge.
 CREATE OR REPLACE FUNCTION public.topic_levels(p_students uuid[])
 RETURNS TABLE (student_id uuid, subject text, topic text, questions integer, percentage numeric, level text, test_percentage numeric, practice_percentage numeric, last_on date)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -84,7 +84,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT x.* FROM (SELECT r.*, coalesce(sum(r.weight) OVER (PARTITION BY r.student_id, lower(r.subject), lower(r.topic) ORDER BY r.answered_at DESC
     RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE GROUP), 0) AS newer FROM topic_results(p_students) r) x WHERE x.newer < 20
  ), totals AS (
-  SELECT r.student_id, min(r.subject) AS subject, min(r.topic) AS topic, sum(r.weight)::integer AS questions, round(sum(r.share * r.weight) * 100 / sum(r.weight), 1) AS percentage,
+  SELECT r.student_id, mode() WITHIN GROUP (ORDER BY r.subject COLLATE "C") AS subject, mode() WITHIN GROUP (ORDER BY r.topic COLLATE "C") AS topic, sum(r.weight)::integer AS questions, round(sum(r.share * r.weight) * 100 / sum(r.weight), 1) AS percentage,
    round(sum(r.share * r.weight) FILTER (WHERE NOT r.practice) * 100 / sum(r.weight) FILTER (WHERE NOT r.practice), 1) AS test_percentage,
    round(sum(r.share * r.weight) FILTER (WHERE r.practice) * 100 / sum(r.weight) FILTER (WHERE r.practice), 1) AS practice_percentage,
    (max(r.answered_at) AT TIME ZONE 'Asia/Kolkata')::date AS last_on
@@ -109,7 +109,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 BEGIN
  IF NOT can_see_progress(p_student) THEN RAISE EXCEPTION 'You cannot see this student''s progress' USING ERRCODE = '42501'; END IF;
  RETURN QUERY
- WITH pool AS (SELECT min(p.subject) AS subject, min(p.topic) AS topic, count(*)::integer AS available FROM practice_pool(p_student) p GROUP BY lower(p.subject), lower(p.topic))
+ WITH pool AS (SELECT mode() WITHIN GROUP (ORDER BY p.subject COLLATE "C") AS subject, mode() WITHIN GROUP (ORDER BY p.topic COLLATE "C") AS topic, count(*)::integer AS available FROM practice_pool(p_student) p GROUP BY lower(p.subject), lower(p.topic))
  SELECT coalesce(l.subject, p.subject), coalesce(l.topic, p.topic), coalesce(l.level, 'not_started'), l.percentage, coalesce(l.questions, 0),
   l.test_percentage, l.practice_percentage, l.last_on, coalesce(p.available, 0)
  FROM topic_levels(ARRAY[p_student]) l FULL JOIN pool p ON lower(p.subject) = lower(l.subject) AND lower(p.topic) = lower(l.topic) ORDER BY 1, 2;
@@ -125,7 +125,7 @@ BEGIN
  END IF;
  SELECT coalesce(array_agg(s.id), '{}') INTO members FROM student_classes sc JOIN students s ON s.id = sc.student_id WHERE sc.class_id = p_class AND s.enrollment_status = 'active';
  SELECT jsonb_agg(x.entry ORDER BY x.average NULLS LAST, x.topic) INTO result FROM (
-  SELECT min(l.topic) AS topic, avg(l.percentage) FILTER (WHERE l.level <> 'too_little') AS average, jsonb_build_object('subject', min(l.subject), 'topic', min(l.topic),
+  SELECT mode() WITHIN GROUP (ORDER BY l.topic COLLATE "C") AS topic, avg(l.percentage) FILTER (WHERE l.level <> 'too_little') AS average, jsonb_build_object('subject', mode() WITHIN GROUP (ORDER BY l.subject COLLATE "C"), 'topic', mode() WITHIN GROUP (ORDER BY l.topic COLLATE "C"),
    'average', round(avg(l.percentage) FILTER (WHERE l.level <> 'too_little'), 1),
    'students', jsonb_agg(jsonb_build_object('id', s.id, 'name', s.full_name, 'level', l.level, 'percentage', l.percentage) ORDER BY l.percentage, s.full_name)) AS entry
   FROM topic_levels(members) l JOIN students s ON s.id = l.student_id GROUP BY lower(l.subject), lower(l.topic)) x;

@@ -82,7 +82,7 @@ SELECT test.refused($$SELECT class_topics(test.id('pr-class', 1))$$, 'a student 
 SELECT test.act_as('pr-out');
 SELECT test.refused($$SELECT class_topics(test.id('pr-class', 1))$$, 'nor can a teacher of another class');
 SELECT test.act_as('pr-teach');
-SELECT test.ok((SELECT t ->> 'students' = '2' AND t -> 'topics' -> 0 ->> 'topic' ILIKE 'fractions' AND t -> 'topics' -> 0 -> 'students' -> 0 ->> 'name' = 'Pia' FROM class_topics(test.id('pr-class', 1)) t), 'the teacher sees the class''s weakest topic first');
+SELECT test.ok((SELECT t ->> 'students' = '2' AND t -> 'topics' -> 0 ->> 'topic' = 'Fractions' AND t -> 'topics' -> 0 -> 'students' -> 0 ->> 'name' = 'Pia' FROM class_topics(test.id('pr-class', 1)) t), 'the teacher sees the class''s weakest topic first');
 
 -- Early warnings
 RESET ROLE;

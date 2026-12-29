@@ -1,0 +1,1 @@
+-- Apply the pending 0023_prevent_record_loss_and_wrong_marks migration exactly as written.

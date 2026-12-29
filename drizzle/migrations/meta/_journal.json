@@ -169,6 +169,13 @@
       "when": 1798485776557,
       "tag": "0023_prevent_record_loss_and_wrong_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798556191891,
+      "tag": "0024_apply_pending_record_loss_and_wrong_marks",
+      "breakpoints": true
     }
   ]
 }

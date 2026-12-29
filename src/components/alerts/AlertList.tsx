@@ -1,9 +1,9 @@
-import { BookOpen, CalendarDays, Clock, CalendarX, GraduationCap, IndianRupee, Megaphone, MessageSquare, type LucideIcon, Bell } from "lucide-react";
+import { BookOpen, CalendarDays, Clock, CalendarX, GraduationCap, IndianRupee, Library, Megaphone, MessageCircleQuestion, MessageSquare, type LucideIcon, Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
 import type { Alert } from "@/hooks/useAlerts";
 
-const ICONS: Record<string, LucideIcon> = { absence: CalendarX, fee: IndianRupee, result: GraduationCap, homework: BookOpen, timetable: Clock, event: CalendarDays, announcement: Megaphone, message: MessageSquare };
+const ICONS: Record<string, LucideIcon> = { absence: CalendarX, fee: IndianRupee, result: GraduationCap, homework: BookOpen, timetable: Clock, event: CalendarDays, announcement: Megaphone, message: MessageSquare, library: Library, doubt: MessageCircleQuestion };
 
 export const AlertList = ({ alerts, onOpen }: { alerts: Alert[]; onOpen: (alert: Alert) => void }) => (
   <ul className="divide-y">

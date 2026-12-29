@@ -12,6 +12,8 @@ const CHOICES: { type: string; label: string; about: string; roles: string[] }[]
   { type: "result", label: "Results", about: "When a test has been marked or a report card is ready", roles: FAMILY },
   { type: "timetable", label: "Class changes", about: "When a class is moved, cancelled or gets new times", roles: [...FAMILY, "teacher"] },
   { type: "homework", label: "Homework", about: "New homework, and homework that has been marked", roles: FAMILY },
+  { type: "library", label: "Study library", about: "New notes, files and links for you", roles: ["student"] },
+  { type: "doubt", label: "Doubts", about: "A question in a class you teach, or a reply to one you asked", roles: ["student", "teacher"] },
   { type: "event", label: "Events", about: "The day before something on the calendar", roles: [...FAMILY, "teacher"] },
   { type: "announcement", label: "Announcements", about: "New notices from the centre", roles: [...FAMILY, "teacher", "admin"] },
   { type: "message", label: "Messages", about: "When someone writes to you and you have not read it", roles: [...FAMILY, "teacher", "admin"] },

@@ -46,6 +46,9 @@ const Messages = React.lazy(() => import("./pages/Messages"));
 const Announcements = React.lazy(() => import("./pages/Announcements"));
 const Notifications = React.lazy(() => import("./pages/Notifications"));
 const SharedCalendar = React.lazy(() => import("./pages/SharedCalendar"));
+const StudyLibrary = React.lazy(() => import("./pages/StudyLibrary"));
+const Doubts = React.lazy(() => import("./pages/Doubts"));
+const DoubtThread = React.lazy(() => import("./pages/DoubtThread"));
 const ReportCards = React.lazy(() => import("./pages/ReportCards"));
 const ReportCardBuilder = React.lazy(() => import("./pages/ReportCardBuilder"));
 const Reports = React.lazy(() => import("./pages/admin/Reports"));
@@ -140,7 +143,12 @@ const AppContent = () => {
             <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />
             <Route path="/teacher/offline-scores/:testId" element={<OfflineScoreEntry />} />
           </Route>
+          <Route element={<RequireRole roles={["admin", "teacher", "student"]} />}>
+            <Route path="/doubts" element={<Doubts />} />
+            <Route path="/doubts/:doubtId" element={<DoubtThread />} />
+          </Route>
           <Route element={<RequireRole roles={["admin", "teacher", "parent", "student"]} />}>
+            <Route path="/library" element={<StudyLibrary />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/announcements" element={<Announcements />} />
             <Route path="/notifications" element={<Notifications />} />

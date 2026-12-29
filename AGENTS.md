@@ -68,3 +68,8 @@
 - Keep the words of private messages out of alerts and emails.
 - Build every calendar and timetable view through `loadAgenda`, which puts weekly class times, `class_changes`, events, tests and homework on their days. Move or cancel one class with a `class_changes` row; change `classes` only when the weekly times change. The database alerts the families.
 - Figures on report cards are written only by `prepare_report_cards` and shown to families only by `publish_report_cards`; staff write remarks, and a published card is locked until it is taken back.
+- Who may see a study material, a doubt or a reply is decided by its own table rules, and the private `study-files` bucket follows them, so a file opens only for people who can see its row. Upload through `saveWithFile` and use names that say nothing about the uploader.
+- `doubts.student_id` and `doubt_replies.author_id` are not readable by signed-in accounts. Take names from `doubt_people`, which gives a student's name only to that student and to staff; classmates see "A classmate".
+- A doubt is answered while its latest reply is from staff; the database sets `answered_at` and fills in who asked or replied. Only staff and the student who asked may reply.
+- Class staff rights for the library and doubts go through `can_manage_class`. Materials with no class belong to administrators.
+- `/library?topic=<curriculum_topics.id>` and `/library?subject=<name>` open the library at one place.

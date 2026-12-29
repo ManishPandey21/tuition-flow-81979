@@ -847,6 +847,100 @@ export type Database = {
           },
         ]
       }
+      doubt_replies: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          doubt_id: string
+          file_name: string | null
+          file_path: string | null
+          from_staff: boolean
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          doubt_id: string
+          file_name?: string | null
+          file_path?: string | null
+          from_staff?: boolean
+          id?: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          doubt_id?: string
+          file_name?: string | null
+          file_path?: string | null
+          from_staff?: boolean
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "doubt_replies_doubt_id_fkey"
+            columns: ["doubt_id"]
+            isOneToOne: false
+            referencedRelation: "doubts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      doubts: {
+        Row: {
+          answered_at: string | null
+          body: string | null
+          class_id: string
+          created_at: string
+          file_name: string | null
+          file_path: string | null
+          id: string
+          student_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          body?: string | null
+          class_id: string
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          student_id?: string
+          title: string
+        }
+        Update: {
+          answered_at?: string | null
+          body?: string | null
+          class_id?: string
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          student_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "doubts_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "doubts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_delivery_settings: {
         Row: {
           encrypted_api_key: string | null
@@ -1348,6 +1442,83 @@ export type Database = {
             columns: ["fee_structure_id"]
             isOneToOne: false
             referencedRelation: "fee_structures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_items: {
+        Row: {
+          assignment_id: string | null
+          board: string | null
+          class_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          grade: string | null
+          id: string
+          subject: string
+          title: string
+          topic_id: string | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id?: string | null
+          board?: string | null
+          class_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          grade?: string | null
+          id?: string
+          subject: string
+          title: string
+          topic_id?: string | null
+          url?: string | null
+        }
+        Update: {
+          assignment_id?: string | null
+          board?: string | null
+          class_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          grade?: string | null
+          id?: string
+          subject?: string
+          title?: string
+          topic_id?: string | null
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_items_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_items_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_items_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_topics"
             referencedColumns: ["id"]
           },
         ]
@@ -3287,6 +3458,7 @@ export type Database = {
         Args: { p_path: string }
         Returns: boolean
       }
+      can_manage_class: { Args: { p_class: string }; Returns: boolean }
       can_publish_announcement: {
         Args: {
           p_audience: Database["public"]["Enums"]["announcement_audience"]
@@ -3401,6 +3573,14 @@ export type Database = {
           p_payment_id: string
         }
         Returns: Json
+      }
+      doubt_people: {
+        Args: { p_doubts: string[] }
+        Returns: {
+          item: string
+          mine: boolean
+          person: string
+        }[]
       }
       family_can_read_test: { Args: { p_test: string }; Returns: boolean }
       finish_alert_emails: {

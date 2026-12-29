@@ -49,6 +49,7 @@ const TITLES: [pattern: string, title: string][] = [
   ["/doubts", "Doubts"],
   ["/doubts/:doubtId", "Doubt"],
   ["/report-cards", "Report Cards"],
+  ["/parent-summaries", "Parent Summaries"],
   ["/student/reports", "Report Cards"],
   ["/parent/fees", "Fees"],
   ["/parent/attendance", "Attendance"],

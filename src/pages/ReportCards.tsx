@@ -3,6 +3,7 @@ import { Download, FileText, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { usePortalRole } from "@/components/RequireRole";
+import { SummariesForParents } from "@/components/parent/SummariesForParents";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -41,6 +42,7 @@ const ReportCards = () => {
           <h1 className="text-3xl font-bold">Report Cards</h1>
           <p className="mt-2 text-muted-foreground">Marks, attendance and remarks for each term</p>
         </div>
+        {role === "parent" && <SummariesForParents />}
         {isError ? (
           <Card role="alert"><CardContent className="py-10 text-center">
             <p className="mb-3 text-destructive">The report cards could not be loaded.</p>

@@ -68,6 +68,9 @@
 - Keep the words of private messages out of alerts and emails.
 - Build every calendar and timetable view through `loadAgenda`, which puts weekly class times, `class_changes`, events, tests and homework on their days. Move or cancel one class with a `class_changes` row; change `classes` only when the weekly times change. The database alerts the families.
 - Figures on report cards are written only by `prepare_report_cards` and shown to families only by `publish_report_cards`; staff write remarks, and a published card is locked until it is taken back.
+- Send anything about a student to the AI service only through `draft-with-ai`: it reads with the caller's own access, calls `claim_ai_draft` (role, the switch in Settings, daily limits) first, and takes out the student's name, emails and mobile numbers with `withoutIdentity`. Never send photos, files, medical notes or fees.
+- AI writes drafts only. Nothing it returns is saved until a person uses it and saves it themselves. Name the AI model only in `_shared/aiGateway.ts`, and never log what is sent or received.
+- A `parent_summaries` row exists only once staff have sent it; parents see it and the student does not. Take its figures from `progress_facts`.
 - Practice lives in `practice_sessions` and `practice_answers`, reached only through `start_practice`, `get_practice`, `answer_practice` and `my_practice`. Never store it as a test submission or mix it into marks, averages or report cards.
 - Practice shows answers, so offer only questions that pass `can_practise`: markable, `for_practice`, and not in a test that is a draft, scheduled or still open.
 - Judge a topic only through `topic_levels` (test questions, one-topic paper tests and counted practice; a repeat within 7 days is not counted), and name its levels with `LEVELS` in `src/lib/practice.ts`.

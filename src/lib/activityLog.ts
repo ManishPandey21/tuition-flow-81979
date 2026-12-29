@@ -34,10 +34,12 @@ const RECORDS: Record<string, { one: string; many: string; group: string }> = {
   assignments: { one: "homework", many: "pieces of homework", group: "Marks" },
   assignment_submissions: { one: "homework marks", many: "homework marks", group: "Marks" },
   report_cards: { one: "a report card", many: "report cards", group: "Marks" },
+  parent_summaries: { one: "a parent summary", many: "parent summaries", group: "Marks" },
   staff_members: { one: "a staff account", many: "staff accounts", group: "Accounts" },
   teachers: { one: "a teacher", many: "teachers", group: "Accounts" },
   user_roles: { one: "account access", many: "accounts' access", group: "Accounts" },
   authentication: { one: "a sign-in", many: "sign-ins", group: "Accounts" },
+  ai_settings: { one: "the AI drafts switch", many: "AI drafts switches", group: "Accounts" },
   settings: { one: "the centre's settings", many: "settings", group: "Accounts" },
 };
 
@@ -65,7 +67,7 @@ export const activitySubject = ({ subject, row_count }: Activity) => {
 
 type Changes = Record<string, { from?: unknown; to?: unknown; hidden?: boolean }>;
 const MONEY = ["amount", "total_amount", "discount_amount", "final_amount", "late_fee_amount", "monthly_fee"];
-const LABELS: Record<string, string> = { phone: "Phone", grade: "Grade", is_active: "Switched on", permissions: "Areas", enrollment_status: "Enrolment", late_fee: "Late fee", obtained_marks: "Marks", marks_obtained: "Marks" };
+const LABELS: Record<string, string> = { phone: "Phone", grade: "Grade", is_active: "Switched on", drafts_on: "Switched on", permissions: "Areas", enrollment_status: "Enrolment", late_fee: "Late fee", obtained_marks: "Marks", marks_obtained: "Marks" };
 
 const show = (name: string, value: unknown): string => {
   if (value === undefined || value === null || value === "") return "empty";

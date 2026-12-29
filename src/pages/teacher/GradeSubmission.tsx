@@ -13,6 +13,8 @@ import { correctAnswerText } from "@/lib/questionOptions";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { AiDraftButton, AiSuggestion } from "@/components/ai/AiDraft";
+import { draftWithAi, useAiDraftsOn, type TestDraft } from "@/lib/aiDrafts";
 import { letterGrade, marksInRange } from "@/lib/testResults";
 
 interface Answer {
@@ -45,6 +47,10 @@ export default function GradeSubmission() {
   const [remarks, setRemarks] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const aiOn = useAiDraftsOn();
+  // Suggestions wait here until the teacher uses or dismisses each one.
+  const [suggestions, setSuggestions] = useState<TestDraft["answers"]>([]);
+  const [feedbackDraft, setFeedbackDraft] = useState("");
 
   useEffect(() => {
     if (submissionId) {
@@ -110,6 +116,9 @@ export default function GradeSubmission() {
     setGrades((prev) => ({ ...prev, [answerId]: marks }));
   };
 
+  const hasWrittenAnswers = answers.some((answer) => answer.questions.question_type === "descriptive" && answer.answer_text?.trim());
+  const dismiss = (answerId: string) => setSuggestions((list) => list.filter((draft) => draft.answerId !== answerId));
+
   const maximumMarks = (answer: Answer) =>
     testQuestions.find((tq) => tq.question_id === answer.question_id)?.marks || 0;
 
@@ -121,6 +130,10 @@ export default function GradeSubmission() {
         description: `Question ${outOfRange + 1} takes marks from 0 to ${maximumMarks(answers[outOfRange])}.`,
         variant: "destructive",
       });
+      return;
+    }
+    if (suggestions.length > 0 || feedbackDraft) {
+      toast({ title: "Check the AI suggestions first", description: "Use or dismiss each one, so only marks you have decided are saved.", variant: "destructive" });
       return;
     }
     setIsSaving(true);
@@ -208,8 +221,23 @@ export default function GradeSubmission() {
       </div>
 
       <div className="space-y-6">
+        {aiOn && hasWrittenAnswers && submission.status !== "in_progress" && (
+          <Card>
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
+              <p className="max-w-prose text-sm text-muted-foreground">
+                AI can suggest marks for the written answers. Nothing is saved until you check each suggestion and save the grades.
+              </p>
+              <AiDraftButton label="Suggest marks" onDraft={async () => {
+                const draft = await draftWithAi<TestDraft>({ kind: "test", submissionId: submissionId! });
+                setSuggestions(draft.answers);
+                setFeedbackDraft(draft.feedback);
+              }} />
+            </CardContent>
+          </Card>
+        )}
         {answers.map((answer, index) => {
           const questionMarks = maximumMarks(answer);
+          const suggestion = suggestions.find((draft) => draft.answerId === answer.id);
 
           return (
             <Card key={answer.id}>
@@ -269,7 +297,22 @@ export default function GradeSubmission() {
                       rows={4}
                       className="mt-1"
                     />
+                    {answer.questions.correct_answer && (
+                      <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">Model answer: {answer.questions.correct_answer}</p>
+                    )}
                   </div>
+                )}
+
+                {suggestion && (
+                  <AiSuggestion
+                    title={`Suggested: ${suggestion.marks} out of ${questionMarks}`}
+                    check={suggestion.check}
+                    useLabel={`Use ${suggestion.marks} for question ${index + 1}`}
+                    onUse={() => { handleGradeChange(answer.id, suggestion.marks); dismiss(answer.id); }}
+                    onDismiss={() => dismiss(answer.id)}
+                  >
+                    {suggestion.reason}
+                  </AiSuggestion>
                 )}
 
                 <div>
@@ -296,8 +339,15 @@ export default function GradeSubmission() {
           <CardHeader>
             <CardTitle>Overall Remarks</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {feedbackDraft && (
+              <AiSuggestion title="Suggested remarks" useLabel={remarks.trim() ? "Replace my remarks" : "Use these remarks"}
+                onUse={() => { setRemarks(feedbackDraft); setFeedbackDraft(""); }} onDismiss={() => setFeedbackDraft("")}>
+                {feedbackDraft}
+              </AiSuggestion>
+            )}
             <Textarea
+              aria-label="Overall remarks"
               placeholder="Enter remarks about student's performance..."
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}

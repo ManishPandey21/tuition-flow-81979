@@ -225,6 +225,13 @@
       "when": 1798561564851,
       "tag": "0031_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798561982413,
+      "tag": "0032_apply_pending_alerts",
+      "breakpoints": true
     }
   ]
 }

@@ -48,6 +48,7 @@ const Notifications = React.lazy(() => import("./pages/Notifications"));
 const SharedCalendar = React.lazy(() => import("./pages/SharedCalendar"));
 const ReportCards = React.lazy(() => import("./pages/ReportCards"));
 const ReportCardBuilder = React.lazy(() => import("./pages/ReportCardBuilder"));
+const ParentSummaries = React.lazy(() => import("./pages/ParentSummaries"));
 const Reports = React.lazy(() => import("./pages/admin/Reports"));
 const ParentFeeManagement = React.lazy(() => import("./pages/parent/FeeManagement"));
 const ParentAttendanceDetails = React.lazy(() => import("./pages/parent/AttendanceDetails"));
@@ -136,6 +137,7 @@ const AppContent = () => {
           </Route>
           <Route element={<RequireRole roles={["teacher", "admin"]} />}>
             <Route path="/report-cards" element={<ReportCardBuilder />} />
+            <Route path="/parent-summaries" element={<ParentSummaries />} />
             <Route path="/teacher/test-results/:testId" element={<TestResults />} />
             <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />
             <Route path="/teacher/offline-scores/:testId" element={<OfflineScoreEntry />} />

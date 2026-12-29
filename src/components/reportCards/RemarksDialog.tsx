@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { AiTextDraft } from "@/components/ai/AiDraft";
 import { useToast } from "@/hooks/use-toast";
 import { overallText, subjectMarks, type ReportCard } from "@/lib/reportCards";
 
@@ -33,7 +34,7 @@ export const RemarksDialog = ({ card, onClose }: { card: ReportCard; onClose: ()
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Remarks for {card.students?.full_name}</DialogTitle>
           <DialogDescription>
@@ -41,6 +42,7 @@ export const RemarksDialog = ({ card, onClose }: { card: ReportCard; onClose: ()
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          <AiTextDraft request={{ kind: "remark", cardId: card.id }} current={teacher} onUse={setTeacher} what="teacher's remarks" />
           <div className="space-y-2"><Label htmlFor="teacher-remarks">Teacher's remarks</Label><Textarea id="teacher-remarks" rows={4} maxLength={1000} value={teacher} onChange={(event) => setTeacher(event.target.value)} /></div>
           {isAdmin && <div className="space-y-2"><Label htmlFor="principal-remarks">Principal's remarks</Label><Textarea id="principal-remarks" rows={3} maxLength={1000} value={principal} onChange={(event) => setPrincipal(event.target.value)} /></div>}
         </div>

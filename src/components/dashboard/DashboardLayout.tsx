@@ -28,6 +28,7 @@ import {
   Megaphone,
   WifiOff,
   BookMarked,
+  NotebookPen,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -119,6 +120,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: Calendar, label: "Calendar", path: `/calendar` },
           { icon: BarChart3, label: "Class Analytics", path: `/teacher/class-analytics` },
           { icon: BookMarked, label: "Report Cards", path: `/report-cards` },
+          { icon: NotebookPen, label: "Parent Summaries", path: `/parent-summaries` },
           { icon: UserCircle, label: "My Profile", path: `/profile/teacher` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },
           { icon: Megaphone, label: "Announcements", path: `/announcements` },
@@ -146,6 +148,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: Award, label: "Tests", path: `/admin/tests` },
           { icon: Calendar, label: "Calendar", path: `/calendar` },
           { icon: FileText, label: "Report Cards", path: `/report-cards` },
+          { icon: NotebookPen, label: "Parent Summaries", path: `/parent-summaries` },
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
           { icon: BookMarked, label: "Curriculum", path: `/admin/curriculum` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },

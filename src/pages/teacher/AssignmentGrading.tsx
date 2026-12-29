@@ -13,6 +13,8 @@ import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
 import { FileText, Download, Save } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AiDraftButton, AiSuggestion } from "@/components/ai/AiDraft";
+import { draftWithAi, useAiDraftsOn, type HomeworkDraft } from "@/lib/aiDrafts";
 import { marksInRange } from "@/lib/testResults";
 
 const AssignmentGrading = () => {
@@ -24,6 +26,8 @@ const AssignmentGrading = () => {
   const [selectedSubmission, setSelectedSubmission] = useState<any>(null);
   const [marks, setMarks] = useState("");
   const [feedback, setFeedback] = useState("");
+  const aiOn = useAiDraftsOn();
+  const [draft, setDraft] = useState<HomeworkDraft & { submissionId: string }>();
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -76,6 +80,7 @@ const AssignmentGrading = () => {
   });
 
   useEffect(() => {
+    setDraft(undefined);
     if (selectedSubmission) {
       setMarks(selectedSubmission.marks_obtained?.toString() || "");
       setFeedback(selectedSubmission.feedback || "");
@@ -296,6 +301,26 @@ const AssignmentGrading = () => {
                         ))}
                       </div>
                     </div>
+                  )}
+
+                  {aiOn && (selectedSubmission.submission_text?.trim() ? (
+                    <AiDraftButton key={selectedSubmission.id} label="Suggest marks and feedback" onDraft={async () => {
+                      const submissionId = selectedSubmission.id;
+                      setDraft({ submissionId, ...await draftWithAi<HomeworkDraft>({ kind: "homework", submissionId }) });
+                    }} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">AI can suggest marks for typed answers only. Please mark this one by hand.</p>
+                  ))}
+                  {draft?.submissionId === selectedSubmission.id && (
+                    <AiSuggestion
+                      title={draft.marks === null ? "Suggested feedback" : `Suggested: ${draft.marks} out of ${assignment.total_marks}`}
+                      check={draft.check}
+                      useLabel={draft.marks === null ? "Use this feedback" : "Use marks and feedback"}
+                      onUse={() => { if (draft.marks !== null) setMarks(String(draft.marks)); setFeedback(draft.feedback); setDraft(undefined); }}
+                      onDismiss={() => setDraft(undefined)}
+                    >
+                      {[selectedSubmission.submission_attachments?.length ? "The attached files were not read." : "", draft.reason, `Feedback: ${draft.feedback}`].filter(Boolean).join("\n\n")}
+                    </AiSuggestion>
                   )}
 
                   <div>

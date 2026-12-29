@@ -63,6 +63,44 @@ export type Database = {
           },
         ]
       }
+      ai_draft_uses: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          kind: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          kind?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      ai_settings: {
+        Row: {
+          drafts_on: boolean
+          id: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          drafts_on?: boolean
+          id?: boolean
+        }
+        Update: {
+          drafts_on?: boolean
+          id?: boolean
+        }
+        Relationships: []
+      }
       alert_choices: {
         Row: {
           email: boolean
@@ -1593,6 +1631,45 @@ export type Database = {
             columns: ["test_id"]
             isOneToOne: false
             referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parent_summaries: {
+        Row: {
+          body: string
+          date_from: string
+          date_to: string
+          id: string
+          sent_at: string
+          sent_by: string | null
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          date_from: string
+          date_to: string
+          id?: string
+          sent_at?: string
+          sent_by?: string | null
+          student_id: string
+        }
+        Update: {
+          body?: string
+          date_from?: string
+          date_to?: string
+          id?: string
+          sent_at?: string
+          sent_by?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_summaries_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -3523,6 +3600,10 @@ export type Database = {
         Returns: number
       }
       profile_photo_path: { Args: { p_reference: string }; Returns: string }
+      progress_facts: {
+        Args: { p_from: string; p_student: string; p_to: string }
+        Returns: Json
+      }
       publish_report_cards: {
         Args: { p_cards: string[]; p_publish: boolean }
         Returns: number

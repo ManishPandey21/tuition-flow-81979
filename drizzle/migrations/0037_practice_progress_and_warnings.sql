@@ -322,3 +322,11 @@ REVOKE ALL ON FUNCTION public.question_choices(public.question_type, jsonb), pub
  public.answer_practice(uuid, uuid, text), public.my_practice(), public.warning_signs(uuid[]), public.early_warnings(), public.follow_up_student(uuid, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.topic_progress(uuid), public.class_topics(uuid), public.start_practice(text, text, integer, uuid), public.get_practice(uuid),
  public.answer_practice(uuid, uuid, text), public.my_practice(), public.early_warnings(), public.follow_up_student(uuid, text) TO authenticated;
+
+-- The activity log says who followed up which student. The note itself stays out of the log.
+DROP TRIGGER IF EXISTS record_added ON public.student_follow_ups;
+CREATE TRIGGER record_added AFTER INSERT ON public.student_follow_ups REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');
+DROP TRIGGER IF EXISTS record_changed ON public.student_follow_ups;
+CREATE TRIGGER record_changed AFTER UPDATE ON public.student_follow_ups REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('note', '');
+DROP TRIGGER IF EXISTS record_removed ON public.student_follow_ups;
+CREATE TRIGGER record_removed AFTER DELETE ON public.student_follow_ups REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.record_activity('', '');

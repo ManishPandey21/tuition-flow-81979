@@ -561,6 +561,12 @@ export type Database = {
       }
       audit_logs: {
         Row: {
+          actor_name: string | null
+          actor_role: string | null
+          batch: string | null
+          changes: Json | null
+          row_count: number
+          subject: string | null
           action: string
           created_at: string | null
           details: string | null
@@ -571,6 +577,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          actor_name?: string | null
+          actor_role?: string | null
+          batch?: string | null
+          changes?: Json | null
+          row_count?: number
+          subject?: string | null
           action: string
           created_at?: string | null
           details?: string | null
@@ -580,6 +592,12 @@ export type Database = {
           performed_by?: string | null
         }
         Update: {
+          actor_name?: string | null
+          actor_role?: string | null
+          batch?: string | null
+          changes?: Json | null
+          row_count?: number
+          subject?: string | null
           action?: string
           created_at?: string | null
           details?: string | null
@@ -2540,6 +2558,46 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_members: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          is_active: boolean
+          job_title: string
+          permissions: string[]
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          is_active?: boolean
+          job_title?: string
+          permissions?: string[]
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          job_title?: string
+          permissions?: string[]
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       student_answers: {
         Row: {
           answer_text: string | null
@@ -2744,6 +2802,41 @@ export type Database = {
             foreignKeyName: "student_fees_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_health: {
+        Row: {
+          blood_group: string | null
+          id: string
+          medical_conditions: string | null
+          special_requirements: string | null
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          blood_group?: string | null
+          id?: string
+          medical_conditions?: string | null
+          special_requirements?: string | null
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          blood_group?: string | null
+          id?: string
+          medical_conditions?: string | null
+          special_requirements?: string | null
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_health_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -3752,6 +3845,15 @@ export type Database = {
         }
         Returns: string
       }
+      registrations_for_review: {
+        Args: { p_status?: string }
+        Returns: Database["public"]["Tables"]["student_registrations"]["Row"][]
+      }
+      review_registration: {
+        Args: { p_changes: Json; p_id: string }
+        Returns: undefined
+      }
+      staff_can: { Args: { p_area?: string }; Returns: boolean }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }
         Returns: boolean
@@ -3805,7 +3907,7 @@ export type Database = {
         | "teachers"
         | "parents"
         | "class"
-      app_role: "student" | "teacher" | "parent" | "admin"
+      app_role: "student" | "teacher" | "parent" | "admin" | "staff"
       assignment_status: "draft" | "published" | "archived"
       attendance_status: "present" | "absent" | "late" | "excused"
       difficulty_level: "easy" | "medium" | "hard"
@@ -3959,7 +4061,7 @@ export const Constants = {
         "parents",
         "class",
       ],
-      app_role: ["student", "teacher", "parent", "admin"],
+      app_role: ["student", "teacher", "parent", "admin", "staff"],
       assignment_status: ["draft", "published", "archived"],
       attendance_status: ["present", "absent", "late", "excused"],
       difficulty_level: ["easy", "medium", "hard"],

@@ -72,3 +72,8 @@
 - Practice shows answers, so offer only questions that pass `can_practise`: markable, `for_practice`, and not in a test that is a draft, scheduled or still open.
 - Judge a topic only through `topic_levels` (test questions, one-topic paper tests and counted practice; a repeat within 7 days is not counted), and name its levels with `LEVELS` in `src/lib/practice.ts`.
 - Keep the early warning rules in `warning_signs` and their plain wording in `EarlyWarnings.tsx` the same. The list and `student_follow_ups` are for administrators and the student's teachers, never families.
+- Staff accounts hold the `staff` role and open only the areas in `staff_members.permissions`. Check them with `staff_can('area')` (administrators pass too), or `staff_member_can` in functions through `isPrivilegedCaller`; never give staff the teacher or admin role, and never add a delete, refund, discount or settings right for them.
+- The database writes the activity log itself through `record_activity`; never insert into `audit_logs` from the browser. When adding a table people change, attach its triggers with the columns to log, and leave out secrets, private messages and health details.
+- Functions that change records with the service key send the signed-in person's id in `x-acting-user`, or the log cannot say who did it.
+- Health details live in `student_health`, which staff accounts can never read; a trigger moves anything written to the old columns on `students`. Never show them on a staff page or copy them into a table staff can read.
+- Read waiting registrations through `registrations_for_review` and correct or reject them through `review_registration`; staff have no access to `student_registrations`, which holds health notes and email confirmation codes.

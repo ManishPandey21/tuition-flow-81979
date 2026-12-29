@@ -12,7 +12,7 @@ const PortalRole = createContext<AppRole>("student");
 /** The saved role this page was opened with. Decides which menu to show. */
 export const usePortalRole = () => useContext(PortalRole);
 
-const PRIORITY: AppRole[] = ["admin", "teacher", "parent", "student"];
+const PRIORITY: AppRole[] = ["admin", "teacher", "staff", "parent", "student"];
 
 /**
  * Sends people to the portal that matches their saved role, never their editable profile details.

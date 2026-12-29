@@ -3,6 +3,7 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StudentRegistration } from "@/types/studentRegistration";
 import { useProfilePhoto } from "@/hooks/useProfilePhoto";
+import { usePortalRole } from "@/components/RequireRole";
 
 interface StudentDetailModalProps {
   student: StudentRegistration | null;
@@ -12,6 +13,8 @@ interface StudentDetailModalProps {
 
 export const StudentDetailModal = ({ student, open, onOpenChange }: StudentDetailModalProps) => {
   const photoUrl = useProfilePhoto(open ? student?.profilePhotoUrl : null);
+  // The server leaves health details out for staff, so an empty line would mislead them.
+  const isStaff = usePortalRole() === "staff";
   if (!student) return null;
 
   return (
@@ -40,7 +43,7 @@ export const StudentDetailModal = ({ student, open, onOpenChange }: StudentDetai
             <Field label="Name" value={`${student.firstName} ${student.middleName || ""} ${student.lastName}`.trim()} />
             <Field label="Date of Birth" value={student.dateOfBirth} />
             <Field label="Gender" value={student.gender} />
-            <Field label="Blood Group" value={student.bloodGroup} />
+            {!isStaff && <Field label="Blood Group" value={student.bloodGroup} />}
           </Section>
           <Section title="Contact">
             <Field label="Phone" value={student.phoneNumber} />
@@ -63,10 +66,10 @@ export const StudentDetailModal = ({ student, open, onOpenChange }: StudentDetai
             <Field label="Parent Phone" value={student.parentPhone} />
             <Field label="Occupation" value={student.occupation} />
           </Section>
-          <Section title="Special Notes">
+          {!isStaff && <Section title="Special Notes">
             <Field label="Medical Conditions" value={student.medicalConditions} />
             <Field label="Special Requirements" value={student.specialRequirements} />
-          </Section>
+          </Section>}
         </div>
       </DialogContent>
     </Dialog>

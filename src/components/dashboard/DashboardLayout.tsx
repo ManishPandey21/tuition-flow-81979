@@ -30,15 +30,17 @@ import {
   BookMarked,
   Dumbbell,
   HeartHandshake,
+  History,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { AlertBell } from "@/components/alerts/AlertBell";
+import { STAFF_AREAS, useStaffAccount } from "@/lib/staffAccess";
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  role: "student" | "teacher" | "parent" | "admin";
+  role: "student" | "teacher" | "parent" | "admin" | "staff";
   user: User | null;
 }
 
@@ -48,6 +50,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: branding } = useBrandingSettings();
+  const { data: staff } = useStaffAccount(role === "staff");
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -140,6 +143,13 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: FileText, label: "Report Cards", path: `/parent/reports` },
           { icon: UserCircle, label: "Profile", path: `/profile/parent` },
         ];
+      case "staff":
+        return [
+          ...baseNav,
+          ...STAFF_AREAS.filter(({ area }) => staff?.permissions.includes(area)).map(({ icon, label, path }) => ({ icon, label, path })),
+          { icon: Calendar, label: "Calendar", path: `/calendar` },
+          { icon: Megaphone, label: "Announcements", path: `/announcements` },
+        ];
       case "admin":
         return [
           ...baseNav,
@@ -156,6 +166,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: MessageSquare, label: "Messages", path: `/messages` },
           { icon: Megaphone, label: "Announcements", path: `/announcements` },
           { icon: Mail, label: "Email Communications", path: `/admin/emails` },
+          { icon: History, label: "Activity Log", path: `/admin/activity` },
           { icon: Settings, label: "Settings", path: `/admin/settings` },
         ];
       default:
@@ -168,7 +179,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
   const isActivePath = (path: string) => location.pathname === path;
 
   // Mobile quick actions
-  const mobileQuickActions = [
+  const mobileQuickActions = role === "staff" ? navigation.slice(0, 4).map((item) => ({ ...item, key: item.path })) : [
     { icon: Home, label: "Home", path: `/dashboard/${role}`, key: 'home' },
     { icon: MessageSquare, label: "Messages", path: "/messages", key: 'messages' },
     { icon: Megaphone, label: "Notices", path: "/announcements", key: 'announcements' },
@@ -255,7 +266,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
       </a>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 md:sticky md:top-0 md:h-screen bg-sidebar border-r border-sidebar-border shadow-medium flex-col">
-        {navigationContent(<AlertBell />)}
+        {navigationContent(role === "staff" ? null : <AlertBell />)}
       </aside>
 
       {/* Mobile Layout */}
@@ -290,7 +301,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
                 Offline
               </Badge>
             )}
-            <AlertBell />
+            {role !== "staff" && <AlertBell />}
           </div>
         </div>
       </header>

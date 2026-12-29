@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Percent, IndianRupee } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { rupeeText } from "@/lib/feeBalance";
+import { DiscountStudents } from "./DiscountStudents";
 
 type Discount = {
   id: string;
@@ -25,6 +27,7 @@ const FEE_TYPES = ["tuition", "exam", "library", "transport", "sports", "laborat
 
 export const DiscountManagement = () => {
   const [discounts, setDiscounts] = useState<Discount[]>([]);
+  const [assigning, setAssigning] = useState<Discount | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -70,13 +73,19 @@ export const DiscountManagement = () => {
       return;
     }
 
+    const value = Number(newDiscount.discount_value);
+    if (!(value > 0) || (newDiscount.discount_type === "percentage" && value > 100)) {
+      toast({ title: "Check the discount", description: "Enter a value above 0. A percentage cannot pass 100.", variant: "destructive" });
+      return;
+    }
+
     try {
       const { error } = await supabase.from("fee_discounts").insert([
         {
           name: newDiscount.name,
           description: newDiscount.description,
           discount_type: newDiscount.discount_type as "percentage" | "fixed_amount",
-          discount_value: parseFloat(newDiscount.discount_value),
+          discount_value: value,
           applicable_fee_types: newDiscount.applicable_fee_types.length > 0 
             ? newDiscount.applicable_fee_types as ("tuition" | "exam" | "library" | "transport" | "sports" | "laboratory" | "other")[]
             : null,
@@ -260,6 +269,9 @@ export const DiscountManagement = () => {
         </Dialog>
       </CardHeader>
       <CardContent>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Choose the students for a discount and it is taken off every new charge they get, including each month's fee. Charges already made do not change.
+        </p>
         <Table>
           <TableHeader>
             <TableRow>
@@ -297,7 +309,7 @@ export const DiscountManagement = () => {
                   <TableCell>
                     {discount.discount_type === "percentage"
                       ? `${discount.discount_value}%`
-                      : `$${discount.discount_value}`}
+                      : rupeeText(discount.discount_value)}
                   </TableCell>
                   <TableCell>
                     <Badge className={discount.is_active ? "bg-green-500/10 text-green-700" : "bg-muted"}>
@@ -305,6 +317,7 @@ export const DiscountManagement = () => {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right space-x-2">
+                    <Button variant="outline" size="sm" onClick={() => setAssigning(discount)}>Students</Button>
                     <Button variant="outline" size="sm" onClick={() => toggleActive(discount)}>
                       {discount.is_active ? "Deactivate" : "Activate"}
                     </Button>
@@ -317,6 +330,7 @@ export const DiscountManagement = () => {
             )}
           </TableBody>
         </Table>
+        {assigning && <DiscountStudents discount={assigning} onClose={() => setAssigning(null)} />}
       </CardContent>
     </Card>
   );

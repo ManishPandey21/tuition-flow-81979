@@ -56,3 +56,7 @@
 - Import students only through `planImport`, which checks the whole file first, and `registerStudent`, which also backs the registration form and undoes a half-finished registration.
 - Take subjects, boards and grades for tests and questions from `src/lib/curriculum.ts`, not from lists typed into a page.
 - Teachers add events only to classes they teach and change only their own; administrators manage every event.
+- `student_fees.final_amount` is total minus discount plus `late_fee_amount`, so balances and online payment need no late fee logic of their own; change all of them together.
+- Assign fee plans through `assign_fee_plan`, which makes one charge per billing frequency. The database sets the due date from the plan and takes off the student's discounts; `apply_late_fees` runs daily, adds a late fee once, and never touches charges due before its rule was switched on.
+- Judge a fee late only through `isOverdue` and its saved `due_date`.
+- Number receipts in the `number_receipt` trigger only. Print receipts, statements and other papers through `printDocument`, which writes text and never HTML.

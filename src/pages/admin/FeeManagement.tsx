@@ -46,7 +46,7 @@ const FeeManagement = () => {
             <TabsTrigger value="refunds">Refunds</TabsTrigger>
             <TabsTrigger value="payment">Record Payment</TabsTrigger>
             <TabsTrigger value="history">History</TabsTrigger>
-            <TabsTrigger value="defaulters">Defaulters</TabsTrigger>
+            <TabsTrigger value="defaulters">Overdue</TabsTrigger>
             <TabsTrigger value="structures">Structures</TabsTrigger>
             <TabsTrigger value="assignment">Assignment</TabsTrigger>
             <TabsTrigger value="discounts">Discounts</TabsTrigger>

@@ -1068,6 +1068,7 @@ export type Database = {
           notes: string | null
           payment_date: string
           payment_method: string | null
+          receipt_number: string
           student_fee_id: string
           student_id: string
           transaction_id: string | null
@@ -1081,6 +1082,7 @@ export type Database = {
           notes?: string | null
           payment_date?: string
           payment_method?: string | null
+          receipt_number?: string
           student_fee_id: string
           student_id: string
           transaction_id?: string | null
@@ -1093,6 +1095,7 @@ export type Database = {
           notes?: string | null
           payment_date?: string
           payment_method?: string | null
+          receipt_number?: string
           student_fee_id?: string
           student_id?: string
           transaction_id?: string | null
@@ -1161,6 +1164,7 @@ export type Database = {
           academic_year: string
           created_at: string
           description: string | null
+          due_days: number
           grade: string | null
           id: string
           is_active: boolean | null
@@ -1172,6 +1176,7 @@ export type Database = {
           academic_year: string
           created_at?: string
           description?: string | null
+          due_days?: number
           grade?: string | null
           id?: string
           is_active?: boolean | null
@@ -1182,6 +1187,7 @@ export type Database = {
           academic_year?: string
           created_at?: string
           description?: string | null
+          due_days?: number
           grade?: string | null
           id?: string
           is_active?: boolean | null
@@ -1192,6 +1198,7 @@ export type Database = {
       }
       late_fee_config: {
         Row: {
+          applies_from: string
           created_at: string
           fee_structure_id: string | null
           grace_period_days: number
@@ -1204,6 +1211,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          applies_from?: string
           created_at?: string
           fee_structure_id?: string | null
           grace_period_days?: number
@@ -1215,6 +1223,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          applies_from?: string
           created_at?: string
           fee_structure_id?: string | null
           grace_period_days?: number
@@ -2416,12 +2425,16 @@ export type Database = {
         Row: {
           academic_year: string
           assigned_date: string
+          billing_frequency: Database["public"]["Enums"]["fee_frequency"] | null
           billing_month: string | null
           created_at: string
           discount_amount: number | null
+          due_date: string
           fee_structure_id: string
           final_amount: number
           id: string
+          late_fee_amount: number
+          late_fee_applied_on: string | null
           student_id: string
           total_amount: number
           updated_at: string
@@ -2430,12 +2443,16 @@ export type Database = {
         Insert: {
           academic_year: string
           assigned_date?: string
+          billing_frequency?: Database["public"]["Enums"]["fee_frequency"] | null
           billing_month?: string | null
           created_at?: string
           discount_amount?: number | null
+          due_date?: string
           fee_structure_id: string
           final_amount: number
           id?: string
+          late_fee_amount?: number
+          late_fee_applied_on?: string | null
           student_id: string
           total_amount: number
           updated_at?: string
@@ -2443,12 +2460,16 @@ export type Database = {
         Update: {
           academic_year?: string
           assigned_date?: string
+          billing_frequency?: Database["public"]["Enums"]["fee_frequency"] | null
           billing_month?: string | null
           created_at?: string
           discount_amount?: number | null
+          due_date?: string
           fee_structure_id?: string
           final_amount?: number
           id?: string
+          late_fee_amount?: number
+          late_fee_applied_on?: string | null
           student_id?: string
           total_amount?: number
           updated_at?: string
@@ -3170,6 +3191,15 @@ export type Database = {
         Returns: Json
       }
       family_can_read_test: { Args: { p_test: string }; Returns: boolean }
+      assign_fee_plan: {
+        Args: {
+          p_amounts?: Json
+          p_structure: string
+          p_students: string[]
+          p_use_saved_monthly?: boolean
+        }
+        Returns: number
+      }
       generate_monthly_student_charges: {
         Args: Record<PropertyKey, never>
         Returns: number

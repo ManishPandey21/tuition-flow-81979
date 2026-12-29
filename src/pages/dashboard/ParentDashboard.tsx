@@ -25,7 +25,7 @@ import {
   CheckCircle,
   Clock,
   Megaphone,
-  Repeat,
+  CalendarClock,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -38,7 +38,8 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { summariseFees } from "@/lib/feeBalance";
+import { chargeName, isOverdue, rupeeText, summariseFees, unpaidBalance } from "@/lib/feeBalance";
+import { dateText } from "@/lib/feeDocuments";
 import { OnlinePaymentWidget } from "@/components/parent/OnlinePaymentWidget";
 import { ATTENDANCE_RULE, monthBounds, summariseAttendance } from "@/lib/attendance";
 import { loadMarkedResults } from "@/lib/testResults";
@@ -153,43 +154,14 @@ const ParentDashboard = () => {
 
       const { data: fees, error } = await supabase
         .from("student_fees")
-        .select("final_amount, fee_payments(amount)")
+        .select("id, final_amount, due_date, billing_month, billing_frequency, fee_structures(name), fee_payments(amount)")
         .eq("student_id", selectedChildId);
 
       if (error) throw error;
-      return summariseFees(fees || []);
-    },
-    enabled: !!selectedChildId,
-  });
-
-  const { data: recurringPayments } = useQuery({
-    queryKey: ["child-recurring-payments", selectedChildId],
-    queryFn: async () => {
-      if (!selectedChildId) return [];
-
-      const { data, error } = await supabase
-        .from("recurring_payments")
-        .select(`
-          id,
-          amount,
-          frequency,
-          next_payment_date,
-          is_active,
-          student_fees (
-            id,
-            fee_structures (
-              name
-            )
-          )
-        `)
-        .eq("student_id", selectedChildId)
-        .eq("is_active", true)
-        .gte("next_payment_date", new Date().toISOString().split('T')[0])
-        .order("next_payment_date", { ascending: true })
-        .limit(4);
-
-      if (error) throw error;
-      return data || [];
+      return {
+        ...summariseFees(fees),
+        unpaid: fees.filter((fee) => unpaidBalance(fee) > 0).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 4),
+      };
     },
     enabled: !!selectedChildId,
   });
@@ -412,36 +384,28 @@ const ParentDashboard = () => {
 
               <Card className="shadow-soft hover:shadow-medium transition-smooth">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Upcoming Recurring Payments</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Next Fees Due</CardTitle>
                   <div className="w-10 h-10 rounded-lg bg-secondary hidden sm:flex items-center justify-center">
-                    <Repeat className="w-5 h-5 text-primary" />
+                    <CalendarClock className="w-5 h-5 text-primary" />
                   </div>
                 </CardHeader>
                 <CardContent>
-                  {recurringPayments && recurringPayments.length > 0 ? (
+                  {feeData?.unpaid.length ? (
                     <div className="space-y-3">
-                      {recurringPayments.map((payment: any) => (
-                        <div key={payment.id} className="flex items-center justify-between rounded-lg border border-border p-3 bg-muted/50">
+                      {feeData.unpaid.map((fee) => (
+                        <div key={fee.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 bg-muted/50">
                           <div className="flex-1">
-                            <p className="text-sm font-medium text-foreground">
-                              {payment.student_fees?.fee_structures?.name || "Recurring Fee"}
-                            </p>
-                            <p className="text-xs text-muted-foreground capitalize">
-                              {payment.frequency} • Due {format(new Date(payment.next_payment_date), "MMM dd, yyyy")}
+                            <p className="text-sm font-medium text-foreground">{chargeName(fee)}</p>
+                            <p className={isOverdue(fee) ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                              {isOverdue(fee) ? "Was due" : "Due"} {dateText(fee.due_date)}
                             </p>
                           </div>
-                          <div className="text-right">
-                            <div className="text-sm font-semibold text-primary">
-                              ₹{Number(payment.amount || 0).toFixed(2)}
-                            </div>
-                          </div>
+                          <div className="text-sm font-semibold text-primary">{rupeeText(unpaidBalance(fee))}</div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground">
-                      No active recurring payments
-                    </p>
+                    <p className="text-sm text-muted-foreground">Nothing to pay</p>
                   )}
                 </CardContent>
               </Card>

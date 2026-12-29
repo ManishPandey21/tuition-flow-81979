@@ -20,6 +20,7 @@ type FeeStructure = {
   grade: string;
   academic_year: string;
   is_active: boolean;
+  due_days: number;
   fee_structure_items: {
     id: string;
     fee_type: string;
@@ -54,6 +55,7 @@ export const FeeStructures = () => {
     description: "",
     grade: "",
     academic_year: academicYear(),
+    due_days: "30",
   });
 
   const [feeItems, setFeeItems] = useState<FeeItem[]>([
@@ -87,7 +89,7 @@ export const FeeStructures = () => {
   const openCreate = () => {
     setSelectedStructure(null);
     setOriginalItemIds([]);
-    setNewStructure({ name: "", description: "", grade: "", academic_year: academicYear() });
+    setNewStructure({ name: "", description: "", grade: "", academic_year: academicYear(), due_days: "30" });
     setFeeItems([{ fee_type: "tuition", fee_name: "Tuition Fee", amount: "", frequency: "monthly", is_mandatory: true }]);
     setIsCreateOpen(true);
   };
@@ -99,7 +101,7 @@ export const FeeStructures = () => {
         .select("*").eq("fee_structure_id", structure.id).order("created_at");
       if (error) throw error;
       setSelectedStructure(structure);
-      setNewStructure({ name: structure.name, description: structure.description || "", grade: structure.grade || "", academic_year: structure.academic_year });
+      setNewStructure({ name: structure.name, description: structure.description || "", grade: structure.grade || "", academic_year: structure.academic_year, due_days: String(structure.due_days) });
       setOriginalItemIds((data || []).map(item => item.id));
       setFeeItems((data || []).map(item => ({
         id: item.id, fee_type: item.fee_type, fee_name: item.fee_name,
@@ -124,6 +126,12 @@ export const FeeStructures = () => {
       return;
     }
 
+    const dueDays = Number(newStructure.due_days);
+    if (!newStructure.due_days.trim() || !Number.isInteger(dueDays) || dueDays < 0 || dueDays > 365) {
+      toast({ title: "Check the due date", description: "Enter a whole number of days from 0 to 365", variant: "destructive" });
+      return;
+    }
+
     if (feeItems.some(item => !item.fee_name.trim() || item.amount.trim() === "" || !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) {
       toast({ title: "Validation Error", description: "Each fee item needs a name and a valid non-negative amount", variant: "destructive" });
       return;
@@ -131,7 +139,7 @@ export const FeeStructures = () => {
 
     setIsSaving(true);
     try {
-      const details = { ...newStructure, grade: newStructure.grade === "all" ? "" : newStructure.grade, name: newStructure.name.trim(), academic_year: newStructure.academic_year.trim() };
+      const details = { ...newStructure, due_days: dueDays, grade: newStructure.grade === "all" ? "" : newStructure.grade, name: newStructure.name.trim(), academic_year: newStructure.academic_year.trim() };
       const { data: structure, error: structureError } = selectedStructure
         ? await supabase.from("fee_structures").update(details).eq("id", selectedStructure.id).select().single()
         : await supabase
@@ -179,7 +187,7 @@ export const FeeStructures = () => {
       });
 
       setIsCreateOpen(false);
-      setNewStructure({ name: "", description: "", grade: "", academic_year: academicYear() });
+      setNewStructure({ name: "", description: "", grade: "", academic_year: academicYear(), due_days: "30" });
       setFeeItems([{ fee_type: "tuition", fee_name: "Tuition Fee", amount: "", frequency: "monthly", is_mandatory: true }]);
       fetchStructures();
     } catch (error: any) {
@@ -308,6 +316,19 @@ export const FeeStructures = () => {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="fee-structure-due">Days to pay</Label>
+                <Input
+                  id="fee-structure-due"
+                  type="number"
+                  min={0}
+                  max={365}
+                  value={newStructure.due_days}
+                  onChange={(e) => setNewStructure({ ...newStructure, due_days: e.target.value })}
+                />
+                <p className="mt-1 text-sm text-muted-foreground">New charges are due this many days after they are assigned. Charges already made keep their due date.</p>
               </div>
 
               <div>

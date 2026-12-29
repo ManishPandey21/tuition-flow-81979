@@ -1,3 +1,6 @@
+import { format } from "date-fns";
+import { academicYear } from "@/lib/academicYear";
+
 interface FeeWithPayments {
   final_amount: number | string | null;
   fee_payments?: { amount: number | string }[] | null;
@@ -12,6 +15,27 @@ export const unpaidBalance = (fee: FeeWithPayments) =>
 /** Money received with one payment, late fee included. */
 export const paymentTotal = (payment: { amount: number | string; late_fee?: number | string | null }) =>
   Number(payment.amount) + Number(payment.late_fee ?? 0);
+
+export const rupeeText = (amount: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
+
+/** Today's date in India as yyyy-MM-dd, wherever the browser is. */
+export const todayInIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+
+/** Owed after its due date. The due date itself is still on time. */
+export const isOverdue = (fee: FeeWithPayments & { due_date: string }) => unpaidBalance(fee) > 0 && fee.due_date < todayInIndia();
+
+/** The school year, April to March, that a yyyy-MM-dd date falls in. */
+export const schoolYearOf = (date: string) => academicYear(new Date(`${date.slice(0, 10)}T12:00:00`));
+
+const FREQUENCIES: Record<string, string> = { monthly: "Monthly", quarterly: "Quarterly", annual: "Yearly", one_time: "One time" };
+export const frequencyName = (frequency: string | null) => (frequency ? FREQUENCIES[frequency] ?? frequency : "Whole plan");
+
+/** How one charge is named to staff and families, such as "Class 10 plan, December 2026". */
+export const chargeName = (fee: { billing_month: string | null; billing_frequency: string | null; fee_structures?: { name: string } | null }) => {
+  const plan = fee.fee_structures?.name || "Fee";
+  if (fee.billing_month) return `${plan}, ${format(new Date(`${fee.billing_month}T12:00:00`), "MMMM yyyy")}`;
+  return fee.billing_frequency ? `${plan}, ${frequencyName(fee.billing_frequency).toLowerCase()}` : plan;
+};
 
 /** Totals over all of a student's fees. */
 export const summariseFees = (fees: FeeWithPayments[]) => {

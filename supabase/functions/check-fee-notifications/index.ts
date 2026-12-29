@@ -16,7 +16,7 @@ interface FeeNotification {
   parent_phone: string | null;
   fee_name: string;
   final_amount: number;
-  assigned_date: string;
+  due_date: string;
   notification_type: "due" | "overdue";
   payment_link: string | null;
 }
@@ -40,13 +40,14 @@ export const handler = async (req: Request): Promise<Response> => {
 
     console.log("Starting fee notification check...");
 
-    // Calculate dates
+    // Due dates are calendar days in India.
+    const indiaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
     const today = new Date();
     const threeDaysFromNow = new Date(today);
     threeDaysFromNow.setDate(today.getDate() + 3);
     
-    const todayStr = today.toISOString().split("T")[0];
-    const threeDaysStr = threeDaysFromNow.toISOString().split("T")[0];
+    const todayStr = indiaDay.format(today);
+    const threeDaysStr = indiaDay.format(threeDaysFromNow);
 
     console.log("Checking fees with due dates:", { today: todayStr, threeDays: threeDaysStr });
 
@@ -57,7 +58,7 @@ export const handler = async (req: Request): Promise<Response> => {
         id,
         student_id,
         final_amount,
-        assigned_date,
+        due_date,
         fee_structures!inner (
           name
         ),
@@ -101,11 +102,7 @@ export const handler = async (req: Request): Promise<Response> => {
     const notifications: FeeNotification[] = [];
 
     for (const fee of unpaidFees) {
-      // Calculate due date (30 days from assigned date)
-      const assignedDate = new Date(fee.assigned_date);
-      const dueDate = new Date(assignedDate);
-      dueDate.setDate(assignedDate.getDate() + 30);
-      const dueDateStr = dueDate.toISOString().split("T")[0];
+      const dueDateStr: string = fee.due_date;
 
       // Check if fee is due soon (within 3 days) or overdue
       const isDueSoon = dueDateStr <= threeDaysStr && dueDateStr >= todayStr;
@@ -143,7 +140,7 @@ export const handler = async (req: Request): Promise<Response> => {
         paymentLink = activeLink.short_url;
       } else {
         // Generate new payment link
-        const linkExpiry = new Date(dueDate);
+        const linkExpiry = new Date(dueDateStr);
         linkExpiry.setDate(linkExpiry.getDate() + 30);
 
         const { data: linkData, error: linkError } = await supabase.functions.invoke(
@@ -173,7 +170,7 @@ export const handler = async (req: Request): Promise<Response> => {
         parent_phone: parent?.phone,
         fee_name: (fee.fee_structures as any)?.name || 'School Fee',
         final_amount: fee.balance,
-        assigned_date: fee.assigned_date,
+        due_date: fee.due_date,
         notification_type: isOverdue ? "overdue" : "due",
         payment_link: paymentLink,
       });
@@ -194,7 +191,7 @@ export const handler = async (req: Request): Promise<Response> => {
               studentName: notification.student_name,
               feeName: notification.fee_name,
               amount: notification.final_amount,
-              dueDate: new Date(new Date(notification.assigned_date).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+              dueDate: notification.due_date,
               eventType: notification.notification_type,
               paymentLink: notification.payment_link ?? undefined,
             },

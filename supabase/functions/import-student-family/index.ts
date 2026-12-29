@@ -18,13 +18,14 @@ Deno.serve(async req => {
   const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'}});
   if(req.method!=='POST') return reply({error:'Method not allowed'},405);
   try {
-    const admin=serviceClient();
+    const gate=serviceClient();
     const jwt=req.headers.get('Authorization')?.replace(/^Bearer /i,'');
     if(!jwt) return reply({error:'Unauthorized'},401);
-    const {data:{user},error:authError}=await admin.auth.getUser(jwt);
+    const {data:{user},error:authError}=await gate.auth.getUser(jwt);
     if(authError||!user) return reply({error:'Unauthorized'},401);
-    const {data:allowed,error:roleError}=await admin.rpc('has_role',{_user_id:user.id,_role:'admin'});
+    const {data:allowed,error:roleError}=await gate.rpc('has_role',{_user_id:user.id,_role:'admin'});
     if(roleError||!allowed) return reply({error:'Administrator access required'},403);
+    const admin=serviceClient(user.id);
     const row=schema.parse(await req.json());
     const studentEmail=`${normalize(row.name)}_${normalize(row.board)}@locuslearningcentre.com`;
     const {data:students,error:listError}=await admin.from('students').select('id,full_name,email,phone,user_id');check(listError);

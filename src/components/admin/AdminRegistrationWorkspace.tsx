@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw } from "lucide-react";
 
-export function AdminRegistrationWorkspace({ adminId }: { adminId: string }) {
+export function AdminRegistrationWorkspace() {
   const cache = useQueryClient();
   const counts = useQuery({ queryKey: ["admin-registration-counts"], queryFn: async () => {
     const results = await Promise.all([
@@ -21,6 +21,6 @@ export function AdminRegistrationWorkspace({ adminId }: { adminId: string }) {
   return <section className="space-y-4" aria-label="Registration management">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Registrations & families</h2><p className="text-sm text-muted-foreground">{counts.data ? `${counts.data[1]} students · ${counts.data[2]} linked parents` : "Loading current status…"}</p></div><Button variant="outline" onClick={() => void cache.invalidateQueries()} disabled={counts.isFetching}><RefreshCw className="h-4 w-4 mr-2" />Refresh status</Button></div>
     {counts.isError && <Alert variant="destructive"><AlertDescription>Unable to load current registration counts.</AlertDescription></Alert>}
-    <Tabs defaultValue="pending"><TabsList><TabsTrigger value="pending">Pending approvals ({counts.data?.[0] ?? "…"})</TabsTrigger><TabsTrigger value="students">Students & parents</TabsTrigger></TabsList><TabsContent value="pending"><PendingApprovalsPage adminId={adminId} /></TabsContent><TabsContent value="students"><StudentList /></TabsContent></Tabs>
+    <Tabs defaultValue="pending"><TabsList><TabsTrigger value="pending">Pending approvals ({counts.data?.[0] ?? "…"})</TabsTrigger><TabsTrigger value="students">Students & parents</TabsTrigger></TabsList><TabsContent value="pending"><PendingApprovalsPage /></TabsContent><TabsContent value="students"><StudentList /></TabsContent></Tabs>
   </section>;
 }

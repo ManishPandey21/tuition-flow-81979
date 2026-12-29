@@ -10,25 +10,13 @@ import { EditableApprovalDialog } from "./EditableApprovalDialog";
 interface ApprovalActionsProps {
   student: StudentRegistration;
   onActionComplete: () => void;
-  adminId?: string;
 }
 
-export const ApprovalActions = ({ student, onActionComplete, adminId }: ApprovalActionsProps) => {
+export const ApprovalActions = ({ student, onActionComplete }: ApprovalActionsProps) => {
   const [editApproveOpen, setEditApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
-
-  const logAudit = async (action: string, details?: string) => {
-    await supabase.from("audit_logs").insert({
-      action,
-      performed_by: adminId,
-      details,
-      entity_id: student.id,
-      entity_type: "student_registration",
-    });
-  };
-
 
   const approve = async (updatedData: any) => {
     setIsProcessing(true);
@@ -74,7 +62,6 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
       }
       if ((data as any)?.error) throw new Error((data as any).error);
 
-      await logAudit("approve_student_registration", `Approved ${updatedData.email} - Created accounts`);
       toast({ 
         title: "Student approved successfully",
         description: "User accounts created. Welcome email delivery has been requested."
@@ -103,8 +90,6 @@ export const ApprovalActions = ({ student, onActionComplete, adminId }: Approval
         .update({ approval_status: "rejected", rejection_reason: reason || null })
         .eq("id", student.id);
       if (error) throw error;
-      
-      await logAudit("reject_student_registration", `Rejected ${student.email}: ${reason}`);
       
       // Send rejection email
       await supabase.functions.invoke("notify-student-rejection", {

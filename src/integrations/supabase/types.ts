@@ -590,54 +590,6 @@ export type Database = {
         }
         Relationships: []
       }
-      class_changes: {
-        Row: {
-          cancelled: boolean
-          class_date: string
-          class_id: string
-          created_at: string
-          created_by: string | null
-          id: string
-          new_date: string | null
-          new_end: string | null
-          new_start: string | null
-          note: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          cancelled?: boolean
-          class_date: string
-          class_id: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          new_date?: string | null
-          new_end?: string | null
-          new_start?: string | null
-          note?: string | null
-        }
-        Update: {
-          cancelled?: boolean
-          class_date?: string
-          class_id?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          new_date?: string | null
-          new_end?: string | null
-          new_start?: string | null
-          note?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "class_changes_class_id_fkey"
-            columns: ["class_id"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       classes: {
         Row: {
           academic_year: string | null
@@ -2094,11 +2046,6 @@ export type Database = {
       }
       report_cards: {
         Row: {
-          attendance: Json | null
-          date_from: string | null
-          date_to: string | null
-          published_at: string | null
-          subjects: Json
           academic_year: string
           class_rank: number | null
           created_at: string | null
@@ -2116,11 +2063,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          attendance?: Json | null
-          date_from?: string | null
-          date_to?: string | null
-          published_at?: string | null
-          subjects?: Json
           academic_year: string
           class_rank?: number | null
           created_at?: string | null
@@ -2137,11 +2079,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          attendance?: Json | null
-          date_from?: string | null
-          date_to?: string | null
-          published_at?: string | null
-          subjects?: Json
           academic_year?: string
           class_rank?: number | null
           created_at?: string | null
@@ -2334,7 +2271,6 @@ export type Database = {
       }
       school_events: {
         Row: {
-          alerted_at: string | null
           audience: string | null
           class_id: string | null
           created_at: string | null
@@ -2349,7 +2285,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          alerted_at?: string | null
           audience?: string | null
           class_id?: string | null
           created_at?: string | null
@@ -2363,7 +2298,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          alerted_at?: string | null
           audience?: string | null
           class_id?: string | null
           created_at?: string | null
@@ -3531,14 +3465,6 @@ export type Database = {
       }
       recurring_fee_balance: {
         Args: { p_fee_id: string; p_student_id: string }
-        Returns: number
-      }
-      prepare_report_cards: {
-        Args: { p_class: string; p_from: string; p_term: string; p_to: string; p_year: string }
-        Returns: number
-      }
-      publish_report_cards: {
-        Args: { p_cards: string[]; p_publish: boolean }
         Returns: number
       }
       report_period: {

@@ -103,18 +103,21 @@ export type Database = {
       }
       alert_choices: {
         Row: {
-          email: boolean
+          email: boolean | null
+          phone: boolean | null
           type: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          email: boolean
+          email?: boolean | null
+          phone?: boolean | null
           type: string
           user_id?: string
         }
         Update: {
-          email?: boolean
+          email?: boolean | null
+          phone?: boolean | null
           type?: string
           user_id?: string
         }
@@ -124,15 +127,18 @@ export type Database = {
         Row: {
           emails_on: boolean
           id: boolean
+          phone_on: boolean
         }
         ComputedFields: never
         Insert: {
           emails_on?: boolean
           id?: boolean
+          phone_on?: boolean
         }
         Update: {
           emails_on?: boolean
           id?: boolean
+          phone_on?: boolean
         }
         Relationships: []
       }
@@ -1718,6 +1724,11 @@ export type Database = {
           link: string | null
           message: string
           metadata: Json | null
+          phone_after: string | null
+          phone_attempts: number
+          phone_error: string | null
+          phone_message_id: string | null
+          phone_status: string
           student_id: string | null
           title: string
           type: string
@@ -1735,6 +1746,11 @@ export type Database = {
           link?: string | null
           message: string
           metadata?: Json | null
+          phone_after?: string | null
+          phone_attempts?: number
+          phone_error?: string | null
+          phone_message_id?: string | null
+          phone_status?: string
           student_id?: string | null
           title: string
           type: string
@@ -1751,6 +1767,11 @@ export type Database = {
           link?: string | null
           message?: string
           metadata?: Json | null
+          phone_after?: string | null
+          phone_attempts?: number
+          phone_error?: string | null
+          phone_message_id?: string | null
+          phone_status?: string
           student_id?: string | null
           title?: string
           type?: string
@@ -2101,6 +2122,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      phone_alert_consents: {
+        Row: {
+          agreed_at: string
+          number: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agreed_at?: string
+          number: string
+          user_id: string
+        }
+        Update: {
+          agreed_at?: string
+          number?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       phone_login_challenges: {
         Row: {
@@ -3718,6 +3758,46 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_settings: {
+        Row: {
+          business_account_id: string
+          encrypted_access_token: string
+          encrypted_app_secret: string
+          id: boolean
+          last_error: string | null
+          last_error_at: string | null
+          phone_number_id: string
+          updated_at: string
+          verify_token: string
+          webhook_confirmed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_account_id: string
+          encrypted_access_token: string
+          encrypted_app_secret: string
+          id?: boolean
+          last_error?: string | null
+          last_error_at?: string | null
+          phone_number_id: string
+          updated_at?: string
+          verify_token: string
+          webhook_confirmed_at?: string | null
+        }
+        Update: {
+          business_account_id?: string
+          encrypted_access_token?: string
+          encrypted_app_secret?: string
+          id?: boolean
+          last_error?: string | null
+          last_error_at?: string | null
+          phone_number_id?: string
+          updated_at?: string
+          verify_token?: string
+          webhook_confirmed_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -3725,10 +3805,12 @@ export type Database = {
     Functions: {
       acting_user: { Args: Record<PropertyKey, never>; Returns: string }
       activity_subject: { Args: { r: Json }; Returns: string }
+      agreed_phone: { Args: { p_user: string }; Returns: string }
       alert_types: {
         Args: Record<PropertyKey, never>
         Returns: {
           email_default: boolean
+          phone_default: boolean
           type: string
         }[]
       }
@@ -3830,6 +3912,15 @@ export type Database = {
         Args: { p_kind: string }
         Returns: boolean
       }
+      claim_phone_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: string
+          id: string
+          number: string
+          type: string
+        }[]
+      }
       claim_phone_challenge: {
         Args: { p_consume?: boolean; p_id: string }
         Returns: {
@@ -3922,6 +4013,15 @@ export type Database = {
         Args: { p_no_address: string[]; p_retry: string[]; p_sent: string[] }
         Returns: undefined
       }
+      finish_phone_alert: {
+        Args: {
+          p_error?: string
+          p_id: string
+          p_message_id?: string
+          p_outcome: string
+        }
+        Returns: undefined
+      }
       follow_up_student: {
         Args: { p_note: string; p_student: string }
         Returns: undefined
@@ -3966,10 +4066,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           email: boolean
+          phone: boolean
           type: string
         }[]
       }
       my_part_in_doubt: { Args: { p_doubt: string }; Returns: string }
+      my_phone_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agreed: boolean
+          available: boolean
+          number: string
+        }[]
+      }
       my_practice: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4036,7 +4145,17 @@ export type Database = {
         Args: { _student_id: string; _user_id: string }
         Returns: boolean
       }
+      parent_phone: { Args: { p_user: string }; Returns: string }
       person_name: { Args: { p_user: string }; Returns: string }
+      phone_alert_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agreed: number
+          delivered: number
+          failed: number
+          sent: number
+        }[]
+      }
       phone_login_accounts: {
         Args: { p_phone: string }
         Returns: {
@@ -4105,6 +4224,10 @@ export type Database = {
           p_status: string
         }
         Returns: Json
+      }
+      record_phone_delivery: {
+        Args: { p_delivered: boolean; p_error?: string; p_message_id: string }
+        Returns: undefined
       }
       record_student_fee_payment: {
         Args: {
@@ -4194,6 +4317,10 @@ export type Database = {
         Returns: Json
       }
       rupees: { Args: { p_amount: number }; Returns: string }
+      set_phone_alerts: {
+        Args: { p_number?: string; p_on: boolean }
+        Returns: undefined
+      }
       short_date: { Args: { p_date: string }; Returns: string }
       staff_can: { Args: { p_area?: string }; Returns: boolean }
       staff_member_can: {
@@ -4209,6 +4336,7 @@ export type Database = {
         }
         Returns: string
       }
+      stop_phone_alerts: { Args: { p_number: string }; Returns: undefined }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }
         Returns: boolean

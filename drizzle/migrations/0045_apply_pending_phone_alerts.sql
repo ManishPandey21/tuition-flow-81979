@@ -1,0 +1,1 @@
+-- Apply the pending 0044_phone_alerts migration exactly as written; no additional statements.

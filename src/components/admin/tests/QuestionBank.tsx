@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { allRows } from "@/lib/allRows";
+import { BOARDS, useSubjectNames } from "@/lib/curriculum";
 
 const QuestionBank = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -31,6 +32,7 @@ const QuestionBank = () => {
   const [selectedSubject, setSelectedSubject] = useState<string>("all");
   const [selectedTopic, setSelectedTopic] = useState<string>("all");
   const [selectedType, setSelectedType] = useState<string>("all");
+  const subjects = useSubjectNames();
   const [selectedBoard, setSelectedBoard] = useState<string>("all");
   const [selectedGrade, setSelectedGrade] = useState<string>("all");
   const [editingQuestion, setEditingQuestion] = useState<any>(null);
@@ -227,8 +229,7 @@ const QuestionBank = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Boards</SelectItem>
-              <SelectItem value="CBSE">CBSE</SelectItem>
-              <SelectItem value="ICSE">ICSE</SelectItem>
+              {BOARDS.map((board) => <SelectItem key={board} value={board}>{board}</SelectItem>)}
             </SelectContent>
           </Select>
 
@@ -252,11 +253,7 @@ const QuestionBank = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Subjects</SelectItem>
-              <SelectItem value="Mathematics">Mathematics</SelectItem>
-              <SelectItem value="Applied Mathematics">Applied Mathematics</SelectItem>
-              <SelectItem value="Science">Science</SelectItem>
-              <SelectItem value="English">English</SelectItem>
-              <SelectItem value="Social Studies">Social Studies</SelectItem>
+              {subjects.map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
             </SelectContent>
           </Select>
 

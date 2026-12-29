@@ -141,6 +141,7 @@ export type Database = {
       }
       announcements: {
         Row: {
+          author_name: string | null
           audience: Database["public"]["Enums"]["announcement_audience"]
           class_id: string | null
           content: string
@@ -154,6 +155,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          author_name?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           class_id?: string | null
           content: string
@@ -166,6 +168,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          author_name?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           class_id?: string | null
           content?: string

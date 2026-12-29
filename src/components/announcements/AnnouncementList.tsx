@@ -21,7 +21,6 @@ const AnnouncementList = () => {
         .from("announcements")
         .select(`
           *,
-          profiles!created_by(full_name),
           classes(name),
           announcement_attachments(*),
           announcement_reads(user_id)
@@ -231,7 +230,7 @@ const AnnouncementList = () => {
 
                   <div className="flex items-center justify-between text-sm text-muted-foreground pt-4 border-t">
                     <div>
-                      Posted by {announcement.profiles?.full_name || "Unknown"} on{" "}
+                      Posted by {announcement.author_name || "Locus Learning Centre"} on{" "}
                       {format(new Date(announcement.created_at), "PPP")}
                     </div>
                     {announcement.expires_at && (

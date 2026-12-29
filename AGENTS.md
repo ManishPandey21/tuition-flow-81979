@@ -52,3 +52,7 @@
 - Read growing tables through `allRows` with a unique order when totalling or exporting them, because the API silently stops at 1,000 rows.
 - Database triggers refuse to delete a question used in a test or a class with records, and refuse marks outside 0 to the maximum and attendance after today; show their messages instead of working around them.
 - Say that a message was sent only after the mail function reports it (`emailParents`), and email new accounts their own random password through `_shared/staffRegistration.ts`; never show or share a default password.
+- Repeat homework by saving one assignment per week up front, each with its own `publish_at`; nothing runs later to create them.
+- Import students only through `planImport`, which checks the whole file first, and `registerStudent`, which also backs the registration form and undoes a half-finished registration.
+- Take subjects, boards and grades for tests and questions from `src/lib/curriculum.ts`, not from lists typed into a page.
+- Teachers add events only to classes they teach and change only their own; administrators manage every event.

@@ -29,6 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, X, Eye } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { allRows } from "@/lib/allRows";
+import { BOARDS, GRADES, useSubjectNames } from "@/lib/curriculum";
 
 const formSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -38,7 +39,7 @@ const formSchema = z.object({
   subject: z.string().min(1, "Subject is required"),
   topic: z.string().optional(),
   duration_minutes: z.number().min(1, "Duration must be at least 1 minute"),
-  passing_marks: z.number().min(0),
+  passing_marks: z.number("Passing marks are required").min(0, "Passing marks cannot be below 0"),
   instructions: z.string().optional(),
   class_id: z.string().min(1, "Class is required"),
   scheduled_at: z.string().optional(),
@@ -67,6 +68,8 @@ const TestCreation = () => {
       is_template: false,
     },
   });
+
+  const subjects = useSubjectNames(form.watch("board"), form.watch("grade"));
 
   const { data: classes } = useQuery({
     queryKey: ["classes"],
@@ -100,6 +103,10 @@ const TestCreation = () => {
       }
 
       const totalMarks = selectedQuestions.reduce((sum, q) => sum + q.marks, 0);
+
+      if (values.passing_marks > totalMarks) {
+        throw new Error(`Passing marks cannot be more than the total of ${totalMarks}`);
+      }
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
@@ -190,7 +197,7 @@ const TestCreation = () => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Class</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select class" />
@@ -231,15 +238,14 @@ const TestCreation = () => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Board</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select board" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="CBSE">CBSE</SelectItem>
-                      <SelectItem value="ICSE">ICSE</SelectItem>
+                      {BOARDS.map((board) => <SelectItem key={board} value={board}>{board}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -253,25 +259,14 @@ const TestCreation = () => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Class/Grade</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select class" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="1">Class 1</SelectItem>
-                      <SelectItem value="2">Class 2</SelectItem>
-                      <SelectItem value="3">Class 3</SelectItem>
-                      <SelectItem value="4">Class 4</SelectItem>
-                      <SelectItem value="5">Class 5</SelectItem>
-                      <SelectItem value="6">Class 6</SelectItem>
-                      <SelectItem value="7">Class 7</SelectItem>
-                      <SelectItem value="8">Class 8</SelectItem>
-                      <SelectItem value="9">Class 9</SelectItem>
-                      <SelectItem value="10">Class 10</SelectItem>
-                      <SelectItem value="11">Class 11</SelectItem>
-                      <SelectItem value="12">Class 12</SelectItem>
+                      {GRADES.map((grade) => <SelectItem key={grade} value={grade}>Class {grade}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -287,17 +282,14 @@ const TestCreation = () => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Subject</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="Mathematics">Mathematics</SelectItem>
-                      <SelectItem value="Science">Science</SelectItem>
-                      <SelectItem value="English">English</SelectItem>
-                      <SelectItem value="Social Studies">Social Studies</SelectItem>
+                      {subjects.map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -330,8 +322,10 @@ const TestCreation = () => {
                   <FormControl>
                     <Input
                       type="number"
+                      min={0}
                       {...field}
-                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                      value={Number.isNaN(field.value) ? "" : field.value}
+                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -344,12 +338,14 @@ const TestCreation = () => {
               name="passing_marks"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Passing Marks</FormLabel>
+                  <FormLabel>Passing Marks{selectedQuestions.length > 0 && ` (out of ${totalMarks})`}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
+                      min={0}
                       {...field}
-                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                      value={Number.isNaN(field.value) ? "" : field.value}
+                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
                     />
                   </FormControl>
                   <FormMessage />

@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, X, Upload, Image as ImageIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { BOARDS, GRADES, useSubjectNames } from "@/lib/curriculum";
 
 const formSchema = z.object({
   question_text: z.string().min(5, "Question must be at least 5 characters"),
@@ -77,6 +78,9 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
       answer_image_url: "",
     },
   });
+  const taughtSubjects = useSubjectNames(form.watch("board"), form.watch("grade"));
+  const chosenSubject = form.watch("subject");
+  const subjects = chosenSubject && !taughtSubjects.includes(chosenSubject) ? [chosenSubject, ...taughtSubjects] : taughtSubjects;
 
   const questionType = form.watch("question_type");
 
@@ -358,8 +362,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="CBSE">CBSE</SelectItem>
-                    <SelectItem value="ICSE">ICSE</SelectItem>
+                    {BOARDS.map((board) => <SelectItem key={board} value={board}>{board}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -380,18 +383,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="1">Class 1</SelectItem>
-                    <SelectItem value="2">Class 2</SelectItem>
-                    <SelectItem value="3">Class 3</SelectItem>
-                    <SelectItem value="4">Class 4</SelectItem>
-                    <SelectItem value="5">Class 5</SelectItem>
-                    <SelectItem value="6">Class 6</SelectItem>
-                    <SelectItem value="7">Class 7</SelectItem>
-                    <SelectItem value="8">Class 8</SelectItem>
-                    <SelectItem value="9">Class 9</SelectItem>
-                    <SelectItem value="10">Class 10</SelectItem>
-                    <SelectItem value="11">Class 11</SelectItem>
-                    <SelectItem value="12">Class 12</SelectItem>
+                    {GRADES.map((grade) => <SelectItem key={grade} value={grade}>Class {grade}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -414,11 +406,7 @@ const QuestionForm = ({ onSuccess, question }: QuestionFormProps) => {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="Mathematics">Mathematics</SelectItem>
-                    <SelectItem value="Applied Mathematics">Applied Mathematics</SelectItem>
-                    <SelectItem value="Science">Science</SelectItem>
-                    <SelectItem value="English">English</SelectItem>
-                    <SelectItem value="Social Studies">Social Studies</SelectItem>
+                    {subjects.map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <FormMessage />

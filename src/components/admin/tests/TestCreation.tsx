@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, X, Eye } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { allRows } from "@/lib/allRows";
 
 const formSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -85,14 +86,9 @@ const TestCreation = () => {
       const subject = form.watch("subject");
       if (!subject) return [];
       
-      const { data, error } = await supabase
-        .from("questions")
-        .select("*")
-        .eq("subject", subject)
-        .order("created_at", { ascending: false });
-      
-      if (error) throw error;
-      return data;
+      return allRows((from, to) =>
+        supabase.from("questions").select("*").eq("subject", subject)
+          .order("created_at", { ascending: false }).order("id").range(from, to));
     },
     enabled: !!form.watch("subject"),
   });

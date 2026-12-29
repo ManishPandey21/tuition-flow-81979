@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Search, FileText } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { allRows } from "@/lib/allRows";
 
 type Payment = {
   id: string;
@@ -47,7 +48,7 @@ export const PaymentHistory = () => {
 
   const fetchPayments = async () => {
     try {
-      const { data, error } = await supabase
+      const data = await allRows((from, to) => supabase
         .from("fee_payments")
         .select(`
           id,
@@ -62,11 +63,11 @@ export const PaymentHistory = () => {
             fee_structure:fee_structures(name)
           )
         `)
-        .order("payment_date", { ascending: false });
+        .order("payment_date", { ascending: false })
+        .order("id")
+        .range(from, to));
 
-      if (error) throw error;
-
-      setPayments(data || []);
+      setPayments(data);
     } catch (error) {
       toast({
         title: "Error",
@@ -84,9 +85,8 @@ export const PaymentHistory = () => {
     if (searchTerm) {
       filtered = filtered.filter(
         (p) =>
-          p.student.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          p.student.student_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          p.transaction_id?.toLowerCase().includes(searchTerm.toLowerCase())
+          [p.student?.full_name, p.student?.student_id, p.transaction_id]
+            .some((value) => value?.toLowerCase().includes(searchTerm.trim().toLowerCase()))
       );
     }
 
@@ -97,7 +97,7 @@ export const PaymentHistory = () => {
     setFilteredPayments(filtered);
   };
 
-  const getPaymentMethodBadge = (method: string) => {
+  const getPaymentMethodBadge = (method: string | null) => {
     const variants: { [key: string]: "default" | "secondary" | "outline" } = {
       cash: "default",
       check: "secondary",
@@ -107,6 +107,7 @@ export const PaymentHistory = () => {
       refund: "outline",
     };
 
+    if (!method) return "-";
     return (
       <Badge variant={variants[method] || "default"}>
         {method.replace("_", " ").toUpperCase()}
@@ -194,13 +195,13 @@ export const PaymentHistory = () => {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{payment.student.full_name}</div>
+                          <div className="font-medium">{payment.student?.full_name}</div>
                           <div className="text-sm text-muted-foreground">
-                            {payment.student.student_id}
+                            {payment.student?.student_id}
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{payment.student_fee.fee_structure?.name}</TableCell>
+                      <TableCell>{payment.student_fee?.fee_structure?.name}</TableCell>
                       <TableCell>{getPaymentMethodBadge(payment.payment_method)}</TableCell>
                       <TableCell className="text-sm">
                         {payment.transaction_id || "-"}

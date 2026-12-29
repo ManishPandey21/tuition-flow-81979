@@ -3,7 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { IndianRupee, TrendingUp, Users, Calendar } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { format, startOfMonth, endOfMonth, startOfDay, endOfDay } from "date-fns";
+import { format, startOfMonth, endOfMonth, isSameDay } from "date-fns";
+import { allRows } from "@/lib/allRows";
+import { paymentTotal, summariseCollections } from "@/lib/feeBalance";
 
 type DashboardStats = {
   todayCollection: number;
@@ -28,79 +30,21 @@ export const PaymentDashboard = () => {
   const fetchDashboardStats = async () => {
     try {
       const today = new Date();
-      const todayStart = startOfDay(today).toISOString();
-      const todayEnd = endOfDay(today).toISOString();
-      const monthStart = startOfMonth(today).toISOString();
-      const monthEnd = endOfMonth(today).toISOString();
+      const monthPayments = await allRows((from, to) =>
+        supabase.from("fee_payments").select("amount, late_fee, payment_date")
+          .gte("payment_date", startOfMonth(today).toISOString())
+          .lte("payment_date", endOfMonth(today).toISOString())
+          .order("id").range(from, to));
+      const collected = (payments: typeof monthPayments) => payments.reduce((sum, payment) => sum + paymentTotal(payment), 0);
 
-      // Today's collection
-      const { data: todayPayments } = await supabase
-        .from("fee_payments")
-        .select("amount, late_fee")
-        .gte("payment_date", todayStart)
-        .lte("payment_date", todayEnd);
-
-      const todayCollection = todayPayments?.reduce(
-        (sum, p) => sum + parseFloat(p.amount.toString()) + parseFloat(p.late_fee?.toString() || "0"),
-        0
-      ) || 0;
-
-      // Monthly collection
-      const { data: monthlyPayments } = await supabase
-        .from("fee_payments")
-        .select("amount, late_fee")
-        .gte("payment_date", monthStart)
-        .lte("payment_date", monthEnd);
-
-      const monthlyCollection = monthlyPayments?.reduce(
-        (sum, p) => sum + parseFloat(p.amount.toString()) + parseFloat(p.late_fee?.toString() || "0"),
-        0
-      ) || 0;
-
-      // Get all student fees and calculate outstanding
-      const { data: studentFees } = await supabase
-        .from("student_fees")
-        .select(`
-          id,
-          final_amount,
-          student_id
-        `);
-
-      if (!studentFees) {
-        setIsLoading(false);
-        return;
-      }
-
-      // Get all payments
-      const { data: allPayments } = await supabase
-        .from("fee_payments")
-        .select("student_fee_id, amount");
-
-      const paymentsByFee = (allPayments || []).reduce((acc, payment) => {
-        if (!acc[payment.student_fee_id]) {
-          acc[payment.student_fee_id] = 0;
-        }
-        acc[payment.student_fee_id] += parseFloat(payment.amount.toString());
-        return acc;
-      }, {} as { [key: string]: number });
-
-      let totalOutstanding = 0;
-      const studentsWithDues = new Set<string>();
-
-      studentFees.forEach((fee) => {
-        const paid = paymentsByFee[fee.id] || 0;
-        const outstanding = parseFloat(fee.final_amount.toString()) - paid;
-        if (outstanding > 0) {
-          totalOutstanding += outstanding;
-          studentsWithDues.add(fee.student_id);
-        }
-      });
+      const { outstanding, studentsWithDues } = summariseCollections(await allRows((from, to) =>
+        supabase.from("student_fees").select("student_id, final_amount, fee_payments(amount)").order("id").range(from, to)));
 
       setStats({
-        todayCollection,
-        monthlyCollection,
-        totalOutstanding,
-        totalStudentsWithDues: studentsWithDues.size,
+        todayCollection: collected(monthPayments.filter((payment) => isSameDay(new Date(payment.payment_date), today))),
+        monthlyCollection: collected(monthPayments),
+        totalOutstanding: outstanding,
+        totalStudentsWithDues: studentsWithDues,
       });
     } catch (error) {
       toast({

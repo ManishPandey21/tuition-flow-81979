@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
 import { TrendingUp, Award, BookOpen } from "lucide-react";
+import { average, averageBySubject, loadMarkedResults, type MarkedResult } from "@/lib/testResults";
 
 export default function PerformanceAnalytics() {
   const navigate = useNavigate();
@@ -17,8 +18,8 @@ export default function PerformanceAnalytics() {
   const [user, setUser] = useState<any>(null);
   const [children, setChildren] = useState<any[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
-  const [testResults, setTestResults] = useState<any[]>([]);
-  const [offlineScores, setOfflineScores] = useState<any[]>([]);
+  const [testResults, setTestResults] = useState<MarkedResult[]>([]);
+  const [waitingTests, setWaitingTests] = useState<any[]>([]);
   const [academicHistory, setAcademicHistory] = useState<any[]>([]);
 
   useEffect(() => {
@@ -85,32 +86,15 @@ export default function PerformanceAnalytics() {
     setLoading(true);
 
     try {
-      // Fetch test submissions
-      const { data: tests, error: testsError } = await supabase
-        .from("test_submissions")
-        .select(`
-          *,
-          tests (
-            title,
-            subject,
-            total_marks
-          )
-        `)
-        .eq("student_id", selectedChildId)
-        .order("submitted_at", { ascending: false });
-
-      if (testsError) throw testsError;
-      setTestResults(tests || []);
-
-      // Fetch offline scores
-      const { data: offline, error: offlineError } = await supabase
-        .from("offline_test_scores")
-        .select("*")
-        .eq("student_id", selectedChildId)
-        .order("created_at", { ascending: false });
-
-      if (offlineError) throw offlineError;
-      setOfflineScores(offline || []);
+      const [marked, waiting] = await Promise.all([
+        loadMarkedResults({ studentIds: [selectedChildId!] }),
+        supabase.from("test_submissions").select("id, submitted_at, tests(title, subject)")
+          .eq("student_id", selectedChildId!).eq("status", "submitted")
+          .order("submitted_at", { ascending: false }),
+      ]);
+      if (waiting.error) throw waiting.error;
+      setTestResults(marked.reverse());
+      setWaitingTests(waiting.data);
 
       // Fetch academic history
       const { data: history, error: historyError } = await supabase
@@ -134,31 +118,8 @@ export default function PerformanceAnalytics() {
 
   const selectedChild = children.find((c) => c.student_id === selectedChildId);
 
-  // Tests still waiting for marks don't count towards averages.
-  const markedTests = testResults.filter((test) => test.obtained_marks != null && test.tests?.total_marks > 0);
-  const percentOf = (test: any) => (test.obtained_marks / test.tests.total_marks) * 100;
-
-  // Calculate subject-wise performance
-  const subjectPerformance = markedTests.reduce((acc: any, test) => {
-    const subject = test.tests?.subject || "Unknown";
-    if (!acc[subject]) {
-      acc[subject] = { subject, totalMarks: 0, obtainedMarks: 0, count: 0 };
-    }
-    acc[subject].totalMarks += test.tests.total_marks;
-    acc[subject].obtainedMarks += test.obtained_marks;
-    acc[subject].count += 1;
-    return acc;
-  }, {});
-
-  const subjectData = Object.values(subjectPerformance).map((item: any) => ({
-    subject: item.subject,
-    percentage: Number(((item.obtainedMarks / item.totalMarks) * 100).toFixed(1)),
-  }));
-
-  // Calculate overall average
-  const overallAverage = markedTests.length > 0
-    ? (markedTests.reduce((sum, test) => sum + percentOf(test), 0) / markedTests.length).toFixed(1)
-    : 0;
+  const subjectData = averageBySubject(testResults).map(({ subject, average: percentage }) => ({ subject, percentage }));
+  const overallAverage = average(testResults.map((test) => test.percentage)).toFixed(1);
 
   if (loading) {
     return (
@@ -219,7 +180,8 @@ export default function PerformanceAnalytics() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{testResults.length}</div>
+                <div className="text-2xl font-bold">{testResults.length + waitingTests.length}</div>
+                <p className="text-xs text-muted-foreground">{waitingTests.length} waiting for marks</p>
               </CardContent>
             </Card>
             <Card>
@@ -283,25 +245,28 @@ export default function PerformanceAnalytics() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {testResults.slice(0, 5).map((test) => (
+                {waitingTests.slice(0, 5).map((test) => (
                   <div key={test.id} className="flex items-center justify-between p-4 border rounded-lg">
                     <div>
                       <p className="font-medium">{test.tests?.title || "Test"}</p>
                       <p className="text-sm text-muted-foreground">{test.tests?.subject || "N/A"}</p>
                     </div>
+                    <p className="text-sm text-muted-foreground">Not marked yet</p>
+                  </div>
+                ))}
+                {testResults.slice(0, 5).map((test) => (
+                  <div key={test.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                      <p className="font-medium">{test.title}</p>
+                      <p className="text-sm text-muted-foreground">{test.subject}</p>
+                    </div>
                     <div className="text-right">
-                      {markedTests.includes(test) ? (
-                        <>
-                          <p className="font-bold">{test.obtained_marks}/{test.tests.total_marks}</p>
-                          <p className="text-sm text-muted-foreground">{percentOf(test).toFixed(1)}%</p>
-                        </>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">Not marked yet</p>
-                      )}
+                      <p className="font-bold">{test.obtained}/{test.total}</p>
+                      <p className="text-sm text-muted-foreground">{test.percentage.toFixed(1)}%</p>
                     </div>
                   </div>
                 ))}
-                {testResults.length === 0 && (
+                {testResults.length + waitingTests.length === 0 && (
                   <p className="text-muted-foreground text-center py-8">No test results available</p>
                 )}
               </div>

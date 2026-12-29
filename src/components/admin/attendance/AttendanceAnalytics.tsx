@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { format, subDays, startOfMonth, endOfMonth } from "date-fns";
+import { format, parseISO, subDays } from "date-fns";
 import {
   LineChart,
   Line,
@@ -19,6 +19,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, summariseAttendance } from "@/lib/attendance";
 
 interface TrendData {
   date: string;
@@ -31,12 +33,11 @@ interface TrendData {
 
 interface ClassComparison {
   className: string;
-  attendance: number;
-  totalStudents: number;
   percentage: number;
+  counted: number;
 }
 
-const COLORS = ["#22c55e", "#ef4444", "#f59e0b"];
+const COLORS: Record<string, string> = { Present: "#22c55e", Absent: "#ef4444", Late: "#f59e0b", Excused: "#64748b" };
 
 const AttendanceAnalytics = () => {
   const [trendData, setTrendData] = useState<TrendData[]>([]);
@@ -58,81 +59,37 @@ const AttendanceAnalytics = () => {
       const endDate = format(new Date(), "yyyy-MM-dd");
 
       // Fetch attendance trends
-      const { data: records, error: recordsError } = await supabase
-        .from("attendance_records")
-        .select("attendance_date, status")
-        .gte("attendance_date", startDate)
-        .lte("attendance_date", endDate)
-        .order("attendance_date");
+      const records = await allRows((from, to) =>
+        supabase.from("attendance_records").select("class_id, attendance_date, status")
+          .gte("attendance_date", startDate).lte("attendance_date", endDate)
+          .order("attendance_date").order("id").range(from, to));
 
-      if (recordsError) throw recordsError;
-
-      // Process trend data
-      const dateMap = new Map<string, any>();
-      records?.forEach((record) => {
-        const date = record.attendance_date;
-        if (!dateMap.has(date)) {
-          dateMap.set(date, { present: 0, absent: 0, late: 0, total: 0 });
-        }
-        const stats = dateMap.get(date);
-        stats.total++;
-        if (record.status === "present") stats.present++;
-        else if (record.status === "absent") stats.absent++;
-        else if (record.status === "late") stats.late++;
-      });
-
-      const trends: TrendData[] = Array.from(dateMap.entries()).map(([date, stats]) => ({
-        date: format(new Date(date), "MMM dd"),
-        ...stats,
-        percentage: stats.total > 0 ? Math.round(((stats.present + stats.late) / stats.total) * 100) : 0,
-      }));
-      setTrendData(trends);
+      const dates = [...new Set(records.map((record) => record.attendance_date))];
+      setTrendData(dates.map((date) => ({
+        date: format(parseISO(date), "MMM dd"),
+        ...summariseAttendance(records.filter((record) => record.attendance_date === date)),
+      })));
 
       // Fetch class comparison
       const { data: classes, error: classError } = await supabase
         .from("classes")
-        .select(`
-          id,
-          name,
-          student_classes(count)
-        `);
+        .select("id, name")
+        .order("name");
 
       if (classError) throw classError;
 
-      const classStats: ClassComparison[] = await Promise.all(
-        (classes || []).map(async (cls: any) => {
-          const { data: attendance } = await supabase
-            .from("attendance_records")
-            .select("status")
-            .eq("class_id", cls.id)
-            .gte("attendance_date", startDate)
-            .lte("attendance_date", endDate);
+      setClassComparison((classes || []).map((cls) => {
+        const summary = summariseAttendance(records.filter((record) => record.class_id === cls.id));
+        return { className: cls.name, percentage: summary.percentage, counted: summary.counted };
+      }).filter((cls) => cls.counted > 0));
 
-          const presentCount = attendance?.filter(
-            (a) => a.status === "present" || a.status === "late"
-          ).length || 0;
-          const totalRecords = attendance?.length || 0;
-
-          return {
-            className: cls.name,
-            attendance: presentCount,
-            totalStudents: totalRecords,
-            percentage: totalRecords > 0 ? Math.round((presentCount / totalRecords) * 100) : 0,
-          };
-        })
-      );
-      setClassComparison(classStats);
-
-      // Calculate status distribution
-      const totalPresent = records?.filter((r) => r.status === "present").length || 0;
-      const totalAbsent = records?.filter((r) => r.status === "absent").length || 0;
-      const totalLate = records?.filter((r) => r.status === "late").length || 0;
-
+      const overall = summariseAttendance(records);
       setStatusDistribution([
-        { name: "Present", value: totalPresent },
-        { name: "Absent", value: totalAbsent },
-        { name: "Late", value: totalLate },
-      ]);
+        { name: "Present", value: overall.present },
+        { name: "Absent", value: overall.absent },
+        { name: "Late", value: overall.late },
+        { name: "Excused", value: overall.excused },
+      ].filter((status) => status.value > 0));
     } catch (error: any) {
       toast({
         title: "Error",
@@ -168,7 +125,7 @@ const AttendanceAnalytics = () => {
       <Card>
         <CardHeader>
           <CardTitle>Attendance Trends</CardTitle>
-          <CardDescription>Daily attendance percentage over time</CardDescription>
+          <CardDescription>Daily attendance percentage over time. {ATTENDANCE_RULE}</CardDescription>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
@@ -211,7 +168,7 @@ const AttendanceAnalytics = () => {
                   dataKey="value"
                 >
                   {statusDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} aria-label={`${entry.name}: ${entry.value}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`cell-${index}`} aria-label={`${entry.name}: ${entry.value}`} fill={COLORS[entry.name]} />
                   ))}
                 </Pie>
                 <Tooltip />

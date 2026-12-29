@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { averageBySubject, loadMarkedResults } from "@/lib/testResults";
 
 const TeacherDashboard = () => {
   const navigate = useNavigate();
@@ -96,6 +97,7 @@ const TeacherDashboard = () => {
       const { data, error } = await supabase
         .from('test_submissions')
         .select('*, tests(title), students(full_name)')
+        .neq('status', 'in_progress')
         .order('submitted_at', { ascending: false })
         .limit(5);
       
@@ -126,27 +128,7 @@ const TeacherDashboard = () => {
   const { data: performanceData = [] } = useQuery({
     queryKey: ['class-performance', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('test_submissions')
-        .select('percentage, tests(subject)')
-        .eq('status', 'submitted');
-      
-      if (error) throw error;
-      
-      // Calculate average by subject
-      const subjectMap = new Map();
-      data?.forEach(item => {
-        const subject = item.tests?.subject || 'Unknown';
-        if (!subjectMap.has(subject)) {
-          subjectMap.set(subject, { subject, scores: [], average: 0 });
-        }
-        subjectMap.get(subject).scores.push(item.percentage || 0);
-      });
-      
-      return Array.from(subjectMap.values()).map(item => ({
-        subject: item.subject,
-        average: Math.round(item.scores.reduce((a, b) => a + b, 0) / item.scores.length)
-      }));
+      return averageBySubject(await loadMarkedResults());
     },
     enabled: !!user
   });
@@ -344,7 +326,7 @@ const TeacherDashboard = () => {
                           <span className="text-xs text-muted-foreground">{item.tests?.title}</span>
                         </div>
                       </div>
-                      <Badge variant="secondary">{item.percentage}%</Badge>
+                      <Badge variant="secondary">{item.status === "graded" ? `${Number(item.percentage ?? 0).toFixed(1)}%` : "Awaiting marking"}</Badge>
                     </div>
                   ))
                 )}

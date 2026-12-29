@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { allRows } from "@/lib/allRows";
 
 const QuestionBank = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -67,17 +68,9 @@ const QuestionBank = () => {
   const { data: topics } = useQuery({
     queryKey: ["question-topics"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("questions")
-        .select("topic")
-        .not("topic", "is", null)
-        .order("topic");
-      
-      if (error) throw error;
-      
-      // Get unique topics
-      const uniqueTopics = [...new Set(data.map(q => q.topic))];
-      return uniqueTopics;
+      const data = await allRows((from, to) =>
+        supabase.from("questions").select("topic").not("topic", "is", null).order("topic").order("id").range(from, to));
+      return [...new Set(data.map(q => q.topic))];
     },
   });
 
@@ -347,7 +340,9 @@ const QuestionBank = () => {
       <QuestionList
         questions={questions}
         isLoading={isLoading}
-        onDelete={(id) => deleteMutation.mutate(id)}
+        onDelete={(id) => {
+          if (confirm("Delete this question from the question bank? This can't be undone.")) deleteMutation.mutate(id);
+        }}
         onEdit={(question) => {
           setEditingQuestion(question);
           setIsDialogOpen(true);

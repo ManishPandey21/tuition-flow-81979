@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, Upload, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { invokeFunction } from "@/lib/invokeFunction";
 
 const teacherSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters").max(100),
@@ -63,6 +64,7 @@ export const TeacherRegistrationForm = () => {
 
   const onSubmit = async (data: TeacherFormData) => {
     setIsSubmitting(true);
+    let savedTeacherId: string | undefined;
     try {
       let photoUrl = null;
 
@@ -98,6 +100,7 @@ export const TeacherRegistrationForm = () => {
         .single();
 
       if (teacherError) throw teacherError;
+      savedTeacherId = teacher.id;
 
       // Insert subjects
       const subjects = data.subjects.split(',').map(s => s.trim()).filter(Boolean);
@@ -113,34 +116,27 @@ export const TeacherRegistrationForm = () => {
       if (subjectsError) throw subjectsError;
 
       // Create auth account for teacher
-      const { data: authData, error: authError } = await supabase.functions.invoke('register-teacher', {
-        body: {
-          email: data.email,
-          fullName: data.fullName,
-          teacherId: teacher.id
-        }
+      const { emailed } = await invokeFunction('register-teacher', {
+        email: data.email,
+        fullName: data.fullName,
+        teacherId: teacher.id,
       });
 
-      if (authError) {
-        console.error('Auth creation error:', authError);
-        toast({
-          title: "Warning",
-          description: "Teacher registered but account creation failed. Please contact admin.",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Teacher registered successfully",
-          description: `${data.fullName} account created. Default password: password@123`,
-        });
-      }
+      toast({
+        title: "Teacher registered successfully",
+        description: emailed
+          ? `Sign-in details were emailed to ${data.email}.`
+          : `The account is ready, but the sign-in email could not be sent to ${data.email}. Ask them to use Forgot password on the sign-in page.`,
+      });
 
       form.reset();
       removePhoto();
     } catch (error: any) {
+      // Leave nothing half-registered, so the form can be corrected and sent again.
+      if (savedTeacherId) await supabase.from('teachers').delete().eq('id', savedTeacherId).is('user_id', null);
       toast({
         title: "Registration failed",
-        description: error.message,
+        description: `${error.message}. Nothing was saved.`.replace("..", "."),
         variant: "destructive",
       });
     } finally {

@@ -24,7 +24,7 @@ import {
   Target,
 } from "lucide-react";
 import { summariseFees } from "@/lib/feeBalance";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format } from "date-fns";
 import {
   LineChart,
   Line,
@@ -34,6 +34,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { monthBounds, summariseAttendance } from "@/lib/attendance";
+import { loadMarkedResults } from "@/lib/testResults";
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
@@ -104,23 +106,18 @@ const StudentDashboard = () => {
     queryFn: async () => {
       if (!studentData) return null;
       
-      const start = startOfMonth(new Date());
-      const end = endOfMonth(new Date());
+      const { from, to } = monthBounds(new Date());
       
       const { data, error } = await supabase
         .from("attendance_records")
         .select("status")
         .eq("student_id", studentData.id)
-        .gte("attendance_date", start.toISOString())
-        .lte("attendance_date", end.toISOString());
+        .gte("attendance_date", from)
+        .lte("attendance_date", to);
       
       if (error) throw error;
       
-      const total = data.length;
-      const present = data.filter(r => r.status === "present").length;
-      const percentage = total > 0 ? (present / total) * 100 : 0;
-      
-      return { total, present, percentage };
+      return summariseAttendance(data);
     },
     enabled: !!studentData,
   });
@@ -194,19 +191,7 @@ const StudentDashboard = () => {
     queryFn: async () => {
       if (!studentData) return [];
       
-      const { data, error } = await supabase
-        .from("test_submissions")
-        .select(`
-          *,
-          tests(title, subject, total_marks)
-        `)
-        .eq("student_id", studentData.id)
-        .not("obtained_marks", "is", null)
-        .order("submitted_at", { ascending: false })
-        .limit(10);
-      
-      if (error) throw error;
-      return data;
+      return (await loadMarkedResults({ studentIds: [studentData.id] })).reverse().slice(0, 10);
     },
     enabled: !!studentData,
   });
@@ -248,8 +233,8 @@ const StudentDashboard = () => {
     );
   }
 
-  const performanceData = recentResults?.slice(0, 6).reverse().map((result: any) => ({
-    name: result.tests?.subject,
+  const performanceData = recentResults?.slice(0, 6).reverse().map((result) => ({
+    name: result.subject,
     score: result.percentage,
   }));
 
@@ -279,11 +264,11 @@ const StudentDashboard = () => {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {attendanceData?.percentage.toFixed(1)}%
+                {(attendanceData?.percentage ?? 0).toFixed(1)}%
               </div>
               <Progress aria-label="Attendance this month" value={attendanceData?.percentage || 0} className="mt-2" />
               <p className="text-xs text-muted-foreground mt-2">
-                {attendanceData?.present}/{attendanceData?.total} days this month
+                {attendanceData?.attended ?? 0} of {attendanceData?.counted ?? 0} days this month
               </p>
             </CardContent>
           </Card>
@@ -444,20 +429,20 @@ const StudentDashboard = () => {
               <ScrollArea className="h-[200px]">
                 {recentResults && recentResults.length > 0 ? (
                   <div className="space-y-3">
-                    {recentResults.slice(0, 5).map((result: any) => (
+                    {recentResults.slice(0, 5).map((result) => (
                       <div key={result.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted">
                         <div className="w-8 h-8 rounded bg-primary flex items-center justify-center flex-shrink-0">
                           <Award className="w-4 h-4 text-primary-foreground" />
                         </div>
                         <div className="flex-1">
-                          <div className="font-medium">{result.tests?.title}</div>
+                          <div className="font-medium">{result.title}</div>
                           <div className="text-sm text-muted-foreground">
-                            {result.tests?.subject}
+                            {result.subject}
                           </div>
                         </div>
                         <div className="text-right">
                           <div className="font-bold text-lg">
-                            {result.obtained_marks}/{result.tests?.total_marks}
+                            {result.obtained}/{result.total}
                           </div>
                           <Badge
                             className={

@@ -13,6 +13,7 @@ import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 import { format } from "date-fns";
 import { FileText, Download, Save } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { marksInRange } from "@/lib/testResults";
 
 const AssignmentGrading = () => {
   const { assignmentId } = useParams();
@@ -84,6 +85,9 @@ const AssignmentGrading = () => {
   const gradeMutation = useMutation({
     mutationFn: async () => {
       if (!selectedSubmission) throw new Error("No submission selected");
+      if (!marksInRange(parseFloat(marks), assignment.total_marks)) {
+        throw new Error(assignment.total_marks == null ? "Marks can't be negative" : `Marks must be from 0 to ${assignment.total_marks}`);
+      }
 
       const { error } = await supabase
         .from("assignment_submissions")

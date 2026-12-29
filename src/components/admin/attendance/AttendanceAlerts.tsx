@@ -11,74 +11,34 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { allRows } from "@/lib/allRows";
+import { ATTENDANCE_RULE, attendanceByStudent } from "@/lib/attendance";
+import { emailParents } from "@/lib/parentEmail";
 
-interface AlertConfig {
-  id?: string;
-  student_id: string;
-  alert_type: string;
-  threshold: number;
-  is_active: boolean;
-}
-
-interface LowAttendanceStudent {
-  studentId: string;
-  studentName: string;
-  studentCode: string;
-  attendancePercentage: number;
-  absentDays: number;
-  totalDays: number;
-}
+type StudentAttendance = ReturnType<typeof attendanceByStudent>[number];
 
 const AttendanceAlerts = () => {
-  const [lowAttendanceStudents, setLowAttendanceStudents] = useState<LowAttendanceStudent[]>([]);
+  const [students, setStudents] = useState<StudentAttendance[]>([]);
+  const [sendingTo, setSendingTo] = useState<string | null>(null);
   const [alertThreshold, setAlertThreshold] = useState(75);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
     fetchLowAttendanceStudents();
-  }, [alertThreshold]);
+  }, []);
+
+  const lowAttendanceStudents = students
+    .filter((student) => student.percentage < alertThreshold)
+    .sort((a, b) => a.percentage - b.percentage);
 
   const fetchLowAttendanceStudents = async () => {
     setLoading(true);
     try {
-      // Get all students with their attendance records
-      const { data: students, error: studentsError } = await supabase
-        .from("students")
-        .select(`
-          id,
-          full_name,
-          student_id,
-          attendance_records(status, attendance_date)
-        `);
-
-      if (studentsError) throw studentsError;
-
-      const lowAttendance: LowAttendanceStudent[] = [];
-
-      students?.forEach((student: any) => {
-        const records = student.attendance_records || [];
-        const totalDays = records.length;
-        const presentDays = records.filter(
-          (r: any) => r.status === "present" || r.status === "late"
-        ).length;
-        const absentDays = records.filter((r: any) => r.status === "absent").length;
-        const percentage = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 100;
-
-        if (percentage < alertThreshold && totalDays > 0) {
-          lowAttendance.push({
-            studentId: student.id,
-            studentName: student.full_name,
-            studentCode: student.student_id,
-            attendancePercentage: percentage,
-            absentDays,
-            totalDays,
-          });
-        }
-      });
-
-      lowAttendance.sort((a, b) => a.attendancePercentage - b.attendancePercentage);
-      setLowAttendanceStudents(lowAttendance);
+      const records = await allRows((from, to) =>
+        supabase.from("attendance_records").select("student_id, status, students!inner(full_name, student_id)")
+          .order("id").range(from, to));
+      setStudents(attendanceByStudent(records).filter((student) => student.counted > 0));
     } catch (error: any) {
       toast({
         title: "Error",
@@ -90,55 +50,25 @@ const AttendanceAlerts = () => {
     }
   };
 
-  const sendNotificationToParent = async (studentId: string, studentName: string, percentage: number) => {
+  const emailAlert = async (student: StudentAttendance) => {
+    setSendingTo(student.studentId);
     try {
-      // Get student's parent information
-      const { data: parents, error: parentsError } = await supabase
-        .from("parents")
-        .select("*")
-        .eq("student_id", studentId);
-
-      if (parentsError) throw parentsError;
-
-      if (!parents || parents.length === 0) {
-        toast({
-          title: "No Parent Found",
-          description: "No parent contact information found for this student.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Get student's user_id to send notification
-      const { data: student } = await supabase
-        .from("students")
-        .select("user_id")
-        .eq("id", studentId)
-        .single();
-
-      if (student?.user_id) {
-        await supabase.from("notifications").insert({
-          user_id: student.user_id,
-          type: "attendance_alert",
-          title: "Low Attendance Alert",
-          message: `Attendance for ${studentName} has dropped to ${percentage}%. Please ensure regular attendance.`,
-          metadata: {
-            student_id: studentId,
-            attendance_percentage: percentage,
-          },
-        });
-      }
-
+      const { sent, failed } = await emailParents(student.studentId, `Low attendance: ${student.studentName}`, [
+        `The attendance of ${student.studentName} is now ${student.percentage}%, with ${student.absent} absent out of ${student.counted} counted days.`,
+        "Please help them attend regularly, and contact us if there is a reason we should know about.",
+      ]);
       toast({
-        title: "Notification Sent",
-        description: `Alert sent to parent of ${studentName}`,
+        title: "Alert emailed",
+        description: `Sent to ${sent} parent email address${sent === 1 ? "" : "es"} for ${student.studentName}${failed ? `. ${failed} could not be sent` : ""}.`,
       });
     } catch (error: any) {
       toast({
-        title: "Error",
+        title: "Alert not sent",
         description: error.message,
         variant: "destructive",
       });
+    } finally {
+      setSendingTo(null);
     }
   };
 
@@ -203,7 +133,7 @@ const AttendanceAlerts = () => {
         <CardHeader>
           <CardTitle>Students with Low Attendance</CardTitle>
           <CardDescription>
-            Students with attendance below {alertThreshold}%
+            Students with attendance below {alertThreshold}%. {ATTENDANCE_RULE}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -236,30 +166,25 @@ const AttendanceAlerts = () => {
                     <TableCell className="font-medium">{student.studentName}</TableCell>
                     <TableCell className="text-center">
                       <span className="text-lg font-bold text-red-700">
-                        {student.attendancePercentage}%
+                        {student.percentage}%
                       </span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-red-700 font-semibold">{student.absentDays}</span>
+                      <span className="text-red-700 font-semibold">{student.absent}</span>
                     </TableCell>
-                    <TableCell className="text-center">{student.totalDays}</TableCell>
+                    <TableCell className="text-center">{student.total}</TableCell>
                     <TableCell className="text-center">
-                      {getSeverityBadge(student.attendancePercentage)}
+                      {getSeverityBadge(student.percentage)}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                          sendNotificationToParent(
-                            student.studentId,
-                            student.studentName,
-                            student.attendancePercentage
-                          )
-                        }
+                        disabled={sendingTo !== null}
+                        onClick={() => emailAlert(student)}
                       >
                         <Bell className="h-3 w-3 mr-1" />
-                        Notify Parent
+                        {sendingTo === student.studentId ? "Sending..." : "Email Parent"}
                       </Button>
                     </TableCell>
                   </TableRow>

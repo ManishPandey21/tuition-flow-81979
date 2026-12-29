@@ -27,7 +27,7 @@ import {
   Megaphone,
   Repeat,
 } from "lucide-react";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format } from "date-fns";
 import {
   BarChart,
   Bar,
@@ -40,6 +40,8 @@ import {
 } from "recharts";
 import { summariseFees } from "@/lib/feeBalance";
 import { OnlinePaymentWidget } from "@/components/parent/OnlinePaymentWidget";
+import { ATTENDANCE_RULE, monthBounds, summariseAttendance } from "@/lib/attendance";
+import { loadMarkedResults } from "@/lib/testResults";
 
 const ParentDashboard = () => {
   const navigate = useNavigate();
@@ -127,23 +129,18 @@ const ParentDashboard = () => {
     queryFn: async () => {
       if (!selectedChildId) return null;
 
-      const start = startOfMonth(new Date());
-      const end = endOfMonth(new Date());
+      const { from, to } = monthBounds(new Date());
 
       const { data, error } = await supabase
         .from("attendance_records")
         .select("status")
         .eq("student_id", selectedChildId)
-        .gte("attendance_date", start.toISOString())
-        .lte("attendance_date", end.toISOString());
+        .gte("attendance_date", from)
+        .lte("attendance_date", to);
 
       if (error) throw error;
 
-      const total = data.length;
-      const present = data.filter(r => r.status === "present").length;
-      const percentage = total > 0 ? (present / total) * 100 : 0;
-
-      return { total, present, percentage };
+      return summariseAttendance(data);
     },
     enabled: !!selectedChildId,
   });
@@ -203,19 +200,7 @@ const ParentDashboard = () => {
     queryFn: async () => {
       if (!selectedChildId) return [];
 
-      const { data, error } = await supabase
-        .from("test_submissions")
-        .select(`
-          *,
-          tests(title, subject, total_marks)
-        `)
-        .eq("student_id", selectedChildId)
-        .not("obtained_marks", "is", null)
-        .order("submitted_at", { ascending: false })
-        .limit(10);
-
-      if (error) throw error;
-      return data;
+      return (await loadMarkedResults({ studentIds: [selectedChildId] })).reverse().slice(0, 10);
     },
     enabled: !!selectedChildId,
   });
@@ -295,10 +280,10 @@ const ParentDashboard = () => {
     );
   }
 
-  const performanceData = testResults?.slice(0, 6).reverse().map((result: any) => ({
-    name: result.tests?.subject?.substring(0, 8),
+  const performanceData = testResults?.slice(0, 6).reverse().map((result) => ({
+    name: result.subject?.substring(0, 8),
     score: result.percentage,
-    marks: result.obtained_marks,
+    marks: result.obtained,
   }));
 
   return (
@@ -357,11 +342,11 @@ const ParentDashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">
-                    {attendanceData?.percentage.toFixed(1)}%
+                    {(attendanceData?.percentage ?? 0).toFixed(1)}%
                   </div>
                   <Progress aria-label="Attendance this month" value={attendanceData?.percentage || 0} className="mt-2" />
                   <p className="text-xs text-muted-foreground mt-2">
-                    {attendanceData?.present}/{attendanceData?.total} days this month
+                    {attendanceData?.attended ?? 0} of {attendanceData?.counted ?? 0} days this month
                   </p>
                 </CardContent>
               </Card>
@@ -576,13 +561,13 @@ const ParentDashboard = () => {
                   <ScrollArea className="h-[250px]">
                     {testResults && testResults.length > 0 ? (
                       <div className="space-y-3">
-                        {testResults.slice(0, 5).map((result: any) => (
+                        {testResults.slice(0, 5).map((result) => (
                           <div key={result.id} className="p-3 rounded-lg border">
                             <div className="flex items-center justify-between mb-2">
                               <div className="flex-1">
-                                <div className="font-medium">{result.tests?.title}</div>
+                                <div className="font-medium">{result.title}</div>
                                 <div className="text-sm text-muted-foreground">
-                                  {result.tests?.subject}
+                                  {result.subject}
                                 </div>
                               </div>
                               <Badge
@@ -599,10 +584,10 @@ const ParentDashboard = () => {
                             </div>
                             <div className="flex items-center justify-between text-sm">
                               <span className="text-muted-foreground">
-                                {result.obtained_marks}/{result.tests?.total_marks} marks
+                                {result.obtained}/{result.total} marks
                               </span>
                               <span className="text-muted-foreground">
-                                {format(new Date(result.submitted_at), "PPP")}
+                                {format(new Date(result.date), "PPP")}
                               </span>
                             </div>
                           </div>
@@ -621,7 +606,7 @@ const ParentDashboard = () => {
               <Card className="shadow-soft">
                 <CardHeader>
                   <CardTitle>Attendance Overview</CardTitle>
-                  <CardDescription>Monthly attendance summary</CardDescription>
+                  <CardDescription>This month. {ATTENDANCE_RULE}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
@@ -629,12 +614,12 @@ const ParentDashboard = () => {
                       <div className="flex items-center gap-3">
                         <CheckCircle className="h-8 w-8 text-green-700" />
                         <div>
-                          <div className="font-semibold">Present</div>
-                          <div className="text-sm text-muted-foreground">Days attended</div>
+                          <div className="font-semibold">Attended</div>
+                          <div className="text-sm text-muted-foreground">Present or late</div>
                         </div>
                       </div>
                       <div className="text-2xl font-bold text-green-700">
-                        {attendanceData?.present}
+                        {attendanceData?.attended ?? 0}
                       </div>
                     </div>
 
@@ -647,11 +632,11 @@ const ParentDashboard = () => {
                         </div>
                       </div>
                       <div className="text-2xl font-bold text-red-700">
-                        {(attendanceData?.total || 0) - (attendanceData?.present || 0)}
+                        {attendanceData?.absent ?? 0}
                       </div>
                     </div>
 
-                    {attendanceData && attendanceData.percentage < 75 && (
+                    {attendanceData && attendanceData.counted > 0 && attendanceData.percentage < 75 && (
                       <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
                         <AlertCircle className="h-5 w-5 text-orange-700" />
                         <p className="text-sm text-orange-700">

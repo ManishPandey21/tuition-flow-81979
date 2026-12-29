@@ -13,6 +13,7 @@ import { correctAnswerText } from "@/lib/questionOptions";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { letterGrade, marksInRange } from "@/lib/testResults";
 
 interface Answer {
   id: string;
@@ -40,7 +41,7 @@ export default function GradeSubmission() {
   const [submission, setSubmission] = useState<any>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [testQuestions, setTestQuestions] = useState<any[]>([]);
-  const [grades, setGrades] = useState<Record<string, number>>({});
+  const [grades, setGrades] = useState<Record<string, number | undefined>>({});
   const [remarks, setRemarks] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -105,34 +106,37 @@ export default function GradeSubmission() {
     }
   };
 
-  const handleGradeChange = (answerId: string, marks: number) => {
+  const handleGradeChange = (answerId: string, marks: number | undefined) => {
     setGrades((prev) => ({ ...prev, [answerId]: marks }));
   };
 
+  const maximumMarks = (answer: Answer) =>
+    testQuestions.find((tq) => tq.question_id === answer.question_id)?.marks || 0;
+
   const handleSave = async () => {
+    const outOfRange = answers.findIndex((answer) => !marksInRange(grades[answer.id] ?? 0, maximumMarks(answer)));
+    if (outOfRange >= 0) {
+      toast({
+        title: "Check the marks",
+        description: `Question ${outOfRange + 1} takes marks from 0 to ${maximumMarks(answers[outOfRange])}.`,
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSaving(true);
     try {
       // Update each answer with assigned marks
-      for (const [answerId, marks] of Object.entries(grades)) {
+      for (const { id: answerId } of answers) {
         const { error } = await supabase
           .from("student_answers")
-          .update({ marks_assigned: marks })
+          .update({ marks_assigned: grades[answerId] ?? 0 })
           .eq("id", answerId);
         if (error) throw error;
       }
 
       // Calculate total obtained marks
-      const totalObtained = Object.values(grades).reduce((sum, mark) => sum + mark, 0);
+      const totalObtained = answers.reduce((sum, answer) => sum + (grades[answer.id] ?? 0), 0);
       const percentage = (totalObtained / submission.total_marks) * 100;
-
-      // Determine grade
-      let grade = "F";
-      if (percentage >= 90) grade = "A+";
-      else if (percentage >= 80) grade = "A";
-      else if (percentage >= 70) grade = "B+";
-      else if (percentage >= 60) grade = "B";
-      else if (percentage >= 50) grade = "C";
-      else if (percentage >= 40) grade = "D";
 
       // Update submission
       const { data: saved, error: saveError } = await supabase
@@ -140,7 +144,7 @@ export default function GradeSubmission() {
         .update({
           obtained_marks: totalObtained,
           percentage: percentage,
-          grade: grade,
+          grade: letterGrade(percentage),
           remarks: remarks,
           status: "graded",
         })
@@ -205,9 +209,7 @@ export default function GradeSubmission() {
 
       <div className="space-y-6">
         {answers.map((answer, index) => {
-          const questionMarks = testQuestions.find(
-            (tq) => tq.question_id === answer.question_id
-          )?.marks || 0;
+          const questionMarks = maximumMarks(answer);
 
           return (
             <Card key={answer.id}>
@@ -271,14 +273,16 @@ export default function GradeSubmission() {
                 )}
 
                 <div>
-                  <Label>Assign Marks (out of {questionMarks})</Label>
+                  <Label htmlFor={`marks-${answer.id}`}>Assign Marks (out of {questionMarks})</Label>
                   <Input
+                    id={`marks-${answer.id}`}
                     type="number"
+                    step="any"
                     min="0"
                     max={questionMarks}
-                    value={grades[answer.id] || 0}
+                    value={grades[answer.id] ?? ""}
                     onChange={(e) =>
-                      handleGradeChange(answer.id, parseFloat(e.target.value) || 0)
+                      handleGradeChange(answer.id, e.target.value === "" ? undefined : parseFloat(e.target.value))
                     }
                     className="mt-1 max-w-xs"
                   />

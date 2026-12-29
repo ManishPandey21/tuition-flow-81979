@@ -13,6 +13,7 @@ import { Search, Download, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { ChangeStudentClass } from "./ChangeStudentClass";
+import { allRows } from "@/lib/allRows";
 
 type Student = {
   id: string;
@@ -45,13 +46,8 @@ export const StudentList = () => {
 
   const fetchStudents = async () => {
     try {
-      const { data, error } = await supabase
-        .from("students")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setStudents(data || []);
+      setStudents(await allRows((from, to) =>
+        supabase.from("students").select("*").order("created_at", { ascending: false }).order("id").range(from, to)));
     } catch (error) {
       toast({
         title: "Error",
@@ -70,7 +66,7 @@ export const StudentList = () => {
       filtered = filtered.filter(
         (s) =>
           s.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (s.email ?? "").toLowerCase().includes(searchTerm.toLowerCase()) ||
           (s.student_id ?? "").toLowerCase().includes(searchTerm.toLowerCase())
       );
     }

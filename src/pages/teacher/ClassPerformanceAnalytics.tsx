@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Award, TrendingUp, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { average, loadMarkedResults } from "@/lib/testResults";
 
 interface ClassData {
   id: string;
@@ -97,32 +98,7 @@ export default function ClassPerformanceAnalytics() {
 
       const studentIds = studentClasses.map((sc) => sc.student_id);
 
-      // Get all test submissions
-      const { data: submissions } = await supabase
-        .from("test_submissions")
-        .select(`
-          *,
-          tests (
-            id,
-            subject,
-            class_id
-          )
-        `)
-        .in("student_id", studentIds)
-        .eq("status", "submitted");
-
-      // Get offline scores
-      const { data: offlineScores } = await supabase
-        .from("offline_test_scores")
-        .select(`
-          *,
-          tests (
-            id,
-            subject,
-            class_id
-          )
-        `)
-        .in("student_id", studentIds);
+      const results = await loadMarkedResults({ studentIds });
 
       // Process student performance
       const studentPerformanceMap = new Map<string, { scores: number[]; studentData: any }>();
@@ -136,17 +112,7 @@ export default function ClassPerformanceAnalytics() {
         }
       });
 
-      submissions?.forEach((sub) => {
-        if (sub.percentage !== null && studentPerformanceMap.has(sub.student_id)) {
-          studentPerformanceMap.get(sub.student_id)!.scores.push(sub.percentage);
-        }
-      });
-
-      offlineScores?.forEach((score) => {
-        if (score.percentage !== null && studentPerformanceMap.has(score.student_id)) {
-          studentPerformanceMap.get(score.student_id)!.scores.push(score.percentage);
-        }
-      });
+      results.forEach((result) => studentPerformanceMap.get(result.studentId)?.scores.push(result.percentage));
 
       const studentPerformanceArray: StudentPerformance[] = [];
       studentPerformanceMap.forEach((data, studentId) => {
@@ -182,15 +148,10 @@ export default function ClassPerformanceAnalytics() {
       // Process subject performance
       const subjectMap = new Map<string, { scores: number[]; studentIds: Set<string> }>();
 
-      [...(submissions || []), ...(offlineScores || [])].forEach((item) => {
-        if (item.tests && item.percentage !== null) {
-          const subject = item.tests.subject;
-          if (!subjectMap.has(subject)) {
-            subjectMap.set(subject, { scores: [], studentIds: new Set() });
-          }
-          subjectMap.get(subject)!.scores.push(item.percentage);
-          subjectMap.get(subject)!.studentIds.add(item.student_id);
-        }
+      results.forEach(({ subject, percentage, studentId }) => {
+        if (!subjectMap.has(subject)) subjectMap.set(subject, { scores: [], studentIds: new Set() });
+        subjectMap.get(subject)!.scores.push(percentage);
+        subjectMap.get(subject)!.studentIds.add(studentId);
       });
 
       const subjectPerformanceArray: SubjectPerformance[] = [];
@@ -208,20 +169,14 @@ export default function ClassPerformanceAnalytics() {
       setSubjectPerformance(subjectPerformanceArray);
 
       // Calculate overall stats
-      const allScores = [...(submissions || []), ...(offlineScores || [])].filter(
-        (item) => item.percentage !== null
-      );
-      const classAverage = allScores.length > 0
-        ? allScores.reduce((sum, item) => sum + (item.percentage || 0), 0) / allScores.length
-        : 0;
-      const passRate = allScores.length > 0
-        ? (allScores.filter((item) => (item.percentage || 0) >= 50).length / allScores.length) * 100
+      const passRate = results.length > 0
+        ? (results.filter((result) => result.percentage >= 50).length / results.length) * 100
         : 0;
 
       setOverallStats({
-        classAverage,
+        classAverage: average(results.map((result) => result.percentage)),
         totalStudents: studentClasses.length,
-        totalTests: allScores.length,
+        totalTests: results.length,
         passRate,
       });
 
@@ -310,7 +265,7 @@ export default function ClassPerformanceAnalytics() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallStats.classAverage.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground">{overallStats.totalTests} total tests</p>
+            <p className="text-xs text-muted-foreground">{overallStats.totalTests} marked results</p>
           </CardContent>
         </Card>
 
@@ -333,7 +288,7 @@ export default function ClassPerformanceAnalytics() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallStats.passRate.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground">Students passing (≥50%)</p>
+            <p className="text-xs text-muted-foreground">Results of 50% or more</p>
           </CardContent>
         </Card>
 

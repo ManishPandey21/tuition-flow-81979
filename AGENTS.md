@@ -47,3 +47,8 @@
 - `email-webhook` accepts only bodies signed with `MAILEROO_WEBHOOK_SECRET`; verification links expire 7 days after `verification_sent_at`.
 - Never cache Supabase responses in the service worker; they hold private records and outlive sign-out.
 - Take the minimum password length from `passwordRules` wherever a password is set, never at sign-in, and keep the backend's own minimum equal to it.
+- Work out attendance through `summariseAttendance` in `src/lib/attendance.ts` everywhere: late counts as attended and excused days are left out. Compare attendance dates as `yyyy-MM-dd` text, never through UTC.
+- A test submission is `submitted` while a teacher still has to mark it and `graded` once its marks are final; the database makes a test without written answers final at once. Read results for averages through `loadMarkedResults`, which also adds offline scores.
+- Read growing tables through `allRows` with a unique order when totalling or exporting them, because the API silently stops at 1,000 rows.
+- Database triggers refuse to delete a question used in a test or a class with records, and refuse marks outside 0 to the maximum and attendance after today; show their messages instead of working around them.
+- Say that a message was sent only after the mail function reports it (`emailParents`), and email new accounts their own random password through `_shared/staffRegistration.ts`; never show or share a default password.

@@ -5,13 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
-import { User, Bell, Mail, MessageSquare, Save } from "lucide-react";
+import { User, Mail, MessageSquare, Save } from "lucide-react";
 import { z } from "zod";
 
 const contactSchema = z.object({
@@ -34,13 +33,6 @@ export default function ParentProfile() {
     email: "",
     phone: "",
     whatsapp_number: "",
-  });
-  const [notifications, setNotifications] = useState({
-    attendance_alerts: true,
-    fee_reminders: true,
-    assignment_updates: true,
-    announcement_alerts: true,
-    report_card_notifications: true,
   });
 
   useEffect(() => {
@@ -164,7 +156,7 @@ export default function ParentProfile() {
     <DashboardLayout role="parent" user={user}>
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Profile Settings</h1>
-        <p className="text-muted-foreground">Manage your contact information and notification preferences</p>
+        <p className="text-muted-foreground">Manage your contact information</p>
       </div>
 
       {error && (
@@ -239,86 +231,6 @@ export default function ParentProfile() {
               <Save className="h-4 w-4 mr-2" />
               {saving ? "Saving..." : "Save Changes"}
             </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Bell className="h-5 w-5" />
-              Notification Preferences
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Attendance Alerts</Label>
-                <p className="text-sm text-muted-foreground">Get notified about attendance issues</p>
-              </div>
-              <Switch
-                aria-label="Attendance Alerts"
-                checked={notifications.attendance_alerts}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, attendance_alerts: checked })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Fee Reminders</Label>
-                <p className="text-sm text-muted-foreground">Receive reminders about pending fees</p>
-              </div>
-              <Switch
-                aria-label="Fee Reminders"
-                checked={notifications.fee_reminders}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, fee_reminders: checked })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Assignment Updates</Label>
-                <p className="text-sm text-muted-foreground">Get updates on homework and assignments</p>
-              </div>
-              <Switch
-                aria-label="Assignment Updates"
-                checked={notifications.assignment_updates}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, assignment_updates: checked })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Announcement Alerts</Label>
-                <p className="text-sm text-muted-foreground">Receive school announcements</p>
-              </div>
-              <Switch
-                aria-label="Announcement Alerts"
-                checked={notifications.announcement_alerts}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, announcement_alerts: checked })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Report Card Notifications</Label>
-                <p className="text-sm text-muted-foreground">Get notified when report cards are available</p>
-              </div>
-              <Switch
-                aria-label="Report Card Notifications"
-                checked={notifications.report_card_notifications}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, report_card_notifications: checked })
-                }
-              />
-            </div>
           </CardContent>
         </Card>
 

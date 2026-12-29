@@ -1,0 +1,1 @@
+-- Apply the pending 0027_due_dates_late_fees_discounts_receipts migration exactly as written.

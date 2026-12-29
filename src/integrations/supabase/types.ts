@@ -1082,7 +1082,7 @@ export type Database = {
           notes?: string | null
           payment_date?: string
           payment_method?: string | null
-          receipt_number?: string
+          receipt_number: string
           student_fee_id: string
           student_id: string
           transaction_id?: string | null
@@ -1859,6 +1859,22 @@ export type Database = {
         }
         Relationships: []
       }
+      receipt_counters: {
+        Row: {
+          last_number: number
+          series: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_number: number
+          series: string
+        }
+        Update: {
+          last_number?: number
+          series?: string
+        }
+        Relationships: []
+      }
       recurring_payments: {
         Row: {
           amount: number
@@ -2443,11 +2459,13 @@ export type Database = {
         Insert: {
           academic_year: string
           assigned_date?: string
-          billing_frequency?: Database["public"]["Enums"]["fee_frequency"] | null
+          billing_frequency?:
+            | Database["public"]["Enums"]["fee_frequency"]
+            | null
           billing_month?: string | null
           created_at?: string
           discount_amount?: number | null
-          due_date?: string
+          due_date: string
           fee_structure_id: string
           final_amount: number
           id?: string
@@ -2460,7 +2478,9 @@ export type Database = {
         Update: {
           academic_year?: string
           assigned_date?: string
-          billing_frequency?: Database["public"]["Enums"]["fee_frequency"] | null
+          billing_frequency?:
+            | Database["public"]["Enums"]["fee_frequency"]
+            | null
           billing_month?: string | null
           created_at?: string
           discount_amount?: number | null
@@ -3092,6 +3112,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      apply_late_fees: { Args: Record<PropertyKey, never>; Returns: number }
+      assign_fee_plan: {
+        Args: {
+          p_amounts?: Json
+          p_structure: string
+          p_students: string[]
+          p_use_saved_monthly?: boolean
+        }
+        Returns: number
+      }
       can_delete_assignment_file: { Args: { p_path: string }; Returns: boolean }
       can_download_assignment_file: {
         Args: { p_path: string }
@@ -3191,15 +3221,6 @@ export type Database = {
         Returns: Json
       }
       family_can_read_test: { Args: { p_test: string }; Returns: boolean }
-      assign_fee_plan: {
-        Args: {
-          p_amounts?: Json
-          p_structure: string
-          p_students: string[]
-          p_use_saved_monthly?: boolean
-        }
-        Returns: number
-      }
       generate_monthly_student_charges: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3258,6 +3279,10 @@ export type Database = {
         }[]
       }
       profile_photo_path: { Args: { p_reference: string }; Returns: string }
+      receipt_series: {
+        Args: { p_amount: number; p_paid_at: string }
+        Returns: string
+      }
       record_online_refund: {
         Args: {
           p_amount_paise: number

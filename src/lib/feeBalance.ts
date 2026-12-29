@@ -19,7 +19,10 @@ export const paymentTotal = (payment: { amount: number | string; late_fee?: numb
 export const rupeeText = (amount: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
 
 /** Today's date in India as yyyy-MM-dd, wherever the browser is. */
-export const todayInIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const indiaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+/** The day in India a saved time falls on, as yyyy-MM-dd text that can be compared with a date box. */
+export const dayInIndia = (time: string) => indiaDay.format(new Date(time));
+export const todayInIndia = () => indiaDay.format(new Date());
 
 /** Owed after its due date. The due date itself is still on time. */
 export const isOverdue = (fee: FeeWithPayments & { due_date: string }) => unpaidBalance(fee) > 0 && fee.due_date < todayInIndia();

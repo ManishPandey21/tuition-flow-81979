@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, isWithinInterval, parseISO, formatDistanceToNow } from "date-fns";
+import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentRegistration } from "@/types/studentRegistration";
+import { BOARDS, GRADES } from "@/lib/curriculum";
+import { dayInIndia } from "@/lib/feeBalance";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +35,7 @@ export const PendingApprovalsPage = () => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detailStudent, setDetailStudent] = useState<StudentRegistration | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const [filters, setFilters] = useState<Filters>({ board: "all", grade: "", startDate: "", endDate: "", search: "" });
+  const [filters, setFilters] = useState<Filters>({ board: "all", grade: "all", startDate: "", endDate: "", search: "" });
   const [sendingReminder, setSendingReminder] = useState<string | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -87,21 +90,23 @@ export const PendingApprovalsPage = () => {
     },
   });
 
+  // Selected rows that a filter would hide must not be approved or rejected unseen.
+  const change = (next: Partial<Filters>) => {
+    setFilters((current) => ({ ...current, ...next }));
+    setSelected(new Set());
+  };
+
+  // Families type their grade when they register, so also offer any that isn't a plain number.
+  const grades = useMemo(() => [...new Set([...GRADES, ...(data ?? []).map((student) => student.grade?.trim()).filter(Boolean)])], [data]);
+
   const filtered = useMemo(() => {
     if (!data) return [];
     return data.filter((student) => {
-      const matchesBoard = !filters.board || filters.board === "all" || student.board === filters.board;
-      const matchesGrade = !filters.grade || student.grade === filters.grade;
+      const matchesBoard = filters.board === "all" || student.board === filters.board;
+      const matchesGrade = filters.grade === "all" || student.grade?.trim() === filters.grade;
       const matchesSearch = !filters.search || [student.firstName, student.lastName, student.email, student.phoneNumber].join(" ").toLowerCase().includes(filters.search.toLowerCase());
-      const matchesDate = (() => {
-        if (!filters.startDate && !filters.endDate) return true;
-        const regDate = student.registration_date ? parseISO(student.registration_date) : null;
-        if (!regDate) return false;
-        return isWithinInterval(regDate, {
-          start: filters.startDate ? parseISO(filters.startDate) : regDate,
-          end: filters.endDate ? parseISO(filters.endDate) : regDate,
-        });
-      })();
+      const day = student.registration_date ? dayInIndia(student.registration_date) : "";
+      const matchesDate = (!filters.startDate || day >= filters.startDate) && (!filters.endDate || (day !== "" && day <= filters.endDate));
       return matchesBoard && matchesGrade && matchesSearch && matchesDate;
     });
   }, [data, filters]);
@@ -199,33 +204,41 @@ export const PendingApprovalsPage = () => {
           </Badge>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <div className="flex items-center gap-2 md:col-span-2">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search name, email or phone"
-                aria-label="Search name, email or phone"
-                value={filters.search}
-                onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-              />
+          <div className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+            <div className="space-y-2 sm:col-span-2 xl:col-span-1">
+              <Label htmlFor="pending-search">Search</Label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input id="pending-search" className="pl-9" placeholder="Name, email or phone" value={filters.search} onChange={(e) => change({ search: e.target.value })} />
+              </div>
             </div>
-            <Select value={filters.board} onValueChange={(board) => setFilters((prev) => ({ ...prev, board }))}>
-              <SelectTrigger aria-label="Filter by Board">
-                <SelectValue placeholder="Filter by Board" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Boards</SelectItem>
-                <SelectItem value="ICSE">ICSE</SelectItem>
-                <SelectItem value="CBSE">CBSE</SelectItem>
-                <SelectItem value="IGCSE">IGCSE</SelectItem>
-                <SelectItem value="IB">IB</SelectItem>
-                <SelectItem value="State Board">State Board</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input type="text" placeholder="Grade" aria-label="Grade" value={filters.grade} onChange={(e) => setFilters((prev) => ({ ...prev, grade: e.target.value }))} />
-            <div className="flex flex-wrap gap-2">
-              <Input type="date" className="min-w-0 flex-1 basis-36" aria-label="Registered from" value={filters.startDate} onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))} />
-              <Input type="date" className="min-w-0 flex-1 basis-36" aria-label="Registered until" value={filters.endDate} onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))} />
+            <div className="space-y-2">
+              <Label htmlFor="pending-board">Board</Label>
+              <Select value={filters.board} onValueChange={(board) => change({ board })}>
+                <SelectTrigger id="pending-board"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All boards</SelectItem>
+                  {[...BOARDS, "State Board"].map((board) => <SelectItem key={board} value={board}>{board}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pending-grade">Grade</Label>
+              <Select value={filters.grade} onValueChange={(grade) => change({ grade })}>
+                <SelectTrigger id="pending-grade"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All grades</SelectItem>
+                  {grades.map((grade) => <SelectItem key={grade} value={grade}>{/^\d+$/.test(grade) ? `Grade ${grade}` : grade}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pending-from">Registered from</Label>
+              <Input id="pending-from" type="date" max={filters.endDate || undefined} value={filters.startDate} onChange={(e) => change({ startDate: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pending-to">Registered to</Label>
+              <Input id="pending-to" type="date" min={filters.startDate || undefined} value={filters.endDate} onChange={(e) => change({ endDate: e.target.value })} />
             </div>
           </div>
 

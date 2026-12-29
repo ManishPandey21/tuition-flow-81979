@@ -139,8 +139,8 @@ export const StudentList = ({ contactsOnly = false }: { contactsOnly?: boolean }
         <CardTitle>Student Directory</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap gap-4">
+          <div className="relative w-full sm:w-auto sm:grow sm:basis-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Search by name, email, or ID..."
@@ -150,22 +150,22 @@ export const StudentList = ({ contactsOnly = false }: { contactsOnly?: boolean }
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full md:w-48" aria-label="Filter by status">
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by status">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="all">All statuses</SelectItem>
               <SelectItem value="active">Active</SelectItem>
               <SelectItem value="inactive">Inactive</SelectItem>
               <SelectItem value="graduated">Graduated</SelectItem>
             </SelectContent>
           </Select>
           <Select value={gradeFilter} onValueChange={setGradeFilter}>
-            <SelectTrigger className="w-full md:w-48" aria-label="Filter by grade">
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by grade">
               <SelectValue placeholder="Filter by grade" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Grades</SelectItem>
+              <SelectItem value="all">All grades</SelectItem>
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map((g) => (
                 <SelectItem key={g} value={g}>
                   Grade {g}

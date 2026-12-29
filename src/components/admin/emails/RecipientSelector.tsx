@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronUp, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { BOARDS, GRADES } from "@/lib/curriculum";
 import type { EmailRecipient } from "./EmailComposer";
 
 interface RecipientSelectorProps {
@@ -36,8 +37,13 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
     },
   });
 
+  // The form passes a new function each time it renders; watching it here would reload the list without end.
+  const report = useRef(onRecipientsChange);
+  report.current = onRecipientsChange;
+
   // Fetch recipients based on selection
   useEffect(() => {
+    let current = true;
     const fetchRecipients = async () => {
       let query;
       const filter: any = { type: selectionType };
@@ -87,6 +93,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
       }
 
       const { data, error } = await query;
+      if (!current) return;
       if (error) {
         console.error("Error fetching recipients:", error);
         return;
@@ -101,7 +108,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
         })) || [];
 
       setRecipients(mappedRecipients);
-      onRecipientsChange(mappedRecipients, filter);
+      report.current(mappedRecipients, filter);
     };
 
     if (
@@ -112,7 +119,8 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
     ) {
       fetchRecipients();
     }
-  }, [selectionType, selectedId, selectedGrade, selectedBoard, type, onRecipientsChange]);
+    return () => { current = false; };
+  }, [selectionType, selectedId, selectedGrade, selectedBoard, type]);
 
   // Fetch list for single selection
   const { data: singleList } = useQuery({
@@ -146,6 +154,9 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
           setSelectedId("");
           setSelectedGrade("");
           setSelectedBoard("");
+          // Don't leave the previous group ready to be emailed before a new one is picked.
+          setRecipients([]);
+          onRecipientsChange([], { type: v });
         }}>
           <div className="space-y-4">
             <div className="flex items-start space-x-3">
@@ -180,8 +191,8 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
                       <SelectValue placeholder="Select grade" />
                     </SelectTrigger>
                     <SelectContent>
-                      {[5, 6, 7, 8, 9, 10, 11, 12].map((grade) => (
-                        <SelectItem key={grade} value={String(grade)}>
+                      {GRADES.map((grade) => (
+                        <SelectItem key={grade} value={grade}>
                           Grade {grade}
                         </SelectItem>
                       ))}
@@ -201,10 +212,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
                       <SelectValue placeholder="Select board" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ICSE">ICSE</SelectItem>
-                      <SelectItem value="CBSE">CBSE</SelectItem>
-                      <SelectItem value="IGCSE">IGCSE</SelectItem>
-                      <SelectItem value="IB">IB</SelectItem>
+                      {[...BOARDS, "State Board"].map((board) => <SelectItem key={board} value={board}>{board}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 )}

@@ -23,8 +23,7 @@ export const ApprovalActions = ({ student, onActionComplete }: ApprovalActionsPr
     try {
       // Update registration with edited data
       const { error: updateError } = await supabase
-        .from("student_registrations")
-        .update({
+        .rpc("review_registration", { p_id: student.id, p_changes: {
           first_name: updatedData.firstName,
           middle_name: updatedData.middleName || null,
           last_name: updatedData.lastName,
@@ -44,8 +43,7 @@ export const ApprovalActions = ({ student, onActionComplete }: ApprovalActionsPr
           parent_phone: updatedData.parentPhone,
           emergency_contact_name: updatedData.emergencyContactName,
           emergency_contact_number: updatedData.emergencyContactNumber,
-        })
-        .eq("id", student.id);
+        } });
 
       if (updateError) throw updateError;
 
@@ -86,9 +84,7 @@ export const ApprovalActions = ({ student, onActionComplete }: ApprovalActionsPr
     setIsProcessing(true);
     try {
       const { error } = await supabase
-        .from("student_registrations")
-        .update({ approval_status: "rejected", rejection_reason: reason || null })
-        .eq("id", student.id);
+        .rpc("review_registration", { p_id: student.id, p_changes: { approval_status: "rejected", rejection_reason: reason || null } });
       if (error) throw error;
       
       // Send rejection email

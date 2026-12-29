@@ -39,9 +39,7 @@ export const PendingApprovalsPage = () => {
     queryKey: ["pending-student-registrations"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("student_registrations")
-        .select("*")
-        .eq("approval_status", "pending")
+        .rpc("registrations_for_review")
         .order("registration_date", { ascending: false });
       if (error) throw error;
       return (data || []).map((record: any) => ({
@@ -135,7 +133,7 @@ export const PendingApprovalsPage = () => {
           const { data, error } = await supabase.functions.invoke("approve-student-registration", { body: { registrationId: id } });
           if (error || data?.error || !data?.success) throw new Error("Approval failed");
         } else {
-          const { error } = await supabase.from("student_registrations").update({ approval_status: "rejected" }).eq("id", id).eq("approval_status", "pending").select("id").single();
+          const { error } = await supabase.rpc("review_registration", { p_id: id, p_changes: { approval_status: "rejected" } });
           if (error) throw error;
         }
       } catch { failed.add(id); }

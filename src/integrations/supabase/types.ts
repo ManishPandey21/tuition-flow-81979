@@ -2721,6 +2721,41 @@ export type Database = {
           },
         ]
       }
+      student_health: {
+        Row: {
+          blood_group: string | null
+          id: string
+          medical_conditions: string | null
+          special_requirements: string | null
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          blood_group?: string | null
+          id?: string
+          medical_conditions?: string | null
+          special_requirements?: string | null
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          blood_group?: string | null
+          id?: string
+          medical_conditions?: string | null
+          special_requirements?: string | null
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_health_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_registrations: {
         Row: {
           academic_year: string | null
@@ -3627,6 +3662,14 @@ export type Database = {
       }
       rupees: { Args: { p_amount: number }; Returns: string }
       short_date: { Args: { p_date: string }; Returns: string }
+      registrations_for_review: {
+        Args: { p_status?: string }
+        Returns: Database["public"]["Tables"]["student_registrations"]["Row"][]
+      }
+      review_registration: {
+        Args: { p_changes: Json; p_id: string }
+        Returns: undefined
+      }
       staff_can: { Args: { p_area?: string }; Returns: boolean }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }

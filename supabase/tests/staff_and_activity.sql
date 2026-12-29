@@ -9,15 +9,15 @@ INSERT INTO staff_members (user_id, full_name, email, permissions, is_active) VA
  (test.id('user-desk', 0), 'Desk Devi', 'desk@example.test', '{fees,students,registrations}', true),
  (test.id('user-marker', 0), 'Marker Mina', 'marker@example.test', '{attendance}', true),
  (test.id('user-off', 0), 'Off Omar', 'off@example.test', '{fees,students,registrations,attendance}', false);
-INSERT INTO students (id, user_id, full_name, email, phone, board, grade) VALUES
- (test.id('st', 1), test.id('user-st-kid', 0), 'Staff Kid', 'st-kid@example.test', '+919800000001', 'CBSE', '9'), (test.id('st', 2), NULL, 'Second Kid', 'st-kid2@example.test', '+919800000002', 'CBSE', '9');
+INSERT INTO students (id, user_id, full_name, email, phone, board, grade, medical_conditions, blood_group) VALUES
+ (test.id('st', 1), test.id('user-st-kid', 0), 'Staff Kid', 'st-kid@example.test', '+919800000001', 'CBSE', '9', 'Asthma', 'B+'), (test.id('st', 2), NULL, 'Second Kid', 'st-kid2@example.test', '+919800000002', 'CBSE', '9', NULL, 'O+');
 INSERT INTO parents (id, student_id, user_id, full_name, email) VALUES (test.id('st-parent', 1), test.id('st', 1), test.id('user-st-mum', 0), 'Staff Mum', 'st-mum@example.test');
 INSERT INTO classes (id, name) VALUES (test.id('st-class', 1), 'Nine A');
 INSERT INTO student_classes (student_id, class_id) VALUES (test.id('st', 1), test.id('st-class', 1)), (test.id('st', 2), test.id('st-class', 1));
 INSERT INTO fee_structures (id, name, academic_year) VALUES (test.id('st-plan', 1), 'Admission', '2026');
 INSERT INTO student_fees (id, student_id, fee_structure_id, total_amount, final_amount, academic_year) VALUES (test.id('st-fee', 1), test.id('st', 1), test.id('st-plan', 1), 1000, 1000, '2026');
 SELECT set_config('request.jwt.claim.role', 'service_role', false);
-INSERT INTO student_registrations (id, first_name, last_name, email, parent_email) VALUES (test.id('st-reg', 1), 'New', 'Child', 'new-child@example.test', 'new-mum@example.test'), (test.id('st-reg', 2), 'Other', 'Child', 'other-child@example.test', 'other-mum@example.test');
+INSERT INTO student_registrations (id, first_name, last_name, email, parent_email, medical_conditions, registration_access_token) VALUES (test.id('st-reg', 1), 'New', 'Child', 'new-child@example.test', 'new-mum@example.test', 'Nut allergy', gen_random_uuid()), (test.id('st-reg', 2), 'Other', 'Child', 'other-child@example.test', 'other-mum@example.test', 'None', gen_random_uuid());
 SELECT set_config('request.jwt.claim.role', '', false);
 SET ROLE authenticated;
 
@@ -45,12 +45,20 @@ DELETE FROM students WHERE id = test.id('st', 1);
 SELECT test.ok((SELECT count(*) = 1 FROM students WHERE id = test.id('st', 1)), 'staff cannot delete a student');
 
 -- Registrations
-UPDATE student_registrations SET first_name = 'Newer' WHERE id = test.id('st-reg', 1);
-SELECT test.refused($$UPDATE student_registrations SET approval_status = 'approved' WHERE id = test.id('st-reg', 1)$$, 'staff cannot approve without the approval step');
-SELECT test.refused($$UPDATE student_registrations SET student_email_verified = true WHERE id = test.id('st-reg', 1)$$, 'staff cannot mark an email as confirmed');
-UPDATE student_registrations SET approval_status = 'rejected', rejection_reason = 'Duplicate' WHERE id = test.id('st-reg', 2);
-SELECT test.ok((SELECT approval_status = 'rejected' FROM student_registrations WHERE id = test.id('st-reg', 2)), 'staff can reject a registration');
-SELECT test.refused($$UPDATE student_registrations SET approval_status = 'pending' WHERE id = test.id('st-reg', 2)$$, 'and cannot reopen one');
+SELECT test.ok((SELECT count(*) = 0 FROM student_registrations), 'staff cannot read the registrations table itself');
+SELECT test.ok((SELECT count(*) = 2 AND bool_and(medical_conditions IS NULL AND blood_group IS NULL AND special_requirements IS NULL AND student_verification_token IS NULL AND parent_verification_token IS NULL AND registration_access_token IS NULL)
+ FROM registrations_for_review() WHERE id IN (test.id('st-reg', 1), test.id('st-reg', 2))), 'they see waiting registrations without health notes or private codes');
+SELECT review_registration(test.id('st-reg', 1), '{"first_name": "Newer", "middle_name": null}');
+SELECT test.ok((SELECT first_name = 'Newer' AND last_name = 'Child' FROM registrations_for_review() WHERE id = test.id('st-reg', 1)), 'staff can correct a waiting registration');
+SELECT test.refused($$SELECT review_registration(test.id('st-reg', 1), '{"approval_status": "approved"}')$$, 'staff cannot approve without the approval step');
+SELECT test.refused($$SELECT review_registration(test.id('st-reg', 1), '{"student_email_verified": true}')$$, 'staff cannot mark an email as confirmed');
+SELECT review_registration(test.id('st-reg', 2), '{"approval_status": "rejected", "rejection_reason": "Duplicate"}');
+SELECT test.ok((SELECT rejection_reason = 'Duplicate' FROM registrations_for_review('rejected') WHERE id = test.id('st-reg', 2)), 'staff can reject a registration');
+SELECT test.refused($$SELECT review_registration(test.id('st-reg', 2), '{"approval_status": "pending"}')$$, 'and cannot reopen one', 'P0001');
+
+-- Health details
+SELECT test.ok((SELECT count(*) = 0 FROM student_health) AND (SELECT count(*) = 1 AND bool_and(medical_conditions IS NULL AND blood_group IS NULL) FROM students WHERE id = test.id('st', 1)), 'staff cannot read health details anywhere');
+SELECT test.refused($$UPDATE students SET medical_conditions = 'x' WHERE id = test.id('st', 1)$$, 'or write them');
 
 -- Areas that are not theirs
 SELECT test.ok((SELECT count(*) = 0 FROM attendance_records), 'front desk staff without attendance see none');
@@ -68,6 +76,8 @@ UPDATE attendance_records SET status = 'absent' WHERE student_id = test.id('st',
 SELECT test.ok((SELECT count(*) = 1 FROM attendance_records WHERE student_id = test.id('st', 2) AND status = 'absent'), 'attendance staff can mark and correct');
 SELECT test.refused($$INSERT INTO attendance_records (student_id, class_id, attendance_date, status, marked_by) VALUES (test.id('st', 1), test.id('st-class', 1), test.today() - 1, 'present', test.id('user-admin', 0))$$, 'but not in another person''s name');
 SELECT test.ok((SELECT count(*) = 0 FROM fee_payments) AND (SELECT count(*) = 0 FROM student_fees) AND (SELECT count(*) = 0 FROM student_registrations), 'and see no fees or registrations');
+SELECT test.refused($$SELECT count(*) FROM registrations_for_review()$$, 'not through the review list either');
+SELECT test.ok((SELECT count(*) = 0 FROM student_health), 'nor health details');
 SELECT test.refused($$SELECT record_student_fee_payment(test.id('st-fee', 1), 100, 'cash')$$, 'nor take a payment');
 UPDATE students SET phone = '+919800000033' WHERE id = test.id('st', 1);
 SELECT test.ok((SELECT phone = '+919800000009' FROM students WHERE id = test.id('st', 1)), 'nor change contact details');
@@ -80,6 +90,8 @@ SELECT test.refused($$SELECT record_student_fee_payment(test.id('st-fee', 1), 10
 -- Families gain nothing
 SELECT test.act_as('st-mum');
 SELECT test.ok((SELECT count(*) = 1 FROM students) AND (SELECT count(*) = 0 FROM staff_members) AND (SELECT count(*) = 0 FROM audit_logs), 'a parent still sees only their child, and no log');
+SELECT test.ok((SELECT count(*) = 1 AND bool_and(medical_conditions = 'Asthma' AND blood_group = 'B+') FROM student_health), 'a parent still sees their own child''s health details');
+SELECT test.refused($$SELECT count(*) FROM registrations_for_review()$$, 'and no registrations');
 UPDATE parents SET phone = '+919800000044' WHERE id = test.id('st-parent', 1);
 SELECT test.ok((SELECT phone = '+919800000044' FROM parents WHERE id = test.id('st-parent', 1)), 'and can still change their own number');
 
@@ -89,8 +101,11 @@ SELECT test.ok((SELECT count(*) = 1 AND bool_and(actor_name = 'Desk Devi' AND ac
 SELECT test.ok((SELECT changes -> 'phone' = '{"from": "+919800000001", "to": "+919800000009"}' FROM audit_logs WHERE entity_type = 'students' AND actor_name = 'Desk Devi'), 'a correction keeps the old and new value');
 SELECT test.ok((SELECT count(*) = 0 FROM audit_logs WHERE changes::text ~ 'token|login_email'), 'private codes stay out of the log');
 SELECT test.ok((SELECT count(*) = 1 AND bool_and(row_count = 2 AND subject LIKE '%Kid (Nine A)%') FROM audit_logs WHERE entity_type = 'attendance_records' AND action = 'added' AND actor_name = 'Marker Mina'), 'marking a class is one entry');
-UPDATE students SET medical_conditions = 'Private note', updated_at = now() WHERE id = test.id('st', 2);
-SELECT test.ok((SELECT changes = '{"medical_conditions": {"hidden": true}}' FROM audit_logs WHERE entity_id = test.id('st', 2) AND entity_type = 'students' AND changes ? 'medical_conditions'), 'health notes are named, never quoted');
+SELECT test.ok((SELECT medical_conditions = 'Nut allergy' AND student_verification_token IS NULL FROM registrations_for_review() WHERE id = test.id('st-reg', 1)), 'an administrator still sees health notes when reviewing');
+UPDATE students SET medical_conditions = 'Private note' WHERE id = test.id('st', 2);
+SELECT test.ok((SELECT medical_conditions = 'Private note' AND blood_group = 'O+' FROM student_health WHERE student_id = test.id('st', 2)) AND (SELECT medical_conditions IS NULL FROM students WHERE id = test.id('st', 2)), 'a health note written to the student record is moved, and the others kept');
+SELECT test.ok((SELECT changes = '{"medical_conditions": {"hidden": true}}' AND subject = 'Second Kid' FROM audit_logs WHERE entity_type = 'student_health'), 'health notes are named, never quoted');
+SELECT test.ok((SELECT count(*) = 0 FROM audit_logs WHERE changes::text ~ 'Private note|Nut allergy|Asthma'), 'nor quoted anywhere else in the log');
 INSERT INTO audit_logs (action, performed_by, actor_name, created_at) VALUES ('forged', test.id('user-desk', 0), 'Desk Devi', '2020-01-01');
 SELECT test.ok((SELECT performed_by = auth.uid() AND actor_name IS DISTINCT FROM 'Desk Devi' AND created_at > now() - interval '1 day' FROM audit_logs WHERE action = 'forged'), 'an entry cannot be made in another name or at another time');
 SELECT test.refused($$UPDATE audit_logs SET actor_name = 'x'$$, 'an administrator cannot change the log');

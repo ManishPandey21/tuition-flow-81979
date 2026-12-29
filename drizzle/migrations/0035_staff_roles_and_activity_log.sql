@@ -48,7 +48,7 @@ BEGIN
  FOR rule IN SELECT * FROM (VALUES
   ('students', NULL), ('parents', NULL), ('classes', NULL), ('student_classes', NULL), ('class_changes', NULL),
   ('student_fees', 'fees'), ('fee_payments', 'fees'), ('fee_structures', 'fees'), ('fee_structure_items', 'fees'),
-  ('emergency_contacts', 'students'), ('student_registrations', 'registrations'), ('attendance_records', 'attendance')) t(name, area) LOOP
+  ('emergency_contacts', 'students'), ('attendance_records', 'attendance')) t(name, area) LOOP
   EXECUTE format('DROP POLICY IF EXISTS "Staff can view for their work" ON public.%I', rule.name);
   EXECUTE format('CREATE POLICY "Staff can view for their work" ON public.%I FOR SELECT TO authenticated USING ((SELECT public.staff_can(%L)))', rule.name, rule.area);
  END LOOP;
@@ -61,8 +61,6 @@ DROP POLICY IF EXISTS "Staff can correct contact details" ON public.parents;
 CREATE POLICY "Staff can correct contact details" ON public.parents FOR UPDATE TO authenticated USING ((SELECT public.staff_can('students'))) WITH CHECK ((SELECT public.staff_can('students')));
 DROP POLICY IF EXISTS "Staff can manage emergency contacts" ON public.emergency_contacts;
 CREATE POLICY "Staff can manage emergency contacts" ON public.emergency_contacts FOR ALL TO authenticated USING ((SELECT public.staff_can('students'))) WITH CHECK ((SELECT public.staff_can('students')));
-DROP POLICY IF EXISTS "Staff can review registrations" ON public.student_registrations;
-CREATE POLICY "Staff can review registrations" ON public.student_registrations FOR UPDATE TO authenticated USING ((SELECT public.staff_can('registrations'))) WITH CHECK ((SELECT public.staff_can('registrations')));
 DROP POLICY IF EXISTS "Staff can mark attendance" ON public.attendance_records;
 CREATE POLICY "Staff can mark attendance" ON public.attendance_records FOR INSERT TO authenticated WITH CHECK ((SELECT public.staff_can('attendance')) AND marked_by = auth.uid());
 DROP POLICY IF EXISTS "Staff can correct attendance" ON public.attendance_records;
@@ -138,6 +136,80 @@ END $$;
 DROP TRIGGER IF EXISTS a_restrict_staff_registration_update ON public.student_registrations;
 CREATE TRIGGER a_restrict_staff_registration_update BEFORE UPDATE ON public.student_registrations FOR EACH ROW EXECUTE FUNCTION public.restrict_staff_registration_update();
 REVOKE ALL ON FUNCTION public.restrict_staff_parent_update(), public.restrict_staff_registration_update() FROM PUBLIC, anon, authenticated;
+
+-- Staff never read the registrations table itself, because it holds health notes and the codes that confirm an email address.
+-- This gives them the rest. Administrators also get the health notes; nobody gets the codes.
+CREATE OR REPLACE FUNCTION public.registrations_for_review(p_status text DEFAULT 'pending') RETURNS SETOF public.student_registrations
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE r public.student_registrations; is_admin boolean := has_role(auth.uid(), 'admin');
+BEGIN
+ IF NOT staff_can('registrations') THEN RAISE EXCEPTION 'You do not have permission to see registrations' USING ERRCODE = '42501'; END IF;
+ FOR r IN SELECT * FROM student_registrations WHERE approval_status = p_status ORDER BY registration_date DESC, id LOOP
+  r.student_verification_token := NULL; r.parent_verification_token := NULL; r.registration_access_token := NULL;
+  IF NOT is_admin THEN r.blood_group := NULL; r.medical_conditions := NULL; r.special_requirements := NULL; END IF;
+  RETURN NEXT r;
+ END LOOP;
+END $$;
+
+-- Correct or reject a waiting registration. The trigger above still decides what staff may change.
+CREATE OR REPLACE FUNCTION public.review_registration(p_id uuid, p_changes jsonb) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r public.student_registrations;
+ allowed text[] := ARRAY['first_name', 'middle_name', 'last_name', 'date_of_birth', 'gender', 'email', 'phone_number', 'address_line1', 'city', 'state', 'postal_code', 'grade', 'board', 'academic_year',
+  'parent_name', 'parent_email', 'parent_phone', 'emergency_contact_name', 'emergency_contact_number', 'approval_status', 'rejection_reason'];
+BEGIN
+ IF NOT staff_can('registrations') THEN RAISE EXCEPTION 'You do not have permission to review registrations' USING ERRCODE = '42501'; END IF;
+ IF p_changes - allowed <> '{}' THEN RAISE EXCEPTION 'Only an administrator can change this' USING ERRCODE = '42501'; END IF;
+ SELECT * INTO r FROM student_registrations WHERE id = p_id FOR UPDATE;
+ IF NOT FOUND OR r.approval_status IS DISTINCT FROM 'pending' THEN RAISE EXCEPTION 'This registration has already been reviewed'; END IF;
+ IF p_changes ->> 'approval_status' NOT IN ('pending', 'rejected') THEN RAISE EXCEPTION 'Only the approval step can approve a registration' USING ERRCODE = '42501'; END IF;
+ r := jsonb_populate_record(r, p_changes);
+ UPDATE student_registrations SET (first_name, middle_name, last_name, date_of_birth, gender, email, phone_number, address_line1, city, state, postal_code, grade, board, academic_year,
+   parent_name, parent_email, parent_phone, emergency_contact_name, emergency_contact_number, approval_status, rejection_reason)
+  = (r.first_name, r.middle_name, r.last_name, r.date_of_birth, r.gender, r.email, r.phone_number, r.address_line1, r.city, r.state, r.postal_code, r.grade, r.board, r.academic_year,
+   r.parent_name, r.parent_email, r.parent_phone, r.emergency_contact_name, r.emergency_contact_number, r.approval_status, r.rejection_reason)
+  WHERE id = p_id;
+END $$;
+REVOKE ALL ON FUNCTION public.registrations_for_review(text), public.review_registration(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.registrations_for_review(text), public.review_registration(uuid, jsonb) TO authenticated;
+
+-- Health details live apart from the student record, because staff read that record and a rule cannot hide one column.
+CREATE TABLE IF NOT EXISTS public.student_health (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id uuid NOT NULL UNIQUE REFERENCES public.students(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+ blood_group text,
+ medical_conditions text,
+ special_requirements text,
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.student_health ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.student_health FROM anon, authenticated;
+GRANT SELECT ON public.student_health TO authenticated;
+GRANT ALL ON public.student_health TO service_role;
+-- Whoever could read these on the student record still can: administrators, the family and the child's teachers. Staff accounts cannot.
+DROP POLICY IF EXISTS "Health details follow the student record, never staff" ON public.student_health;
+CREATE POLICY "Health details follow the student record, never staff" ON public.student_health FOR SELECT TO authenticated USING (
+ (SELECT public.has_role(auth.uid(), 'admin'))
+ OR (NOT EXISTS (SELECT 1 FROM public.staff_members m WHERE m.user_id = auth.uid()) AND EXISTS (SELECT 1 FROM public.students s WHERE s.id = student_health.student_id)));
+
+-- Anything written to the old columns is moved, so approvals and imports keep working as they are.
+CREATE OR REPLACE FUNCTION public.move_health_details() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+ INSERT INTO student_health AS h (student_id, blood_group, medical_conditions, special_requirements)
+  VALUES (NEW.id, NEW.blood_group, NEW.medical_conditions, NEW.special_requirements)
+  ON CONFLICT (student_id) DO UPDATE SET blood_group = coalesce(excluded.blood_group, h.blood_group), medical_conditions = coalesce(excluded.medical_conditions, h.medical_conditions),
+   special_requirements = coalesce(excluded.special_requirements, h.special_requirements), updated_at = now();
+ NEW.blood_group := NULL; NEW.medical_conditions := NULL; NEW.special_requirements := NULL;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.move_health_details() FROM PUBLIC, anon, authenticated;
+-- Named to run last, after the triggers that refuse changes.
+DROP TRIGGER IF EXISTS zz_move_health_details ON public.students;
+CREATE TRIGGER zz_move_health_details BEFORE INSERT OR UPDATE ON public.students FOR EACH ROW
+ WHEN (NEW.blood_group IS NOT NULL OR NEW.medical_conditions IS NOT NULL OR NEW.special_requirements IS NOT NULL) EXECUTE FUNCTION public.move_health_details();
+UPDATE public.students SET medical_conditions = medical_conditions WHERE blood_group IS NOT NULL OR medical_conditions IS NOT NULL OR special_requirements IS NOT NULL;
+SET CONSTRAINTS ALL IMMEDIATE;
 
 CREATE OR REPLACE FUNCTION public.can_view_profile_photo(p_path text, p_owner text)
  RETURNS boolean
@@ -318,7 +390,7 @@ BEGIN
  FOR item IN SELECT * FROM (VALUES
   ('staff_members', '', 'values', 'IUD'), ('user_roles', '', 'values', 'IUD'), ('teachers', '', '', 'IUD'),
   ('students', '', '', 'IUD'), ('parents', '', '', 'IUD'), ('emergency_contacts', '', '', 'IUD'),
-  ('student_registrations', '', '', 'UD'),
+  ('student_registrations', '', '', 'UD'), ('student_health', '', '', 'U'),
   ('classes', '', '', 'IUD'), ('student_classes', '', '', 'IUD'), ('class_changes', '', 'values', 'IUD'),
   ('fee_structures', '', 'values', 'IUD'), ('fee_structure_items', '', 'values', 'IUD'), ('student_fees', '', 'values', 'IUD'),
   ('fee_payments', '', 'values', 'IUD'), ('payment_refunds', '', 'values', 'IUD'),

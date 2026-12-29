@@ -19,7 +19,7 @@ INSERT INTO teachers (id, user_id, full_name, email) VALUES
  (test.id('tch', 1), test.id('user-tara', 0), 'Tara', 'tara@family.test'), (test.id('tch', 2), test.id('user-uma', 0), 'Uma', 'uma@family.test');
 INSERT INTO classes (id, name, teacher_id) VALUES (test.id('cls', 1), 'Family Ten', test.id('tch', 1)), (test.id('cls', 2), 'Family Nine', test.id('tch', 2));
 INSERT INTO student_classes (student_id, class_id) VALUES (test.id('fam', 1), test.id('cls', 1)), (test.id('fam', 2), test.id('cls', 1)), (test.id('fam', 3), test.id('cls', 2));
-INSERT INTO attendance_records (student_id, class_id, attendance_date, status) SELECT test.id('fam', n), test.id('cls', CASE n WHEN 3 THEN 2 ELSE 1 END), current_date, 'present' FROM generate_series(1, 3) n;
+INSERT INTO attendance_records (student_id, class_id, attendance_date, status) SELECT test.id('fam', n), test.id('cls', CASE n WHEN 3 THEN 2 ELSE 1 END), current_date - 2, 'present' FROM generate_series(1, 3) n;
 INSERT INTO fee_structures (id, name, academic_year) VALUES (test.id('plan', 1), 'Tuition', '2026');
 INSERT INTO student_fees (id, student_id, fee_structure_id, academic_year, total_amount, final_amount) SELECT test.id('due', n), test.id('fam', n), test.id('plan', 1), '2026', 1000, 1000 FROM generate_series(1, 3) n;
 INSERT INTO fee_payments (student_id, student_fee_id, amount) SELECT test.id('fam', n), test.id('due', n), 400 FROM generate_series(1, 3) n;

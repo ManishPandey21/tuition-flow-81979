@@ -590,6 +590,54 @@ export type Database = {
         }
         Relationships: []
       }
+      class_changes: {
+        Row: {
+          cancelled: boolean
+          class_date: string
+          class_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          new_date: string | null
+          new_end: string | null
+          new_start: string | null
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled?: boolean
+          class_date: string
+          class_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          new_date?: string | null
+          new_end?: string | null
+          new_start?: string | null
+          note?: string | null
+        }
+        Update: {
+          cancelled?: boolean
+          class_date?: string
+          class_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          new_date?: string | null
+          new_end?: string | null
+          new_start?: string | null
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_changes_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           academic_year: string | null
@@ -2047,8 +2095,11 @@ export type Database = {
       report_cards: {
         Row: {
           academic_year: string
+          attendance: Json | null
           class_rank: number | null
           created_at: string | null
+          date_from: string | null
+          date_to: string | null
           file_path: string | null
           generated_by: string | null
           generated_date: string | null
@@ -2056,7 +2107,9 @@ export type Database = {
           overall_grade: string | null
           overall_percentage: number | null
           principal_remarks: string | null
+          published_at: string | null
           student_id: string
+          subjects: NonNullable<Json>
           teacher_remarks: string | null
           term: string
           updated_at: string | null
@@ -2064,8 +2117,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           academic_year: string
+          attendance?: Json | null
           class_rank?: number | null
           created_at?: string | null
+          date_from?: string | null
+          date_to?: string | null
           file_path?: string | null
           generated_by?: string | null
           generated_date?: string | null
@@ -2073,15 +2129,20 @@ export type Database = {
           overall_grade?: string | null
           overall_percentage?: number | null
           principal_remarks?: string | null
+          published_at?: string | null
           student_id: string
+          subjects?: NonNullable<Json>
           teacher_remarks?: string | null
           term: string
           updated_at?: string | null
         }
         Update: {
           academic_year?: string
+          attendance?: Json | null
           class_rank?: number | null
           created_at?: string | null
+          date_from?: string | null
+          date_to?: string | null
           file_path?: string | null
           generated_by?: string | null
           generated_date?: string | null
@@ -2089,7 +2150,9 @@ export type Database = {
           overall_grade?: string | null
           overall_percentage?: number | null
           principal_remarks?: string | null
+          published_at?: string | null
           student_id?: string
+          subjects?: NonNullable<Json>
           teacher_remarks?: string | null
           term?: string
           updated_at?: string | null
@@ -2271,6 +2334,7 @@ export type Database = {
       }
       school_events: {
         Row: {
+          alerted_at: string | null
           audience: string | null
           class_id: string | null
           created_at: string | null
@@ -2285,6 +2349,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alerted_at?: string | null
           audience?: string | null
           class_id?: string | null
           created_at?: string | null
@@ -2298,6 +2363,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          alerted_at?: string | null
           audience?: string | null
           class_id?: string | null
           created_at?: string | null
@@ -3308,6 +3374,7 @@ export type Database = {
           run_id: string
         }[]
       }
+      clock: { Args: { p_time: string }; Returns: string }
       conversation_people: {
         Args: { p_conversation: string }
         Returns: {
@@ -3384,6 +3451,15 @@ export type Database = {
       }
       next_report_run: { Args: { p_type: string }; Returns: string }
       normalize_contact_phone: { Args: { p: string }; Returns: string }
+      notify_class: {
+        Args: {
+          p_class: string
+          p_key: string
+          p_message: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       notify_family: {
         Args: {
           p_delay?: string
@@ -3436,7 +3512,21 @@ export type Database = {
           user_id: string
         }[]
       }
+      prepare_report_cards: {
+        Args: {
+          p_class: string
+          p_from: string
+          p_term: string
+          p_to: string
+          p_year: string
+        }
+        Returns: number
+      }
       profile_photo_path: { Args: { p_reference: string }; Returns: string }
+      publish_report_cards: {
+        Args: { p_cards: string[]; p_publish: boolean }
+        Returns: number
+      }
       receipt_series: {
         Args: { p_amount: number; p_paid_at: string }
         Returns: string
@@ -3472,6 +3562,7 @@ export type Database = {
         Returns: Record<string, unknown>
       }
       run_alerts: { Args: Record<PropertyKey, never>; Returns: undefined }
+      run_event_alerts: { Args: Record<PropertyKey, never>; Returns: undefined }
       run_report: {
         Args: { p_filters?: Json; p_report: string }
         Returns: Json

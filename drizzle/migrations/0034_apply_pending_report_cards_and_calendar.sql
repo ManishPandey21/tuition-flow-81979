@@ -1,0 +1,1 @@
+-- Apply the pending 0033_report_cards_and_calendar migration exactly as written; no additional statements.

@@ -28,6 +28,8 @@ import {
   Megaphone,
   WifiOff,
   BookMarked,
+  Dumbbell,
+  HeartHandshake,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -104,6 +106,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           ...baseNav,
           { icon: FileText, label: "Assignments", path: `/student/assignments` },
           { icon: Calendar, label: "Calendar", path: `/calendar` },
+          { icon: Dumbbell, label: "Practice", path: `/student/practice` },
           { icon: BarChart3, label: "Performance", path: `/student/performance` },
           { icon: Award, label: "Report Cards", path: `/student/reports` },
           { icon: UserCircle, label: "My Profile", path: `/profile/student` },
@@ -117,6 +120,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: Award, label: "Tests", path: `/teacher/tests` },
           { icon: ClipboardCheck, label: "Attendance", path: `/teacher/attendance` },
           { icon: Calendar, label: "Calendar", path: `/calendar` },
+          { icon: HeartHandshake, label: "Student Progress", path: `/student-progress` },
           { icon: BarChart3, label: "Class Analytics", path: `/teacher/class-analytics` },
           { icon: BookMarked, label: "Report Cards", path: `/report-cards` },
           { icon: UserCircle, label: "My Profile", path: `/profile/teacher` },
@@ -146,6 +150,7 @@ const DashboardLayout = ({ children, role, user }: DashboardLayoutProps) => {
           { icon: Award, label: "Tests", path: `/admin/tests` },
           { icon: Calendar, label: "Calendar", path: `/calendar` },
           { icon: FileText, label: "Report Cards", path: `/report-cards` },
+          { icon: HeartHandshake, label: "Student Progress", path: `/student-progress` },
           { icon: BarChart3, label: "Reports", path: `/admin/reports` },
           { icon: BookMarked, label: "Curriculum", path: `/admin/curriculum` },
           { icon: MessageSquare, label: "Messages", path: `/messages` },

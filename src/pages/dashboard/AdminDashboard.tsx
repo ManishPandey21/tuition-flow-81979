@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
+import { EarlyWarningsCard } from "@/components/progress/EarlyWarningsCard";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, BookOpen, GraduationCap, BarChart3, IndianRupee, TrendingUp, AlertCircle, CheckCircle, Calendar, FileText, Settings, UserCog, Download, Bell, Mail } from "lucide-react";
@@ -483,6 +484,8 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
         </div>
+
+        <EarlyWarningsCard />
 
         {/* Quick Actions */}
         <Card className="shadow-soft">

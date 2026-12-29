@@ -1,11 +1,14 @@
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { TrendingUp, TrendingDown, Award, AlertCircle } from "lucide-react";
+import { TrendingUp, TrendingDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TopicProgress, useTopics } from "@/components/progress/TopicProgress";
 import { Badge } from "@/components/ui/badge";
 import { loadMarkedResults, type MarkedResult } from "@/lib/testResults";
 
@@ -14,7 +17,6 @@ interface SubjectStats {
   averageScore: number;
   testsCount: number;
   trend: number;
-  weakTopics: string[];
 }
 
 export default function PerformanceAnalytics() {
@@ -26,6 +28,9 @@ export default function PerformanceAnalytics() {
     totalTests: 0,
     improvement: 0,
   });
+  const [studentId, setStudentId] = useState<string>();
+  const { data: topics = [] } = useTopics(studentId);
+  const weakTopics = topics.filter(({ level }) => level === "needs_work").length;
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -45,26 +50,20 @@ export default function PerformanceAnalytics() {
         .single();
 
       if (!student) return;
+      setStudentId(student.id);
 
       const allPerformance = await loadMarkedResults({ studentIds: [student.id] });
       setPerformanceData(allPerformance);
 
       // Calculate subject-wise stats
-      const subjectMap = new Map<string, { scores: number[]; topics: Map<string, number[]> }>();
+      const subjectMap = new Map<string, { scores: number[] }>();
       
       allPerformance.forEach((perf) => {
         if (!subjectMap.has(perf.subject)) {
-          subjectMap.set(perf.subject, { scores: [], topics: new Map() });
+          subjectMap.set(perf.subject, { scores: [] });
         }
         const subjectData = subjectMap.get(perf.subject)!;
         subjectData.scores.push(perf.percentage);
-        
-        if (perf.topic) {
-          if (!subjectData.topics.has(perf.topic)) {
-            subjectData.topics.set(perf.topic, []);
-          }
-          subjectData.topics.get(perf.topic)!.push(perf.percentage);
-        }
       });
 
       const subjectStatsArray: SubjectStats[] = [];
@@ -77,20 +76,11 @@ export default function PerformanceAnalytics() {
             (firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length)
           : 0;
 
-        const weakTopics: string[] = [];
-        data.topics.forEach((scores, topic) => {
-          const topicAvg = scores.reduce((a, b) => a + b, 0) / scores.length;
-          if (topicAvg < 60) {
-            weakTopics.push(topic);
-          }
-        });
-
         subjectStatsArray.push({
           subject,
           averageScore: average,
           testsCount: data.scores.length,
           trend,
-          weakTopics,
         });
       });
 
@@ -209,7 +199,7 @@ export default function PerformanceAnalytics() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {subjectStats.reduce((count, s) => count + s.weakTopics.length, 0)}
+              {weakTopics}
             </div>
             <p className="text-xs text-muted-foreground">Topics need attention</p>
           </CardContent>
@@ -220,7 +210,7 @@ export default function PerformanceAnalytics() {
         <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="trends">Performance Trends</TabsTrigger>
           <TabsTrigger value="subjects">Subject Analysis</TabsTrigger>
-          <TabsTrigger value="weak-areas">Weak Areas</TabsTrigger>
+          <TabsTrigger value="topics">Topics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="trends">
@@ -323,55 +313,16 @@ export default function PerformanceAnalytics() {
           </div>
         </TabsContent>
 
-        <TabsContent value="weak-areas">
+        <TabsContent value="topics">
           <Card>
-            <CardHeader>
-              <CardTitle>Areas Needing Attention</CardTitle>
-              <CardDescription>Topics and subjects where you can improve</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                {subjectStats
-                  .filter((s) => s.weakTopics.length > 0 || s.averageScore < 60)
-                  .map((stat) => (
-                    <div key={stat.subject} className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <AlertCircle className="h-5 w-5 text-orange-700" />
-                          <h3 className="font-semibold">{stat.subject}</h3>
-                        </div>
-                        <Badge variant={stat.averageScore < 50 ? "destructive" : "secondary"}>
-                          {stat.averageScore.toFixed(1)}% avg
-                        </Badge>
-                      </div>
-                      {stat.weakTopics.length > 0 && (
-                        <div>
-                          <p className="text-sm text-muted-foreground mb-2">Weak Topics:</p>
-                          <div className="flex flex-wrap gap-2">
-                            {stat.weakTopics.map((topic) => (
-                              <Badge key={topic} variant="outline">
-                                {topic}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      <p className="text-sm text-muted-foreground">
-                        Recommendation: Focus on practice and review for these topics
-                      </p>
-                    </div>
-                  ))}
-                {subjectStats.filter((s) => s.weakTopics.length > 0 || s.averageScore < 60).length === 0 && (
-                  <div className="text-center py-8">
-                    <Award className="h-12 w-12 mx-auto mb-4 text-green-700" />
-                    <h3 className="font-semibold text-lg mb-2">Great Job!</h3>
-                    <p className="text-muted-foreground">
-                      You're performing well across all subjects. Keep up the excellent work!
-                    </p>
-                  </div>
-                )}
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+              <div className="space-y-1.5">
+                <CardTitle>Your topics</CardTitle>
+                <CardDescription>Weakest first, from tests and practice</CardDescription>
               </div>
-            </CardContent>
+              <Button asChild size="sm"><Link to="/student/practice">Practise</Link></Button>
+            </CardHeader>
+            <CardContent><TopicProgress studentId={studentId} /></CardContent>
           </Card>
         </TabsContent>
       </Tabs>

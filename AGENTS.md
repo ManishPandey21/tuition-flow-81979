@@ -68,3 +68,7 @@
 - Keep the words of private messages out of alerts and emails.
 - Build every calendar and timetable view through `loadAgenda`, which puts weekly class times, `class_changes`, events, tests and homework on their days. Move or cancel one class with a `class_changes` row; change `classes` only when the weekly times change. The database alerts the families.
 - Figures on report cards are written only by `prepare_report_cards` and shown to families only by `publish_report_cards`; staff write remarks, and a published card is locked until it is taken back.
+- Practice lives in `practice_sessions` and `practice_answers`, reached only through `start_practice`, `get_practice`, `answer_practice` and `my_practice`. Never store it as a test submission or mix it into marks, averages or report cards.
+- Practice shows answers, so offer only questions that pass `can_practise`: markable, `for_practice`, and not in a test that is a draft, scheduled or still open.
+- Judge a topic only through `topic_levels` (test questions, one-topic paper tests and counted practice; a repeat within 7 days is not counted), and name its levels with `LEVELS` in `src/lib/practice.ts`.
+- Keep the early warning rules in `warning_signs` and their plain wording in `EarlyWarnings.tsx` the same. The list and `student_follow_ups` are for administrators and the student's teachers, never families.

@@ -44,3 +44,11 @@ Deno.test('only the missing wordings are sent to Meta', () => run({ approved: al
   const asked = sent.filter(({ url, method }) => url.pathname.endsWith('/message_templates') && method === 'POST').map(({ body }) => [body.name, body.category]);
   assertEquals(asked, [[all[3], 'UTILITY']]);
 }));
+
+Deno.test('a number is registered with a six-digit PIN that is not logged', () => run({}, async (sent) => {
+  assertEquals((await ask({ action: 'register', pin: '12345' })).status, 400);
+  assertEquals((await ask({ action: 'register', pin: '123456' })).status, 200);
+  const asked = sent.filter(({ url }) => url.hostname === 'graph.facebook.com');
+  assertEquals(asked.map(({ url, body }) => [url.pathname.endsWith('/11111/register'), body]), [[true, { messaging_product: 'whatsapp', pin: '123456' }]]);
+  assertEquals(sent.some(({ url, body }) => url.pathname.startsWith('/rest/') && JSON.stringify(body).includes('123456')), false);
+}));

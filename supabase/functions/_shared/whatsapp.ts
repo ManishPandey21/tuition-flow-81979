@@ -52,6 +52,8 @@ const REASONS: Record<number, string> = {
   10: 'The access token does not have permission to send messages.', 200: 'The access token does not have permission to send messages.',
   368: 'Meta has restricted this WhatsApp account.', 131031: 'Meta has locked this WhatsApp account.', 131042: 'Meta needs a working payment method for this WhatsApp account.',
   133010: 'The phone number is not registered with WhatsApp yet.',
+  133005: 'That is not the PIN set for this number.', 133008: 'Too many wrong PINs. Wait before trying again.', 133009: 'The PIN was tried too quickly. Wait before trying again.',
+  133016: 'This number was registered too often. Try again in three days.',
   131026: 'The number cannot receive WhatsApp messages.', 131050: 'The parent has blocked these messages in WhatsApp.',
   132001: 'Meta has not approved this message wording yet.', 132015: 'Meta has paused this message wording.', 132016: 'Meta has switched off this message wording.',
   131048: 'Meta is limiting messages from this number.', 130429: 'Too many messages were sent at once.', 131056: 'Too many messages went to one number.',
@@ -59,7 +61,7 @@ const REASONS: Record<number, string> = {
 const ACCOUNT_WIDE = new Set([0, 10, 190, 200, 368, 131031, 131042, 133010]);
 const HOPELESS = new Set([100, 131008, 131009, 131026, 131050, 132000, 132012, 132018]);
 
-export const reasonFor = (code: number | null) => REASONS[code ?? -1] ?? (code === null ? 'Meta could not be reached.' : `Meta refused the message (code ${code}).`);
+export const reasonFor = (code: number | null) => REASONS[code ?? -1] ?? (code === null ? 'Meta could not be reached.' : `Meta refused the request (code ${code}).`);
 
 export type SendResult = { outcome: 'sent'; messageId: string } | { outcome: 'retry' | 'hold' | 'failed'; error: string };
 

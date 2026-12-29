@@ -39,6 +39,7 @@ const WhatsAppSettings = () => {
   const queryClient = useQueryClient();
   const [typed, setTyped] = useState<{ phoneNumberId?: string; businessAccountId?: string; accessToken?: string; appSecret?: string }>({});
   const [testNumber, setTestNumber] = useState("+91");
+  const [pin, setPin] = useState("");
   const [checked, setChecked] = useState<Checked | null>(null);
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["whatsapp-settings"], queryFn: () => ask<Saved>({ action: "read" }) });
 
@@ -96,6 +97,16 @@ const WhatsAppSettings = () => {
             {data.on && dirty && <p className="text-sm text-muted-foreground">Saving switches WhatsApp alerts off until you switch them on again.</p>}
             <Button type="submit" disabled={run.isPending || !dirty}>Save</Button>
           </form>
+          {data.saved && (
+            <form className="mt-6 space-y-2 border-t pt-4" autoComplete="off" onSubmit={(event) => { event.preventDefault(); act({ action: "register", pin }, "Number registered"); setPin(""); }}>
+              <Label htmlFor="wa-pin">Register the number with a 6-digit PIN</Label>
+              <div className="flex flex-wrap gap-3">
+                <Input id="wa-pin" type="password" inputMode="numeric" autoComplete="new-password" className="min-w-0 flex-1" required pattern="\d{6}" maxLength={6} title="Six digits" aria-describedby="wa-pin-about" value={pin} onChange={(event) => setPin(event.target.value)} />
+                <Button type="submit" variant="outline" disabled={!ready}>Register number</Button>
+              </div>
+              <p id="wa-pin-about" className="text-sm text-muted-foreground">Needed once for a new number. Choose the PIN yourself and keep it, because Meta may ask for it again. The site does not save it.</p>
+            </form>
+          )}
         </CardContent>
       </Card>
 
@@ -104,7 +115,7 @@ const WhatsAppSettings = () => {
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>2. Connect delivery news</CardTitle><Badge variant="secondary">{data.webhookConfirmed ? "Connected" : "Not connected"}</Badge></div>
-              <CardDescription>In your Meta app, open WhatsApp, Configuration, and paste these two under Webhook. Then subscribe to “messages”. This is how a parent's STOP reaches the site.</CardDescription>
+              <CardDescription>In your Meta app, open the WhatsApp use case, then Configuration, and paste these two under Webhook. Then subscribe to “messages”. This is how a parent's STOP reaches the site.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Fixed id="wa-callback" label="Callback URL" value={data.webhookUrl} />

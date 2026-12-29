@@ -9,6 +9,7 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('read') }),
   z.object({ action: z.literal('save'), phoneNumberId: id, businessAccountId: id, accessToken: secret.optional(), appSecret: secret.optional() }),
   z.object({ action: z.literal('check') }),
+  z.object({ action: z.literal('register'), pin: z.string().regex(/^\d{6}$/) }),
   z.object({ action: z.literal('request-approval') }),
   z.object({ action: z.literal('send-test'), number: z.string().trim().regex(/^\+[1-9]\d{9,14}$/) }),
   z.object({ action: z.literal('activate'), on: z.boolean() }),
@@ -85,6 +86,13 @@ export const handler = async (req: Request): Promise<Response> => {
 
     const account = saved && await whatsAppAccount(client);
     if (!account) return reply({ error: 'Save your WhatsApp details first' }, 400);
+    if (body.action === 'register') {
+      // Meta sends nothing from a number until this has been done once. The PIN is passed on and never saved.
+      const registered = await askMeta(account, `${account.phoneNumberId}/register`, { messaging_product: 'whatsapp', pin: body.pin });
+      if (!registered.ok) return reply({ error: reasonFor(registered.code) }, 400);
+      await log('register_whatsapp_number', 'WhatsApp number registered with Meta');
+      return reply({ success: true });
+    }
     if (body.action === 'send-test') {
       const { data: claimed, error: claimError } = await client.rpc('claim_messaging_settings_test', { p_kind: 'whatsapp' });
       if (claimError) throw claimError;

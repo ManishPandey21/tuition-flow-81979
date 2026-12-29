@@ -85,3 +85,5 @@
 - A doubt is answered while its latest reply is from staff; the database sets `answered_at` and fills in who asked or replied. Only staff and the student who asked may reply.
 - Class staff rights for the library and doubts go through `can_manage_class`. Materials with no class belong to administrators.
 - `/library?topic=<curriculum_topics.id>` and `/library?subject=<name>` open the library at one place.
+- WhatsApp alerts go only to parents who agreed in `phone_alert_consents` for the number still on their record, only while `alert_settings.phone_on` is true, and only for types with a phone default in `alert_types()`. The `whatsapp-settings` function alone turns that switch, after checking the approved wordings and the STOP connection; never write either from the browser.
+- Name the provider, its message wordings and its error codes only in `_shared/whatsapp.ts`. Changing a wording there needs a new template name, because Meta approves each one. Never log a phone number or a message.

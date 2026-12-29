@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 
 const FAMILY = ["parent", "student"];
-const CHOICES: { type: string; label: string; about: string; roles: string[] }[] = [
+export const CHOICES: { type: string; label: string; about: string; roles: string[] }[] = [
   { type: "absence", label: "Absence", about: "When your child is marked absent, about half an hour later", roles: ["parent"] },
   { type: "fee", label: "Fees", about: "Once before a fee is due, and once if it is late", roles: ["parent"] },
   { type: "result", label: "Results", about: "When a test has been marked or a report card is ready", roles: FAMILY },

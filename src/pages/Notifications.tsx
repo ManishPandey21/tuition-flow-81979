@@ -1,5 +1,6 @@
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { AlertChoices } from "@/components/alerts/AlertChoices";
+import { PhoneAlerts } from "@/components/alerts/PhoneAlerts";
 import { AlertList } from "@/components/alerts/AlertList";
 import { usePortalRole } from "@/components/RequireRole";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,10 @@ const Notifications = () => {
                 : <AlertList alerts={alerts} onOpen={(alert) => { if (!alert.is_read) markRead({ ids: [alert.id] }); }} />}
             </CardContent>
           </Card>
-          <AlertChoices />
+          <div className="space-y-6">
+            {role === "parent" && <PhoneAlerts />}
+            <AlertChoices />
+          </div>
         </div>
       </div>
     </DashboardLayout>

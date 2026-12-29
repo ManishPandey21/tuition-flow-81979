@@ -16,6 +16,7 @@ const RECORDS: Record<string, { one: string; many: string; group: string }> = {
   student: { one: "a student", many: "students", group: "Students" },
   parents: { one: "a parent", many: "parents", group: "Students" },
   student_health: { one: "health details", many: "students' health details", group: "Students" },
+  student_follow_ups: { one: "a follow-up note", many: "follow-up notes", group: "Students" },
   emergency_contacts: { one: "an emergency contact", many: "emergency contacts", group: "Students" },
   student_registrations: { one: "a registration", many: "registrations", group: "Students" },
   student_registration: { one: "a registration", many: "registrations", group: "Students" },

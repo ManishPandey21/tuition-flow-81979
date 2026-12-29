@@ -1950,6 +1950,89 @@ export type Database = {
         }
         Relationships: []
       }
+      practice_answers: {
+        Row: {
+          answered_at: string | null
+          counted: boolean
+          is_correct: boolean | null
+          position: number
+          question_id: string | null
+          selected: string | null
+          session_id: string
+          subject: string
+          topic: string
+        }
+        Insert: {
+          answered_at?: string | null
+          counted?: boolean
+          is_correct?: boolean | null
+          position: number
+          question_id?: string | null
+          selected?: string | null
+          session_id: string
+          subject: string
+          topic: string
+        }
+        Update: {
+          answered_at?: string | null
+          counted?: boolean
+          is_correct?: boolean | null
+          position?: number
+          question_id?: string | null
+          selected?: string | null
+          session_id?: string
+          subject?: string
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_answers_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "practice_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          student_id: string
+          subject: string
+          topic: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          student_id: string
+          subject: string
+          topic?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          student_id?: string
+          subject?: string
+          topic?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       questions: {
         Row: {
           answer_image_url: string | null
@@ -1959,6 +2042,7 @@ export type Database = {
           created_by: string | null
           difficulty_level: string | null
           explanation: string | null
+          for_practice: boolean
           grade: string | null
           id: string
           image_url: string | null
@@ -1979,6 +2063,7 @@ export type Database = {
           created_by?: string | null
           difficulty_level?: string | null
           explanation?: string | null
+          for_practice?: boolean
           grade?: string | null
           id?: string
           image_url?: string | null
@@ -1998,6 +2083,7 @@ export type Database = {
           created_by?: string | null
           difficulty_level?: string | null
           explanation?: string | null
+          for_practice?: boolean
           grade?: string | null
           id?: string
           image_url?: string | null
@@ -2940,6 +3026,41 @@ export type Database = {
           },
         ]
       }
+      student_follow_ups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string
+          signs: string[]
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note: string
+          signs?: string[]
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          signs?: string[]
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_follow_ups_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           address: string | null
@@ -3364,6 +3485,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      answer_practice: {
+        Args: {
+          p_question: string
+          p_selected?: string
+          p_session: string
+        }
+        Returns: Json
+      }
       apply_late_fees: { Args: Record<PropertyKey, never>; Returns: number }
       assign_fee_plan: {
         Args: {
@@ -3467,6 +3596,12 @@ export type Database = {
           run_id: string
         }[]
       }
+      class_topics: {
+        Args: {
+          p_class: string
+        }
+        Returns: Json
+      }
       clock: { Args: { p_time: string }; Returns: string }
       conversation_people: {
         Args: { p_conversation: string }
@@ -3495,9 +3630,30 @@ export type Database = {
         }
         Returns: Json
       }
+      early_warnings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          classes: string | null
+          follow_up: Json
+          full_name: string
+          grade: string | null
+          handled: boolean
+          level: string
+          signs: Json
+          student_code: string | null
+          student_id: string
+        }[]
+      }
       family_can_read_test: { Args: { p_test: string }; Returns: boolean }
       finish_alert_emails: {
         Args: { p_no_address: string[]; p_retry: string[]; p_sent: string[] }
+        Returns: undefined
+      }
+      follow_up_student: {
+        Args: {
+          p_note: string
+          p_student: string
+        }
         Returns: undefined
       }
       generate_monthly_student_charges: {
@@ -3506,6 +3662,12 @@ export type Database = {
       }
       generate_student_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_branding_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_practice: {
+        Args: {
+          p_session: string
+        }
+        Returns: Json
+      }
       get_test_questions: {
         Args: { p_test: string }
         Returns: {
@@ -3540,6 +3702,18 @@ export type Database = {
         Returns: {
           email: boolean
           type: string
+        }[]
+      }
+      my_practice: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          answered: number
+          correct: number
+          created_at: string
+          id: string
+          subject: string
+          topic: string | null
+          total: number
         }[]
       }
       next_report_run: { Args: { p_type: string }; Returns: string }
@@ -3662,6 +3836,15 @@ export type Database = {
       }
       rupees: { Args: { p_amount: number }; Returns: string }
       short_date: { Args: { p_date: string }; Returns: string }
+      start_practice: {
+        Args: {
+          p_again?: string
+          p_count?: number
+          p_subject: string
+          p_topic?: string
+        }
+        Returns: string
+      }
       registrations_for_review: {
         Args: { p_status?: string }
         Returns: Database["public"]["Tables"]["student_registrations"]["Row"][]
@@ -3695,6 +3878,22 @@ export type Database = {
       teacher_has_students_in_class: {
         Args: { student_id_param: string; user_id_param: string }
         Returns: boolean
+      }
+      topic_progress: {
+        Args: {
+          p_student: string
+        }
+        Returns: {
+          available: number
+          last_on: string | null
+          level: string
+          percentage: number | null
+          practice_percentage: number | null
+          questions: number
+          subject: string
+          test_percentage: number | null
+          topic: string
+        }[]
       }
       user_is_conversation_participant: {
         Args: { _conversation_id: string; _user_id: string }

@@ -33,6 +33,9 @@ const StudentProfile = React.lazy(() => import("./pages/profile/StudentProfile")
 const TeacherProfile = React.lazy(() => import("./pages/profile/TeacherProfile"));
 const TakeTest = React.lazy(() => import("./pages/student/TakeTest"));
 const StudentPerformanceAnalytics = React.lazy(() => import("./pages/student/PerformanceAnalytics"));
+const Practice = React.lazy(() => import("./pages/student/Practice"));
+const PracticeSession = React.lazy(() => import("./pages/student/PracticeSession"));
+const StudentProgress = React.lazy(() => import("./pages/StudentProgress"));
 const TestResults = React.lazy(() => import("./pages/teacher/TestResults"));
 const GradeSubmission = React.lazy(() => import("./pages/teacher/GradeSubmission"));
 const OfflineScoreEntry = React.lazy(() => import("./pages/teacher/OfflineScoreEntry"));
@@ -103,6 +106,8 @@ const AppContent = () => {
             <Route path="/dashboard/student" element={<StudentDashboard />} />
             <Route path="/profile/student" element={<StudentProfile />} />
             <Route path="/student/test/:testId" element={<TakeTest />} />
+            <Route path="/student/practice" element={<Practice />} />
+            <Route path="/student/practice/:sessionId" element={<PracticeSession />} />
             <Route path="/student/reports" element={<ReportCards />} />
             <Route path="/student/performance" element={<StudentPerformanceAnalytics />} />
             <Route path="/student/assignments" element={<StudentAssignments />} />
@@ -149,6 +154,7 @@ const AppContent = () => {
             <Route path="/staff/attendance" element={<StaffAttendance />} />
           </Route>
           <Route element={<RequireRole roles={["teacher", "admin"]} />}>
+            <Route path="/student-progress" element={<StudentProgress />} />
             <Route path="/report-cards" element={<ReportCardBuilder />} />
             <Route path="/teacher/test-results/:testId" element={<TestResults />} />
             <Route path="/teacher/test-results/:testId/submission/:submissionId" element={<GradeSubmission />} />

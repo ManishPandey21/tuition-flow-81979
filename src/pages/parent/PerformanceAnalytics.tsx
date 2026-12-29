@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TopicProgress } from "@/components/progress/TopicProgress";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
@@ -215,6 +216,14 @@ export default function PerformanceAnalytics() {
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
+          </Card>
+
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Topic by topic</CardTitle>
+              <CardDescription>Weakest first, from tests and practice</CardDescription>
+            </CardHeader>
+            <CardContent><TopicProgress studentId={selectedChildId ?? undefined} /></CardContent>
           </Card>
 
           <Card className="mb-6">

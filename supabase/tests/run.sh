@@ -39,4 +39,5 @@ done
 "${psql[@]}" -f "$root/supabase/tests/staff_and_activity.sql"
 "${psql[@]}" -f "$root/supabase/tests/practice_and_warnings.sql"
 "${psql[@]}" -f "$root/supabase/tests/study_library_and_doubts.sql"
+"${psql[@]}" -f "$root/supabase/tests/phone_alerts.sql"
 echo "Access rule tests passed"

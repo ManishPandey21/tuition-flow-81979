@@ -29,3 +29,10 @@ verify_jwt = false
 
 [functions.send-alert-emails]
 verify_jwt = false
+
+
+[functions.send-phone-alerts]
+verify_jwt = false
+
+[functions.whatsapp-webhook]
+verify_jwt = false

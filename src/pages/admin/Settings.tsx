@@ -15,6 +15,7 @@ import { Building2, Upload, Lock, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import BrandingUpload from "@/components/admin/settings/BrandingUpload";
 import PhoneLoginSettings from "@/components/admin/settings/PhoneLoginSettings";
+import WhatsAppSettings from "@/components/admin/settings/WhatsAppSettings";
 import AlertEmailSettings from "@/components/admin/settings/AlertEmailSettings";
 import AiDraftSettings from "@/components/admin/settings/AiDraftSettings";
 import EmailDeliverySettings from "@/components/admin/settings/EmailDeliverySettings";
@@ -50,7 +51,7 @@ interface BrandingSettings {
 const Settings = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedTab = ["general", "sms", "email", "ai"].includes(searchParams.get("tab") || "") ? searchParams.get("tab") || "general" : "general";
+  const selectedTab = ["general", "sms", "whatsapp", "email", "ai"].includes(searchParams.get("tab") || "") ? searchParams.get("tab") || "general" : "general";
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -308,13 +309,15 @@ const Settings = () => {
         </div>
 
         <Tabs value={selectedTab} onValueChange={tab => setSearchParams({ tab })}>
-        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="sms">SMS Settings</TabsTrigger>
+          <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
           <TabsTrigger value="email">Email Settings</TabsTrigger>
           <TabsTrigger value="ai">AI Drafts</TabsTrigger>
         </TabsList>
         <TabsContent value="sms"><PhoneLoginSettings /></TabsContent>
+        <TabsContent value="whatsapp"><WhatsAppSettings /></TabsContent>
         <TabsContent value="email"><AlertEmailSettings /><EmailDeliverySettings /></TabsContent>
         <TabsContent value="ai"><AiDraftSettings /></TabsContent>
         <TabsContent value="general" className="space-y-6">

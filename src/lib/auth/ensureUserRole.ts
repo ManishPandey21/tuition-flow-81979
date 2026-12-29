@@ -1,9 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 
-export type AppRole = "student" | "teacher" | "parent" | "admin";
+export type AppRole = "student" | "teacher" | "parent" | "admin" | "staff";
 
-const VALID_ROLES: readonly AppRole[] = ["student", "teacher", "parent", "admin"];
+const VALID_ROLES: readonly AppRole[] = ["student", "teacher", "parent", "admin", "staff"];
 
 const normalizeRole = (role?: string | null): AppRole | undefined => {
   if (!role) return undefined;

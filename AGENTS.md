@@ -68,3 +68,8 @@
 - Keep the words of private messages out of alerts and emails.
 - Build every calendar and timetable view through `loadAgenda`, which puts weekly class times, `class_changes`, events, tests and homework on their days. Move or cancel one class with a `class_changes` row; change `classes` only when the weekly times change. The database alerts the families.
 - Figures on report cards are written only by `prepare_report_cards` and shown to families only by `publish_report_cards`; staff write remarks, and a published card is locked until it is taken back.
+- Staff accounts hold the `staff` role and open only the areas in `staff_members.permissions`. Check them with `staff_can('area')` (administrators pass too), or `staff_member_can` in functions through `isPrivilegedCaller`; never give staff the teacher or admin role, and never add a delete, refund, discount or settings right for them.
+- The database writes the activity log itself through `record_activity`; never insert into `audit_logs` from the browser. When adding a table people change, attach its triggers with the columns to log, and leave out secrets, private messages and health details.
+- Functions that change records with the service key send the signed-in person's id in `x-acting-user`, or the log cannot say who did it.
+- Health details live in `student_health`, which staff accounts can never read; a trigger moves anything written to the old columns on `students`. Never show them on a staff page or copy them into a table staff can read.
+- Read waiting registrations through `registrations_for_review` and correct or reject them through `review_registration`; staff have no access to `student_registrations`, which holds health notes and email confirmation codes.

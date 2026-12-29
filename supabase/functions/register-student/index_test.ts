@@ -2,6 +2,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.190.0/testing/asse
 import { json, withFakes } from "../_shared/testing.ts";
 import { handler } from "./index.ts";
 import { handler as teacherHandler } from "../register-teacher/index.ts";
+import { handler as staffHandler } from "../register-staff/index.ts";
 
 const studentId = "00000000-0000-4000-8000-000000000001";
 const input = { studentEmail: "asha@example.test", studentFullName: "Asha", studentId, parentEmail: "Mum@example.test", parentFullName: "Mum" };
@@ -75,7 +76,7 @@ Deno.test("a mail failure is reported while the accounts stay", options, async (
 });
 
 Deno.test("only an administrator can register people", options, async () => {
-  for (const run of [handler, teacherHandler]) {
+  for (const run of [handler, teacherHandler, staffHandler]) {
     const { status, calls } = await register({ admin: false }, run);
     assertEquals(status, 403);
     assertEquals(calls("POST", "/auth/v1/admin/users").length, 0);
@@ -86,4 +87,20 @@ Deno.test("a new teacher gets a password by email", options, async () => {
   const { status, result, mails, calls } = await register({}, teacherHandler, { email: "tara@example.test", fullName: "Tara", teacherId: studentId });
   assertEquals([status, result.emailed, mails.length], [200, true, 1]);
   assertEquals(calls("PATCH", "/rest/v1/teachers")[0].body.user_id, "00000000-0000-4000-9000-000000000001");
+});
+
+const devi = { email: "devi@example.test", fullName: "Devi", jobTitle: "Front desk", permissions: ["fees", "students"] };
+
+Deno.test("a new staff account has only the staff role and the chosen areas", options, async () => {
+  const { status, result, mails, calls } = await register({}, staffHandler, devi);
+  assertEquals([status, result.emailed, mails.length], [200, true, 1]);
+  assertEquals(calls("POST", "/rest/v1/user_roles")[0].body.map?.(({ role }: any) => role) ?? JSON.parse(calls("POST", "/rest/v1/user_roles")[0].body).map(({ role }: any) => role), ["staff"]);
+  const [saved] = calls("POST", "/rest/v1/staff_members");
+  assertEquals([saved.body.permissions, saved.body.job_title], [["fees", "students"], "Front desk"]);
+  assertEquals(saved.headers.get("x-acting-user"), "admin");
+});
+
+Deno.test("staff accounts need a known area and an unused email", options, async () => {
+  for (const permissions of [[], ["everything"]]) assertEquals((await register({}, staffHandler, { ...devi, permissions })).status, 400);
+  assertEquals((await register({ accounts: [{ id: "x", email: devi.email, role: "parent" }] }, staffHandler, devi)).status, 409);
 });

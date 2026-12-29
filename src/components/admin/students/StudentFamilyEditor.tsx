@@ -13,7 +13,7 @@ import { toast } from "@/hooks/use-toast";
 
 type Student = Tables<"students">;
 type Parent = Tables<"parents">;
-export function StudentFamilyEditor({ studentId, onClose, onSaved }: { studentId: string; onClose: () => void; onSaved: () => void }) {
+export function StudentFamilyEditor({ studentId, onClose, onSaved, contactsOnly = false }: { studentId: string; contactsOnly?: boolean; onClose: () => void; onSaved: () => void }) {
   const [student, setStudent] = useState<Student | null>(null);
   const [parents, setParents] = useState<Parent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,12 +46,12 @@ export function StudentFamilyEditor({ studentId, onClose, onSaved }: { studentId
       const common = { full_name: record.full_name.trim(), phone: phone || null, notification_email: record.notification_email?.trim() || null };
       const result = parent
         ? await supabase.from("parents").update({ ...common, whatsapp_number: parent.whatsapp_number?.trim() || null }).eq("id", parent.id).eq("student_id", studentId).select("id").single()
-        : await supabase.from("students").update({ ...common, date_of_birth: student.date_of_birth || null, address: student.address?.trim() || null, grade: student.grade?.trim() || null, board: student.board?.trim() || null }).eq("id", studentId).select("id").single();
+        : await supabase.from("students").update({ ...common, date_of_birth: student.date_of_birth || null, address: student.address?.trim() || null, ...(contactsOnly ? {} : { grade: student.grade?.trim() || null, board: student.board?.trim() || null }) }).eq("id", studentId).select("id").single();
       if (result.error) throw result.error;
       await cache.invalidateQueries();
       onSaved();
       toast({ title: parent ? "Parent details saved" : "Student details saved" });
-    } catch { setError("Unable to save details. Check your administrator access and try again."); }
+    } catch { setError("Unable to save details. Check the details and try again."); }
     finally { setBusy(false); }
   };
   const field = (id: string, label: string, value: string | null, change: (v: string) => void, type = "text", required = false) => <div className="space-y-2"><Label htmlFor={id}>{label}</Label><Input id={id} value={value ?? ""} onChange={e => change(e.target.value)} type={type} required={required} maxLength={type === "email" ? 254 : 500} disabled={busy} /></div>;
@@ -63,8 +63,8 @@ export function StudentFamilyEditor({ studentId, onClose, onSaved }: { studentId
         {field("edit-student-phone", "Student contact number", student.phone, v => setStudent({ ...student, phone: v }), "tel")}
         {field("edit-student-notify", "Student notification email", student.notification_email, v => setStudent({ ...student, notification_email: v }), "email")}
         {field("edit-student-dob", "Date of birth", student.date_of_birth, v => setStudent({ ...student, date_of_birth: v }), "date")}
-        {field("edit-student-grade", "Grade", student.grade, v => setStudent({ ...student, grade: v }))}
-        {field("edit-student-board", "Board", student.board, v => setStudent({ ...student, board: v }))}
+        {!contactsOnly && field("edit-student-grade", "Grade", student.grade, v => setStudent({ ...student, grade: v }))}
+        {!contactsOnly && field("edit-student-board", "Board", student.board, v => setStudent({ ...student, board: v }))}
       </div>{field("edit-student-address", "Address", student.address, v => setStudent({ ...student, address: v }))}<Button disabled={busy} type="submit"><Save className="h-4 w-4 mr-2" />Save Student Details</Button></form></TabsContent>
       <TabsContent value="parents" className="space-y-6">{!parents.length && <p className="text-muted-foreground">No linked parent records found.</p>}{parents.map(parent => {
         const update = (key: keyof Parent, value: string) => setParents(current => current.map(p => p.id === parent.id ? { ...p, [key]: value } : p));

@@ -16,8 +16,6 @@ export const handler = async (req: Request): Promise<Response> => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) throw new Error("No authorization header");
 
@@ -28,16 +26,16 @@ export const handler = async (req: Request): Promise<Response> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Not authenticated");
 
-    const { data: roleCheck } = await supabase.rpc("has_role", {
-      _user_id: user.id,
-      _role: "admin",
-    });
-    if (!roleCheck) {
+    const { data: allowed } = await supabase.rpc("staff_can", { p_area: "registrations" });
+    if (!allowed) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // The activity log records this work under the person who asked for it.
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, { global: { headers: { "x-acting-user": user.id } } });
 
     const { registrationId } = await req.json();
     console.log("approve-student-registration: operation processed");

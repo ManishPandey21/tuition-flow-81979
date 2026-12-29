@@ -1,10 +1,21 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-// Scheduled/internal callers use the service credential; people need a saved admin role.
+/** Called by the database's own timer, through call_job. */
+export const isJob = async (req: Request): Promise<boolean> => {
+  const key = req.headers.get('x-job-key');
+  if (!key) return false;
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await admin.rpc('is_job_key', { p_key: key });
+  return !error && data === true;
+};
+
+// Internal callers use the service credential, the database's timer its own job key, and people need a saved admin role.
 export const isPrivilegedCaller = async (req: Request): Promise<boolean> => {
   const token = req.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!token || !serviceKey) return false;
+  if (!serviceKey) return false;
+  if (await isJob(req)) return true;
+  if (!token) return false;
   if (token === serviceKey) return true;
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },

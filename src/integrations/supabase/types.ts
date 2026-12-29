@@ -1196,6 +1196,25 @@ export type Database = {
         }
         Relationships: []
       }
+      job_settings: {
+        Row: {
+          functions_url: string
+          id: boolean
+          job_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          functions_url: string
+          id?: boolean
+          job_key?: string
+        }
+        Update: {
+          functions_url?: string
+          id?: boolean
+          job_key?: string
+        }
+        Relationships: []
+      }
       late_fee_config: {
         Row: {
           applies_from: string
@@ -3122,6 +3141,7 @@ export type Database = {
         }
         Returns: number
       }
+      call_job: { Args: { p_function: string }; Returns: undefined }
       can_delete_assignment_file: { Args: { p_path: string }; Returns: boolean }
       can_download_assignment_file: {
         Args: { p_path: string }
@@ -3193,6 +3213,16 @@ export type Database = {
         Args: { p_address: string; p_kind: string }
         Returns: boolean
       }
+      claim_scheduled_reports: {
+        Args: { p_schedule?: string }
+        Returns: {
+          filters: Json
+          name: string
+          recipients: Json
+          report: string
+          run_id: string
+        }[]
+      }
       conversation_people: {
         Args: { p_conversation: string }
         Returns: {
@@ -3245,6 +3275,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_job_key: { Args: { p_key: string }; Returns: boolean }
       letter_grade: { Args: { p_percentage: number }; Returns: string }
       messaging_contacts: {
         Args: Record<PropertyKey, never>
@@ -3255,6 +3286,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      next_report_run: { Args: { p_type: string }; Returns: string }
       normalize_contact_phone: { Args: { p: string }; Returns: string }
       parent_can_read_assignment: {
         Args: { p_assignment: string }
@@ -3308,6 +3340,14 @@ export type Database = {
       recurring_fee_balance: {
         Args: { p_fee_id: string; p_student_id: string }
         Returns: number
+      }
+      report_period: {
+        Args: { p_filters: Json }
+        Returns: Record<string, unknown>
+      }
+      run_report: {
+        Args: { p_filters?: Json; p_report: string }
+        Returns: Json
       }
       student_assigned_to_class: {
         Args: { student_class_id: string; user_id_param: string }

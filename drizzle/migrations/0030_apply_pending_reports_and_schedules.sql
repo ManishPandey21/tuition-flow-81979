@@ -1,0 +1,1 @@
+-- Apply the pending 0029_reports_and_schedules migration exactly as written.

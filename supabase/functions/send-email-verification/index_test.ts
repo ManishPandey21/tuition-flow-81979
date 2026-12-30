@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.190.0/testing/asserts.ts";
 import { handler } from "./index.ts";
+import { json, withFakes } from "../_shared/testing.ts";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const access = "00000000-0000-4000-8000-000000000002";
@@ -83,4 +84,33 @@ Deno.test("a reminder restarts the link's lifetime only when an email went out",
   assertEquals([sent.status, sent.updates.length, typeof sent.updates[0].verification_sent_at], [200, 1, "string"]);
   const failed = await send("Bearer service", { registrationId: id, isReminder: true }, true, false);
   assertEquals([failed.status, failed.updates], [500, []]);
+});
+
+
+const capabilityRegistrationId = "00000000-0000-4000-8000-000000000030";
+const capabilityToken = "00000000-0000-4000-8000-000000000031";
+
+Deno.test("public verification requests require the registration capability", options, async () => {
+  await withFakes(() => json({}), async (sent) => {
+    const response = await handler(new Request("https://example.test", {
+      method: "POST",
+      body: JSON.stringify({ registrationId: capabilityRegistrationId }),
+    }));
+    assertEquals(response.status, 403);
+    assertEquals(sent.length, 0);
+  });
+});
+
+Deno.test("a wrong registration capability cannot trigger verification mail", options, async () => {
+  await withFakes(({ url, method }) => {
+    if (url.pathname === "/rest/v1/student_registrations" && method === "PATCH") return json(null);
+    throw new Error("Unexpected request");
+  }, async (sent) => {
+    const response = await handler(new Request("https://example.test", {
+      method: "POST",
+      body: JSON.stringify({ registrationId: capabilityRegistrationId, registrationAccessToken: capabilityToken }),
+    }));
+    assertEquals(response.status, 409);
+    assertEquals(sent.some(({ url }) => url.hostname === "smtp.maileroo.com"), false);
+  });
 });

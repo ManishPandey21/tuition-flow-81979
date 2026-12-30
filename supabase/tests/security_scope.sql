@@ -23,6 +23,18 @@ INSERT INTO assignments(id,title,subject,due_date,class_id,created_by,status) VA
 INSERT INTO storage.objects(bucket_id,name) VALUES
  ('assignment-files',test.id('assignment',1)::text||'/own.txt'),
  ('assignment-files',test.id('assignment',4)::text||'/other.txt');
+
+-- A deactivated student must not retain a previously assigned file download.
+INSERT INTO assignments(id,title,subject,due_date,class_id,created_by,status,assign_to) VALUES
+ (test.id('assignment',5),'Inactive access','Maths',now()+interval '1 day',NULL,test.id('user-admin',0),'published','selected');
+INSERT INTO assignment_students(assignment_id,student_id) VALUES (test.id('assignment',5),test.id('student',2));
+INSERT INTO assignment_attachments(assignment_id,file_name,file_path) VALUES
+ (test.id('assignment',5),'inactive.txt',test.id('assignment',5)::text||'/inactive.txt');
+UPDATE students SET enrollment_status='inactive' WHERE id=test.id('student',2);
+SET ROLE authenticated;
+SELECT test.act_as('other');
+SELECT test.ok(NOT public.can_download_assignment_file(test.id('assignment',5)::text||'/inactive.txt'),'inactive students cannot open assigned files');
+RESET ROLE;
 INSERT INTO messages(id,conversation_id,sender_id,content,created_at) VALUES
  (test.id('message',1),test.id('conversation',1),test.id('user-student',0),'Old',now()-interval '1 hour'),
  (test.id('message',2),test.id('conversation',1),test.id('user-student',0),'Recent',now());

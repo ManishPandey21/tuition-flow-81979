@@ -302,6 +302,13 @@
       "when": 1798572785111,
       "tag": "0045_apply_pending_phone_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798643858465,
+      "tag": "0046_secure_selected_email_and_assignment_access",
+      "breakpoints": true
     }
   ]
 }

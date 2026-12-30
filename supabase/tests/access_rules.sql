@@ -133,6 +133,7 @@ SELECT set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.c
 INSERT INTO student_registrations (id, first_name, last_name, email, parent_email, registration_source, student_verification_token, parent_verification_token, verification_sent_at)
 VALUES (test.id('registration', 1), 'New', 'Student', 'new@example.test', 'newparent@example.test', 'self_signup', 'known', 'known', now());
 RESET ROLE;
+SELECT set_config('request.jwt.claim.role', 'service_role', false);
 SELECT test.ok((SELECT student_verification_token <> 'known' AND parent_verification_token <> 'known' AND student_verification_token <> parent_verification_token AND verification_sent_at IS NULL FROM student_registrations), 'applicants cannot choose verification codes');
 UPDATE student_registrations SET student_email_verified = true, parent_email_verified = true;
 SET ROLE authenticated;
@@ -141,3 +142,6 @@ UPDATE student_registrations SET first_name = 'Renamed', email = 'NEW@example.te
 SELECT test.ok((SELECT student_email_verified AND parent_email_verified FROM student_registrations), 'editing other details keeps verification');
 UPDATE student_registrations SET parent_email = 'changed@example.test';
 SELECT test.ok((SELECT student_email_verified AND NOT parent_email_verified FROM student_registrations), 'a changed email must be verified again');
+UPDATE student_registrations SET student_email_verified = false, parent_email_verified = false;
+UPDATE student_registrations SET student_email_verified = true, parent_email_verified = true;
+SELECT test.ok((SELECT NOT student_email_verified AND NOT parent_email_verified FROM student_registrations), 'browser callers cannot grant themselves email verification');

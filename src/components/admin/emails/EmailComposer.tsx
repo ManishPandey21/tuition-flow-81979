@@ -68,6 +68,7 @@ export const EmailComposer = () => {
         body: {
           recipientType: recipientFilter?.type || 'single',
           recipientFilter,
+          recipientAudience: recipientType,
           recipients: selectedRecipients,
           subject: emailData.subject,
           body: emailData.body,

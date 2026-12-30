@@ -3212,6 +3212,7 @@ export type Database = {
           registration_access_token: string | null
           registration_date: string | null
           registration_source: string | null
+          rejection_email_sent_at: string | null
           rejection_reason: string | null
           roll_number: string | null
           school_name: string | null
@@ -3263,6 +3264,7 @@ export type Database = {
           registration_access_token?: string | null
           registration_date?: string | null
           registration_source?: string | null
+          rejection_email_sent_at?: string | null
           rejection_reason?: string | null
           roll_number?: string | null
           school_name?: string | null
@@ -3313,6 +3315,7 @@ export type Database = {
           registration_access_token?: string | null
           registration_date?: string | null
           registration_source?: string | null
+          rejection_email_sent_at?: string | null
           rejection_reason?: string | null
           roll_number?: string | null
           school_name?: string | null
@@ -4285,6 +4288,7 @@ export type Database = {
           registration_access_token: string | null
           registration_date: string | null
           registration_source: string | null
+          rejection_email_sent_at: string | null
           rejection_reason: string | null
           roll_number: string | null
           school_name: string | null

@@ -13,14 +13,15 @@ const corsHeaders = {
 
 const notificationSchema = z.object({
   studentFeeId: z.string().uuid(),
-  parentEmail: z.string().email(),
-  studentName: z.string(),
-  feeName: z.string(),
-  amount: z.number(),
-  dueDate: z.string().nullable().optional(),
   eventType: z.enum(["due", "overdue", "paid", "reminder"]),
+  // Legacy caller fields are ignored. Recipients, amounts and links come from the saved fee.
   paymentLink: z.string().url().optional(),
 });
+
+const deliverableAddress = (value: unknown) => {
+  const address = String(value ?? "").trim();
+  return address && !/@locuslearningcentre\.com$/i.test(address) ? address : "";
+};
 
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat("en-IN", {
@@ -89,16 +90,50 @@ export const handler = async (req: Request): Promise<Response> => {
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     const payload = notificationSchema.parse(await req.json());
-    const {
-      studentFeeId,
-      parentEmail,
-      studentName,
-      feeName,
-      amount,
-      dueDate,
-      eventType,
-      paymentLink,
-    } = payload;
+    const { studentFeeId, eventType } = payload;
+
+    // Never trust a caller-supplied recipient or fee presentation. Resolve the complete
+    // notification from the saved charge and its linked family records instead.
+    const { data: fee, error: feeError } = await supabaseAdmin
+      .from("student_fees")
+      .select(`
+        id,
+        final_amount,
+        due_date,
+        fee_structures!inner ( name ),
+        students!inner (
+          full_name,
+          parents ( full_name, email, notification_email )
+        ),
+        fee_payments ( amount ),
+        payment_links ( short_url, status, expires_at )
+      `)
+      .eq("id", studentFeeId)
+      .maybeSingle();
+    if (feeError || !fee) throw new Error("Fee record not found");
+
+    const student = (fee as any).students;
+    const parents = Array.isArray(student?.parents) ? student.parents : [];
+    const parent = parents.find((candidate: any) =>
+      deliverableAddress(candidate?.notification_email) || deliverableAddress(candidate?.email)
+    );
+    const parentEmail = deliverableAddress(parent?.notification_email) || deliverableAddress(parent?.email);
+    if (!parentEmail) throw new Error("No parent email address is saved for this fee");
+
+    const studentName = student?.full_name || "Student";
+    const feeStructure = Array.isArray((fee as any).fee_structures)
+      ? (fee as any).fee_structures[0]
+      : (fee as any).fee_structures;
+    const feeName = feeStructure?.name || "School Fee";
+    const total = Number((fee as any).final_amount ?? 0);
+    const paid = ((fee as any).fee_payments ?? []).reduce((sum: number, payment: any) => sum + Number(payment.amount ?? 0), 0);
+    const balance = Math.round((total - paid) * 100) / 100;
+    const amount = eventType === "paid" ? total : balance;
+    const dueDate = (fee as any).due_date;
+    const activeLink = ((fee as any).payment_links ?? []).find((link: any) =>
+      link.status === "active" && (!link.expires_at || new Date(link.expires_at) > new Date())
+    );
+    const paymentLink = activeLink?.short_url || undefined;
 
     const senderEmail = `${senderName} <${senderAddress}>`;
 

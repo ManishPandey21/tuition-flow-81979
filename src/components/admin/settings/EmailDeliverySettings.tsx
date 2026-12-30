@@ -31,6 +31,7 @@ export default function EmailDeliverySettings() {
       const { data, error } = await supabase.functions.invoke("email-delivery-settings", { body: { action: "read" } });
       if (error || data?.error) throw new Error("Unable to load email settings. Please retry.");
       setValues({ senderEmail: data.senderEmail, senderName: data.senderName, apiKey: "" });
+      setRecipient(data.accountEmail || "");
       setConfigured(Boolean(data.keyConfigured));
       setSource(data.source);
       setAvailable(true);
@@ -96,7 +97,7 @@ export default function EmailDeliverySettings() {
           <div><Button type="submit" disabled={busy !== null}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save Email Settings</Button></div>
         </form>
         <form onSubmit={test} className="space-y-3 border-t pt-5">
-          <div className="space-y-2"><Label htmlFor="email-test-recipient">Test recipient email</Label><Input id="email-test-recipient" type="email" maxLength={254} value={recipient} onChange={e => setRecipient(e.target.value)} required /></div>
+          <div className="space-y-2"><Label htmlFor="email-test-recipient">Test recipient email</Label><p className="text-xs text-muted-foreground">Test emails go to your signed-in account email.</p><Input id="email-test-recipient" type="email" maxLength={254} value={recipient} readOnly required /></div>
           <Button type="submit" variant="outline" disabled={busy !== null || !configured || dirty}>{busy === "test" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Send Test Email</Button>
           {dirty && <p className="text-xs text-muted-foreground">Save changes before sending a test.</p>}
           <p className="text-xs text-muted-foreground">Applies to portal emails, not account sign-in or password-reset email settings.</p>

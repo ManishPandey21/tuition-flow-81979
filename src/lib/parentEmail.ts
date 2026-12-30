@@ -25,6 +25,7 @@ export const emailParents = async (studentId: string, subject: string, paragraph
 
   const result = await invokeFunction("send-bulk-email", {
     recipientType: "single",
+    recipientAudience: "parents",
     recipientFilter: { type: "single", studentId },
     recipients: [...recipients.values()],
     subject,

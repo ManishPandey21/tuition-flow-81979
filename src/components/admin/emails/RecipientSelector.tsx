@@ -55,6 +55,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
             id,
             full_name,
             email,
+            notification_email,
             student_id,
             students!inner(id, grade, board)
           `);
@@ -76,6 +77,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
             id,
             full_name,
             email,
+            notification_email,
             grade,
             board
           `);
@@ -102,7 +104,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
       const mappedRecipients: EmailRecipient[] = data
         ?.filter(item => item.email)
         .map(item => ({
-          email: item.email,
+          email: item.notification_email || item.email,
           name: item.full_name,
           type: type === 'parents' ? 'parent' as const : 'student' as const,
         })) || [];
@@ -129,14 +131,14 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
       if (type === 'parents') {
         const { data, error } = await supabase
           .from("parents")
-          .select("id, full_name, email")
+          .select("id, full_name, email, notification_email")
           .order("full_name");
         if (error) throw error;
         return data;
       } else {
         const { data, error } = await supabase
           .from("students")
-          .select("id, full_name, email")
+          .select("id, full_name, email, notification_email")
           .order("full_name");
         if (error) throw error;
         return data;
@@ -171,7 +173,7 @@ export const RecipientSelector = ({ type, onRecipientsChange }: RecipientSelecto
                     <SelectContent>
                       {singleList?.map((item) => (
                         <SelectItem key={item.id} value={item.id}>
-                          {item.full_name} ({item.email})
+                          {item.full_name} ({item.notification_email || item.email})
                         </SelectItem>
                       ))}
                     </SelectContent>

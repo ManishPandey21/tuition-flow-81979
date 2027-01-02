@@ -436,7 +436,6 @@ export type Database = {
           instructions: string | null
           is_recurring: boolean | null
           publish_at: string | null
-          published_at: string | null
           recurrence_pattern: Json | null
           status: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -462,7 +461,6 @@ export type Database = {
           instructions?: string | null
           is_recurring?: boolean | null
           publish_at?: string | null
-          published_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -487,7 +485,6 @@ export type Database = {
           instructions?: string | null
           is_recurring?: boolean | null
           publish_at?: string | null
-          published_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject?: string
@@ -3490,58 +3487,6 @@ export type Database = {
           },
         ]
       }
-      submission_corrections: {
-        Row: {
-          created_at: string
-          file_name: string
-          file_path: string
-          file_size: number | null
-          file_type: string | null
-          id: string
-          student_id: string
-          submission_id: string
-          uploaded_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          file_name: string
-          file_path: string
-          file_size?: number | null
-          file_type?: string | null
-          id?: string
-          student_id?: string
-          submission_id: string
-          uploaded_by?: string | null
-        }
-        Update: {
-          created_at?: string
-          file_name?: string
-          file_path?: string
-          file_size?: number | null
-          file_type?: string | null
-          id?: string
-          student_id?: string
-          submission_id?: string
-          uploaded_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "submission_corrections_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "students"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "submission_corrections_submission_id_fkey"
-            columns: ["submission_id"]
-            isOneToOne: false
-            referencedRelation: "assignment_submissions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       teacher_subjects: {
         Row: {
           created_at: string
@@ -3917,11 +3862,6 @@ export type Database = {
           p_class_id: string
         }
         Returns: boolean
-      }
-      child_homework: { Args: { p_student: string }; Returns: string[] }
-      homework_students: {
-        Args: { p_assignment: string }
-        Returns: { full_name: string; id: string }[]
       }
       can_read_doubt: { Args: { p_doubt: string }; Returns: boolean }
       can_read_library_item: {

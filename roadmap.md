@@ -1,7 +1,7 @@
 # Corrected-homework release
 - [x] Apply main's 0047 unchanged and pass all eight uploaded confirmation checks; full local access-rule suite and preview build pass.
 - [x] Check student assignments and parent homework with the requester's account; both pages load. Sandbox role-switch refresh warning observed, so session renewal remains unchecked.
-- [ ] Publish the corrected-homework release.
+- [x] Publishing requested for the corrected-homework release at locuslearningcentre.com; deployment completion not yet confirmed.
 - [ ] Complete the teacher draft/publish/mark/corrected-copy browser trial and linked family checks; waiting for the user to name a teacher account.
 
 # Dependency security updates

@@ -184,27 +184,15 @@ const ParentDashboard = () => {
     queryFn: async () => {
       if (!selectedChildId) return { total: 0, pending: 0, completed: 0 };
 
-      const { data: classes } = await supabase
-        .from("student_classes")
-        .select("class_id")
-        .eq("student_id", selectedChildId);
-
-      const classIds = classes?.map(c => c.class_id) || [];
-
-      const { data: classAssignments, error } = await supabase
+      const { data: homeworkIds, error: homeworkError } = await supabase.rpc("child_homework", { p_student: selectedChildId });
+      if (homeworkError) throw homeworkError;
+      const { data: visible, error } = await supabase
         .from("assignments")
-        .select(`
-          *,
-          assignment_submissions!left(id, status, student_id),
-          assignment_students(student_id)
-        `)
-        .in("class_id", classIds)
+        .select("id, assignment_submissions!left(student_id)")
         .eq("status", "published");
-
       if (error) throw error;
+      const assignments = visible.filter(({ id }) => homeworkIds.includes(id));
 
-      const assignments = classAssignments?.filter((a) =>
-        a.assign_to === "all" || a.assignment_students.some((s) => s.student_id === selectedChildId));
       const total = assignments?.length || 0;
       const completed = assignments?.filter(a =>
         a.assignment_submissions?.some((s: any) => s.student_id === selectedChildId)

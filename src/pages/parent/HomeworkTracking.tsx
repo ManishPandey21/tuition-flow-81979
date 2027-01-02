@@ -85,21 +85,9 @@ export default function HomeworkTracking() {
     setLoading(true);
 
     try {
-      // Get student's classes
-      const { data: studentClasses, error: classError } = await supabase
-        .from("student_classes")
-        .select("class_id")
-        .eq("student_id", selectedChildId);
-
-      if (classError) throw classError;
-
-      if (!studentClasses || studentClasses.length === 0) {
-        setAssignments([]);
-        setLoading(false);
-        return;
-      }
-
-      const classIds = studentClasses.map((sc) => sc.class_id);
+      // A parent may read both siblings' work, so ask whose homework this is.
+      const { data: homeworkIds, error: homeworkError } = await supabase.rpc("child_homework", { p_student: selectedChildId! });
+      if (homeworkError) throw homeworkError;
 
       // Fetch assignments
       const { data: assignmentsData, error } = await supabase
@@ -117,20 +105,15 @@ export default function HomeworkTracking() {
             submission_attachments (id, file_name, file_path),
             submission_corrections (id, file_name, file_path)
           ),
-          assignment_attachments (id, file_name, file_path),
-          assignment_students (
-            student_id
-          )
+          assignment_attachments (id, file_name, file_path)
         `)
-        .in("class_id", classIds)
         .eq("status", "published")
         .order("due_date", { ascending: false });
 
       if (error) throw error;
 
-      // A parent may read both siblings' work, so keep only what belongs to the selected child.
       setAssignments((assignmentsData || [])
-        .filter((assignment) => assignment.assign_to === "all" || assignment.assignment_students.some((s) => s.student_id === selectedChildId))
+        .filter((assignment) => homeworkIds.includes(assignment.id))
         .map((assignment) => ({
           ...assignment,
           assignment_submissions: assignment.assignment_submissions.filter((s) => s.student_id === selectedChildId),

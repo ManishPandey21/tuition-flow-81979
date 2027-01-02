@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatAssignmentTime } from "@/lib/assignmentTime";
 import { ensureUserRole } from "@/lib/auth/ensureUserRole";
 
-type Student = { id: string; full_name: string; student_id: string | null; enrollment_status?: string | null };
+type Student = { id: string; full_name: string };
 
 const loadAssignment = async (id: string) => {
   const { data, error } = await supabase.from("assignments").select("*, classes(name), assignment_attachments(id, file_name, file_path)").eq("id", id).single();
@@ -22,22 +22,20 @@ const loadAssignment = async (id: string) => {
   return data;
 };
 
-/** Everyone the homework was set for, with what they handed in. */
+/** Everyone the homework was set for, with what they handed in. Students who joined the class later are left out. */
 const loadWork = async (assignment: Awaited<ReturnType<typeof loadAssignment>>) => {
   const [handedIn, setFor] = await Promise.all([
     supabase.from("assignment_submissions")
-      .select("*, students(id, full_name, student_id), submission_attachments(id, file_name, file_path), submission_corrections(id, file_name, file_path)")
+      .select("*, students(id, full_name), submission_attachments(id, file_name, file_path), submission_corrections(id, file_name, file_path)")
       .eq("assignment_id", assignment.id),
-    assignment.assign_to === "all"
-      ? supabase.from("student_classes").select("students(id, full_name, student_id, enrollment_status)").eq("class_id", assignment.class_id!)
-      : supabase.from("assignment_students").select("students(id, full_name, student_id, enrollment_status)").eq("assignment_id", assignment.id),
+    supabase.rpc("homework_students", { p_assignment: assignment.id }),
   ]);
   if (handedIn.error) throw handedIn.error;
   if (setFor.error) throw setFor.error;
   const rows = handedIn.data.map(({ students, ...submission }) => ({ student: students as Student, submission: submission as Submission | undefined }));
   const known = new Set(rows.map(({ student }) => student?.id));
-  for (const { students } of setFor.data as { students: Student | null }[]) {
-    if (students && !known.has(students.id) && students.enrollment_status === "active") rows.push({ student: students, submission: undefined });
+  for (const student of setFor.data) {
+    if (!known.has(student.id)) rows.push({ student, submission: undefined });
   }
   return rows.filter(({ student }) => student).sort((a, b) => a.student.full_name.localeCompare(b.student.full_name));
 };
@@ -117,7 +115,7 @@ const AssignmentGrading = () => {
             <Card className="min-w-0 lg:col-span-3">
               <CardHeader><CardTitle>Students</CardTitle></CardHeader>
               <CardContent>
-                {rows.length === 0 ? <p className="text-muted-foreground">There are no students in this class yet.</p> : (
+                {rows.length === 0 ? <p className="text-muted-foreground">There is nobody to mark yet.</p> : (
                   <ul className="divide-y">
                     {rows.map(({ student, submission }) => (
                       <li key={student.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 ${student.id === openStudent ? "bg-muted" : ""}`}>

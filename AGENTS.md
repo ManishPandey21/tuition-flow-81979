@@ -90,3 +90,4 @@
 - Homework is published only with the Publish buttons (`publishAssignment`); there is no status list. It can go back to a draft only while nobody has handed in work.
 - Corrected copies live in `submission_corrections`, never in `submission_attachments`, which students may change. Their files sit under `<assignment>/corrected/<submission>/`, and families see them only once the marks are saved, so upload files first and save marks last.
 - Homework counts as marked when `marks_obtained` is not null (0 is a mark); its `status` only says whether it came in on time. Work handed in on paper is a submission the teacher adds, with no text and no files.
+- Whether a piece of homework is for a student is decided only by `homework_is_for_student`: given on or after the day they joined the class, or chosen for them, or already handed in. Use `child_homework` for one child's list and `homework_students` for the teacher's, never `assign_to` and class membership alone.

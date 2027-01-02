@@ -436,6 +436,7 @@ export type Database = {
           instructions: string | null
           is_recurring: boolean | null
           publish_at: string | null
+          published_at: string | null
           recurrence_pattern: Json | null
           status: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -461,6 +462,7 @@ export type Database = {
           instructions?: string | null
           is_recurring?: boolean | null
           publish_at?: string | null
+          published_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -485,6 +487,7 @@ export type Database = {
           instructions?: string | null
           is_recurring?: boolean | null
           publish_at?: string | null
+          published_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject?: string
@@ -3914,6 +3917,11 @@ export type Database = {
           p_class_id: string
         }
         Returns: boolean
+      }
+      child_homework: { Args: { p_student: string }; Returns: string[] }
+      homework_students: {
+        Args: { p_assignment: string }
+        Returns: { full_name: string; id: string }[]
       }
       can_read_doubt: { Args: { p_doubt: string }; Returns: boolean }
       can_read_library_item: {

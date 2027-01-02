@@ -309,6 +309,13 @@
       "when": 1798643858465,
       "tag": "0046_secure_selected_email_and_assignment_access",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798907400000,
+      "tag": "0047_corrected_homework",
+      "breakpoints": true
     }
   ]
 }

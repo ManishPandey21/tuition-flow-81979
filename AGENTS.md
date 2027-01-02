@@ -87,3 +87,6 @@
 - `/library?topic=<curriculum_topics.id>` and `/library?subject=<name>` open the library at one place.
 - WhatsApp alerts go only to parents who agreed in `phone_alert_consents` for the number still on their record, only while `alert_settings.phone_on` is true, and only for types with a phone default in `alert_types()`. The `whatsapp-settings` function alone turns that switch, after checking the approved wordings and the STOP connection; never write either from the browser.
 - Name the provider, its message wordings and its error codes only in `_shared/whatsapp.ts`. Changing a wording there needs a new template name, because Meta approves each one. Never log a phone number or a message.
+- Homework is published only with the Publish buttons (`publishAssignment`); there is no status list. It can go back to a draft only while nobody has handed in work.
+- Corrected copies live in `submission_corrections`, never in `submission_attachments`, which students may change. Their files sit under `<assignment>/corrected/<submission>/`, and families see them only once the marks are saved, so upload files first and save marks last.
+- Homework counts as marked when `marks_obtained` is not null (0 is a mark); its `status` only says whether it came in on time. Work handed in on paper is a submission the teacher adds, with no text and no files.

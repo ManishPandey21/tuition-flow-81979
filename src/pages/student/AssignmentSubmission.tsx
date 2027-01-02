@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { AssignmentFiles } from "@/components/assignments/AssignmentFiles";
+import { MarkedWork } from "@/components/assignments/MarkedWork";
 import { HomeworkMaterials } from "@/components/library/HomeworkMaterials";
 import { useToast } from "@/hooks/use-toast";
-import { format, isPast } from "date-fns";
-import { Calendar, FileText, Upload, X, CheckCircle, AlertCircle, Download } from "lucide-react";
+import { isPast } from "date-fns";
+import { Calendar, FileText, Upload, X, CheckCircle, AlertCircle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { formatAssignmentTime } from "@/lib/assignmentTime";
 
@@ -84,7 +86,8 @@ const AssignmentSubmission = () => {
         .from("assignment_submissions")
         .select(`
           *,
-          submission_attachments(*)
+          submission_attachments(*),
+          submission_corrections(*)
         `)
         .eq("assignment_id", assignmentId)
         .eq("student_id", studentData.id)
@@ -210,31 +213,6 @@ const AssignmentSubmission = () => {
     },
   });
 
-  const downloadFile = async (filePath: string, fileName: string) => {
-    try {
-      const { data, error } = await supabase.storage
-        .from('assignment-files')
-        .download(filePath);
-
-      if (error) throw error;
-
-      const url = URL.createObjectURL(data);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: "Failed to download file",
-        variant: "destructive",
-      });
-    }
-  };
-
   if (!user || !assignment) {
     return (
       <DashboardLayout role="student" user={user}>
@@ -302,54 +280,16 @@ const AssignmentSubmission = () => {
                   </div>
                 )}
 
-                {assignment.assignment_attachments && assignment.assignment_attachments.length > 0 && (
-                  <div>
-                    <h3 className="font-semibold mb-2">Assignment Files</h3>
-                    <div className="space-y-2">
-                      {assignment.assignment_attachments.map((file: any) => (
-                        <div
-                          key={file.id}
-                          className="flex items-center justify-between p-3 border rounded-lg"
-                        >
-                          <div className="flex items-center gap-2">
-                            <FileText className="h-4 w-4" />
-                            <span className="text-sm">{file.file_name}</span>
-                          </div>
-                          <Button aria-label={`Download ${file.file_name}`}
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => downloadFile(file.file_path, file.file_name)}
-                          >
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <AssignmentFiles title="Assignment Files" files={assignment.assignment_attachments} />
               </CardContent>
             </Card>
 
             <HomeworkMaterials assignmentId={assignment.id} subject={assignment.subject} />
 
-            {existingSubmission?.feedback && (
+            {isGraded && (
               <Card>
-                <CardHeader>
-                  <CardTitle>Teacher Feedback</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {existingSubmission.marks_obtained !== null && (
-                    <div className="mb-4 p-4 bg-muted rounded-lg">
-                      <div className="text-2xl font-bold">
-                        {existingSubmission.marks_obtained} / {assignment.total_marks}
-                      </div>
-                      <p className="text-sm text-muted-foreground">Marks Obtained</p>
-                    </div>
-                  )}
-                  <p className="text-muted-foreground whitespace-pre-wrap">
-                    {existingSubmission.feedback}
-                  </p>
-                </CardContent>
+                <CardHeader><CardTitle>Marks and feedback</CardTitle></CardHeader>
+                <CardContent><MarkedWork submission={existingSubmission} totalMarks={assignment.total_marks} /></CardContent>
               </Card>
             )}
 
@@ -371,63 +311,41 @@ const AssignmentSubmission = () => {
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="submission-files" className="text-sm font-medium">Attach Files</label>
-                  <div className="mt-2 border-2 border-dashed rounded-lg p-4">
-                    <Input
-                      id="submission-files"
-                      type="file"
-                      multiple
-                      onChange={handleFileSelect}
-                      disabled={uploading || submissionLoading || !!submissionError || isGraded}
-                      className="cursor-pointer"
-                    />
-                    {uploadedFiles.length > 0 && (
-                      <div className="mt-4 space-y-2">
-                        {uploadedFiles.map((file, index) => (
-                          <div key={index} className="flex items-center justify-between bg-muted p-2 rounded">
-                            <span className="text-sm">{file.name}</span>
-                            <Button aria-label="Remove attachment"
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeFile(index)}
-                              disabled={uploading}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {existingSubmission?.submission_attachments && existingSubmission.submission_attachments.length > 0 && (
+                {!isGraded && (
                   <div>
-                    <label className="text-sm font-medium">Submitted Files</label>
-                    <div className="mt-2 space-y-2">
-                      {existingSubmission.submission_attachments.map((file: any) => (
-                        <div
-                          key={file.id}
-                          className="flex items-center justify-between p-3 border rounded-lg"
-                        >
-                          <div className="flex items-center gap-2">
-                            <FileText className="h-4 w-4" />
-                            <span className="text-sm">{file.file_name}</span>
-                          </div>
-                          <Button aria-label={`Download ${file.file_name}`}
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => downloadFile(file.file_path, file.file_name)}
-                          >
-                            <Download className="h-4 w-4" />
-                          </Button>
+                    <label htmlFor="submission-files" className="text-sm font-medium">Attach Files</label>
+                    <div className="mt-2 border-2 border-dashed rounded-lg p-4">
+                      <Input
+                        id="submission-files"
+                        type="file"
+                        multiple
+                        onChange={handleFileSelect}
+                        disabled={uploading || submissionLoading || !!submissionError || isGraded}
+                        className="cursor-pointer"
+                      />
+                      {uploadedFiles.length > 0 && (
+                        <div className="mt-4 space-y-2">
+                          {uploadedFiles.map((file, index) => (
+                            <div key={index} className="flex items-center justify-between bg-muted p-2 rounded">
+                              <span className="text-sm">{file.name}</span>
+                              <Button aria-label="Remove attachment"
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeFile(index)}
+                                disabled={uploading}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
                   </div>
                 )}
+
+                <AssignmentFiles title="Submitted Files" files={existingSubmission?.submission_attachments} />
 
                 {uploading && (
                   <div className="space-y-2">
@@ -497,7 +415,7 @@ const AssignmentSubmission = () => {
                 <CardContent className="space-y-4">
                   <div>
                     <div className="text-sm font-medium">Status</div>
-                    <Badge className="mt-1">{existingSubmission.status}</Badge>
+                    <Badge className="mt-1">{isGraded ? "Marked" : existingSubmission.status === "late" ? "Handed in late" : "Handed in"}</Badge>
                   </div>
 
                   <div>

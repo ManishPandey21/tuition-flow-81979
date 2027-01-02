@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, Calendar, Clock, Eye, Edit, Trash2, Search } from "lucide-react";
+import { ClipboardCheck, FileText, Calendar, Clock, Edit, Send, Trash2, Search } from "lucide-react";
 import { formatAssignmentTime } from "@/lib/assignmentTime";
+import { publishAssignment } from "@/lib/assignments";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useNavigate } from "react-router-dom";
@@ -19,6 +20,8 @@ interface AssignmentListProps {
 const AssignmentList = ({ onEdit }: AssignmentListProps) => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [publishing, setPublishing] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [subjectFilter, setSubjectFilter] = useState<string>("all");
@@ -70,6 +73,23 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
         description: error.message,
         variant: "destructive",
       });
+    }
+  };
+
+  const handlePublish = async (assignment: { id: string; due_date: string; publish_at: string | null }) => {
+    setPublishing(assignment.id);
+    try {
+      await publishAssignment(assignment);
+      const later = assignment.publish_at && new Date(assignment.publish_at) > new Date();
+      toast({
+        title: "Assignment published",
+        description: later ? `Students and parents will see it from ${formatAssignmentTime(assignment.publish_at!)}.` : "Students and parents can see it now.",
+      });
+      await queryClient.invalidateQueries({ queryKey: ["assignments"] });
+    } catch (error) {
+      toast({ title: "Not published", description: (error as { message?: string }).message || "Please try again.", variant: "destructive" });
+    } finally {
+      setPublishing("");
     }
   };
 
@@ -144,9 +164,9 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
           {filteredAssignments?.map((assignment) => (
             <Card key={assignment.id} className="hover:shadow-lg transition-shadow">
               <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1 flex-1">
-                    <CardTitle className="text-xl">{assignment.title}</CardTitle>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 basis-52 space-y-1">
+                    <CardTitle className="break-words text-xl">{assignment.title}</CardTitle>
                     <div className="flex flex-wrap gap-2 mt-2">
                       <Badge className={getStatusColor(assignment.status)}>
                         {assignment.status === "published" && assignment.publish_at && new Date(assignment.publish_at) > new Date() ? "scheduled" : assignment.status}
@@ -163,13 +183,15 @@ const AssignmentList = ({ onEdit }: AssignmentListProps) => {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button aria-label={`View submissions for ${assignment.title}`}
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => navigate(`/teacher/assignment/${assignment.id}/grade`)}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
+                    {assignment.status === "draft" ? (
+                      <Button size="sm" aria-label={`Publish ${assignment.title}`} disabled={publishing === assignment.id} onClick={() => handlePublish(assignment)}>
+                        <Send aria-hidden />{publishing === assignment.id ? "Publishing…" : "Publish"}
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" aria-label={`Mark work for ${assignment.title}`} onClick={() => navigate(`/teacher/assignment/${assignment.id}/grade`)}>
+                        <ClipboardCheck aria-hidden />Mark work
+                      </Button>
+                    )}
                     <Button aria-label={`Edit ${assignment.title}`} variant="ghost" size="sm" onClick={() => onEdit?.(assignment)}>
                       <Edit className="h-4 w-4" />
                     </Button>

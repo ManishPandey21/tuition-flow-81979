@@ -84,7 +84,7 @@ const TeacherDashboard = () => {
       const { count, error } = await supabase
         .from('assignment_submissions')
         .select('*', { count: 'exact', head: true })
-        .eq('status', 'submitted');
+        .is('marks_obtained', null);
       
       if (error) throw error;
       return count || 0;

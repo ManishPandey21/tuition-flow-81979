@@ -10,6 +10,7 @@ import { Calendar, FileText, Clock, CheckCircle, AlertCircle } from "lucide-reac
 import { format, isPast, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { formatAssignmentTime } from "@/lib/assignmentTime";
+import { marksText } from "@/lib/assignments";
 
 const StudentAssignments = () => {
   const navigate = useNavigate();
@@ -59,7 +60,8 @@ const StudentAssignments = () => {
             id,
             status,
             submission_date,
-            marks_obtained
+            marks_obtained,
+            submission_corrections(id)
           )
         `)
         .eq("status", "published")
@@ -100,7 +102,10 @@ const StudentAssignments = () => {
     }
   };
 
-  const AssignmentCard = ({ assignment, isSubmitted }: any) => (
+  const AssignmentCard = ({ assignment, isSubmitted }: any) => {
+    const work = isSubmitted ? assignment.assignment_submissions[0] : undefined;
+    const isMarked = work?.marks_obtained != null;
+    return (
     <Card className="hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
@@ -117,9 +122,10 @@ const StudentAssignments = () => {
               {isSubmitted && (
                 <Badge className="bg-green-700">
                   <CheckCircle className="h-3 w-3 mr-1" />
-                  Submitted
+                  {isMarked ? `Marked: ${marksText(work.marks_obtained, assignment.total_marks)}` : "Submitted"}
                 </Badge>
               )}
+              {isMarked && work.submission_corrections?.length > 0 && <Badge variant="secondary">Corrected copy ready</Badge>}
             </div>
           </div>
         </div>
@@ -147,12 +153,13 @@ const StudentAssignments = () => {
             onClick={() => navigate(`/student/assignment/${assignment.id}`)}
             className="flex-1"
           >
-            {isSubmitted ? "View Submission" : "Start Assignment"}
+            {isMarked ? "View marks and feedback" : isSubmitted ? "View Submission" : "Start Assignment"}
           </Button>
         </div>
       </CardContent>
     </Card>
-  );
+    );
+  };
 
   if (isLoading || profileLoading || !user) {
     return (

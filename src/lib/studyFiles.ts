@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 const BUCKET = "study-files";
-const MAX_MB = 20;
+export const MAX_MB = 20;
 const OFFICE = "application/vnd.openxmlformats-officedocument.";
 /** The storage bucket accepts the same types and size. */
 const TYPES: Record<string, string> = {
@@ -26,13 +26,14 @@ export const fileProblem = (file: File, accept = ANY_STUDY_FILE) => {
   return "";
 };
 
+/** The file with its type filled in, because some computers don't tell the browser what a Word or PowerPoint file is. */
+export const withFileType = (file: File) => new File([file], file.name, { type: TYPES[extension(file.name)] });
+
 /** Uploads a file, then saves the row that uses it. If the row can't be saved, the file is taken away again. */
 export const saveWithFile = async <T>(file: File | undefined, save: (saved: { file_path: string; file_name: string } | undefined) => Promise<T>): Promise<T> => {
   if (!file) return save(undefined);
   const file_path = `${crypto.randomUUID()}.${extension(file.name)}`;
-  // The bucket checks the type, and some computers don't tell the browser what a Word or PowerPoint file is.
-  const typed = new File([file], file.name, { type: TYPES[extension(file.name)] });
-  const { error } = await supabase.storage.from(BUCKET).upload(file_path, typed);
+  const { error } = await supabase.storage.from(BUCKET).upload(file_path, withFileType(file));
   if (error) throw new Error(`The file could not be uploaded: ${error.message}`);
   try {
     return await save({ file_path, file_name: file.name.slice(-255) });

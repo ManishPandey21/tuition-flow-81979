@@ -16,7 +16,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { addWeeks, format } from "date-fns";
 import { CalendarIcon, Upload, X } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AssignmentFiles } from "@/components/assignments/AssignmentFiles";
+import { publishProblem, removeQuestionFile } from "@/lib/assignments";
 
 /** A whole term. Each week's homework is saved up front and shown to students in its own week. */
 const MAX_WEEKS = 16;
@@ -31,7 +33,6 @@ const formSchema = z.object({
   difficulty_level: z.enum(["easy", "medium", "hard"]).optional(),
   due_date: z.date({ error: "Due date is required" }),
   total_marks: z.coerce.number<number>().positive().optional(),
-  status: z.enum(["draft", "published"]),
   repeat_weeks: z.number().int().min(1).max(MAX_WEEKS),
 });
 
@@ -75,6 +76,19 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
     },
     enabled: !!editingAssignment,
   });
+  const queryClient = useQueryClient();
+  const { data: questionFiles } = useQuery({
+    queryKey: ["assignment-question-files", editingAssignment?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("assignment_attachments")
+        .select("id, file_name, file_path").eq("assignment_id", editingAssignment!.id).order("created_at");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!editingAssignment,
+  });
+  // Published homework keeps its state when edited; only the buttons below change it.
+  const isPublished = !!editingAssignment && editingAssignment.status !== "draft";
   const selectedStudentIds = studentSelection ?? existingRecipients ?? [];
   const recipientsUnavailable = !!editingAssignment && (recipientsLoading || recipientsError);
 
@@ -100,11 +114,9 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
           difficulty_level: (editingAssignment.difficulty_level as "easy" | "medium" | "hard") || undefined,
           due_date: new Date(editingAssignment.due_date),
           total_marks: editingAssignment.total_marks || undefined,
-          status: editingAssignment.status as "draft" | "published",
           repeat_weeks: 1,
         }
       : {
-          status: "draft",
           repeat_weeks: 1,
         },
   });
@@ -156,8 +168,11 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
     return [...failed];
   };
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: z.infer<typeof formSchema>, status: string) => {
     try {
+      const publishing = status === "published" && !isPublished;
+      const problem = publishing ? publishProblem(values.due_date) : "";
+      if (problem) throw new Error(problem);
       if (recipientsUnavailable) throw new Error("Wait until assigned students have loaded before saving.");
       if (assignTo === "selected" && selectedStudentIds.length === 0) {
         throw new Error("Select at least one student before saving.");
@@ -176,13 +191,20 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         difficulty_level: values.difficulty_level,
         due_date: values.due_date.toISOString(),
         total_marks: values.total_marks,
-        status: values.status,
+        // New homework stays a draft until its students and files are in place, so nobody sees half of it.
+        status: (publishing ? "draft" : status) as "draft" | "published" | "archived",
         assign_to: assignTo,
       };
 
       let assignmentIds: string[];
 
       if (editingAssignment) {
+        if (isPublished && status === "draft") {
+          const { count, error } = await supabase.from("assignment_submissions")
+            .select("id", { count: "exact", head: true }).eq("assignment_id", editingAssignment.id);
+          if (error) throw error;
+          if (count) throw new Error("Students have already handed in work, so this homework can't go back to a draft.");
+        }
         const { data, error } = await supabase
           .from("assignments")
           .update(assignmentPayload)
@@ -233,14 +255,21 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
       }
 
       const failedFiles = await uploadFiles(assignmentIds, user.id);
+      if (publishing && failedFiles.length === 0) {
+        const { error } = await supabase.from("assignments").update({ status: "published" }).in("id", assignmentIds);
+        if (error) throw error;
+      }
+      await queryClient.invalidateQueries({ queryKey: ["assignments"] });
+      const count = assignmentIds.length > 1 ? `${assignmentIds.length} weekly assignments` : "Assignment";
       toast(failedFiles.length > 0
         ? {
-            title: "Saved, but some files are missing",
-            description: `${failedFiles.join(", ")} could not be attached. Edit the assignment to add them again.`,
+            title: publishing ? "Saved as draft, not published" : "Saved, but some files are missing",
+            description: `${failedFiles.join(", ")} could not be attached. Edit the assignment to add them again${publishing ? ", then publish it" : ""}.`,
             variant: "destructive",
           }
         : {
-            title: editingAssignment ? "Assignment updated" : assignmentIds.length > 1 ? `${assignmentIds.length} weekly assignments created` : "Assignment created",
+            title: status === "draft" ? `${count} saved as draft` : isPublished ? "Changes saved" : `${count} published`,
+            description: status === "draft" ? "Only you can see it until you publish it." : undefined,
           });
 
       form.reset();
@@ -259,9 +288,11 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
     }
   };
 
+  const submitAs = (status: string) => form.handleSubmit((values) => onSubmit(values, status));
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={(event) => event.preventDefault()} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
             control={form.control}
@@ -465,28 +496,6 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
               </FormItem>
             )}
           />
-
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Status*</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
         </div>
 
         <FormField
@@ -547,9 +556,14 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
         )}
 
         <div className="space-y-4">
-          <FormLabel>Attachments</FormLabel>
+          <AssignmentFiles title="Files already attached" files={questionFiles} onRemove={async (file) => {
+            await removeQuestionFile(file);
+            await queryClient.invalidateQueries({ queryKey: ["assignment-question-files", editingAssignment?.id] });
+          }} />
+          <Label htmlFor="question-files">{questionFiles?.length ? "Add more files" : "Attachments"}</Label>
           <div className="border-2 border-dashed rounded-lg p-4">
             <Input
+              id="question-files"
               type="file"
               multiple
               onChange={handleFileSelect}
@@ -575,11 +589,14 @@ const AssignmentCreation = ({ onSuccess, editingAssignment, onCancelEdit }: Assi
           </div>
         </div>
 
-        <div className="flex gap-4">
-          <Button type="submit" disabled={uploading || recipientsUnavailable}>
-            {uploading ? "Saving..." : editingAssignment ? "Save Assignment" : "Create Assignment"}
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" disabled={uploading || recipientsUnavailable} onClick={submitAs(isPublished ? editingAssignment.status : "published")}>
+            {uploading ? "Saving…" : isPublished ? "Save changes" : "Publish"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => form.reset()}>
+          <Button type="button" variant="outline" disabled={uploading || recipientsUnavailable} onClick={submitAs("draft")}>
+            {isPublished ? "Move back to draft" : "Save as draft"}
+          </Button>
+          <Button type="button" variant="ghost" disabled={uploading} onClick={() => form.reset()}>
             Reset
           </Button>
         </div>

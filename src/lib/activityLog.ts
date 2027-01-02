@@ -33,6 +33,7 @@ const RECORDS: Record<string, { one: string; many: string; group: string }> = {
   offline_test_scores: { one: "a paper test score", many: "paper test scores", group: "Marks" },
   assignments: { one: "homework", many: "pieces of homework", group: "Marks" },
   assignment_submissions: { one: "homework marks", many: "homework marks", group: "Marks" },
+  submission_corrections: { one: "a corrected copy of homework", many: "corrected copies of homework", group: "Marks" },
   report_cards: { one: "a report card", many: "report cards", group: "Marks" },
   parent_summaries: { one: "a parent summary", many: "parent summaries", group: "Marks" },
   staff_members: { one: "a staff account", many: "staff accounts", group: "Accounts" },

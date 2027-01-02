@@ -2,7 +2,8 @@
 - [x] Apply main's 0047 unchanged and pass all eight uploaded confirmation checks; full local access-rule suite and preview build pass.
 - [x] Check student assignments and parent homework with the requester's account; both pages load. Sandbox role-switch refresh warning observed, so session renewal remains unchecked.
 - [x] Publishing requested for the corrected-homework release at locuslearningcentre.com; deployment completion not yet confirmed.
-- [ ] Complete the teacher draft/publish/mark/corrected-copy browser trial and linked family checks; waiting for the user to name a teacher account.
+- [x] Teacher trial using teacher@example.com: saved a draft, published to one selected student, recorded paper work, saved 7/10 with a corrected image; student saw feedback and downloaded matching bytes. Temporary homework and file removed, deletion verified.
+- [ ] Check a linked parent's corrected-copy page in the browser; waiting for the user to name Manish Kumar's parent account. Parent permissions pass in local tests.
 
 # Dependency security updates
 - [x] Update reachable vulnerable dependencies; production build and type checks passed, 26 function tests passed, routing/registration and PDF/Excel smoke checks passed; updated function dependencies deployed.

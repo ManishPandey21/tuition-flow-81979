@@ -316,6 +316,13 @@
       "when": 1798907400000,
       "tag": "0047_corrected_homework",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798915018493,
+      "tag": "0048_apply_pending_corrected_homework",
+      "breakpoints": true
     }
   ]
 }

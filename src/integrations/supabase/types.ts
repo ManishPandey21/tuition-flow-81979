@@ -436,6 +436,7 @@ export type Database = {
           instructions: string | null
           is_recurring: boolean | null
           publish_at: string | null
+          published_at: string | null
           recurrence_pattern: Json | null
           status: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -461,6 +462,7 @@ export type Database = {
           instructions?: string | null
           is_recurring?: boolean | null
           publish_at?: string | null
+          published_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject: string
@@ -485,6 +487,7 @@ export type Database = {
           instructions?: string | null
           is_recurring?: boolean | null
           publish_at?: string | null
+          published_at?: string | null
           recurrence_pattern?: Json | null
           status?: Database["public"]["Enums"]["assignment_status"]
           subject?: string
@@ -3487,6 +3490,58 @@ export type Database = {
           },
         ]
       }
+      submission_corrections: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          student_id: string
+          submission_id: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          student_id: string
+          submission_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          student_id?: string
+          submission_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_corrections_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_corrections_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "assignment_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teacher_subjects: {
         Row: {
           created_at: string
@@ -3841,6 +3896,7 @@ export type Database = {
         Returns: number
       }
       call_job: { Args: { p_function: string }; Returns: undefined }
+      can_correct_homework: { Args: { p_submission: string }; Returns: boolean }
       can_delete_assignment_file: { Args: { p_path: string }; Returns: boolean }
       can_download_assignment_file: {
         Args: { p_path: string }
@@ -3872,6 +3928,10 @@ export type Database = {
         Args: { p_assignment: string; p_student: string }
         Returns: boolean
       }
+      can_record_homework: {
+        Args: { p_assignment: string; p_student: string }
+        Returns: boolean
+      }
       can_see_progress: { Args: { p_student: string }; Returns: boolean }
       can_view_profile_photo: {
         Args: { p_owner: string; p_path: string }
@@ -3899,6 +3959,7 @@ export type Database = {
           has_overlap: boolean
         }[]
       }
+      child_homework: { Args: { p_student: string }; Returns: string[] }
       claim_ai_draft: { Args: { p_kind: string }; Returns: undefined }
       claim_alert_emails: {
         Args: Record<PropertyKey, never>
@@ -4011,6 +4072,10 @@ export type Database = {
           student_id: string
         }[]
       }
+      family_can_read_correction: {
+        Args: { p_submission: string }
+        Returns: boolean
+      }
       family_can_read_test: { Args: { p_test: string }; Returns: boolean }
       finish_alert_emails: {
         Args: { p_no_address: string[]; p_retry: string[]; p_sent: string[] }
@@ -4053,6 +4118,17 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      homework_is_for_student: {
+        Args: { p_assignment: string; p_student: string }
+        Returns: boolean
+      }
+      homework_students: {
+        Args: { p_assignment: string }
+        Returns: {
+          full_name: string
+          id: string
+        }[]
       }
       is_job_key: { Args: { p_key: string }; Returns: boolean }
       letter_grade: { Args: { p_percentage: number }; Returns: string }

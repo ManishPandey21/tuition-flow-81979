@@ -1,3 +1,9 @@
+# Corrected-homework release
+- [x] Apply main's 0047 unchanged and pass all eight uploaded confirmation checks; full local access-rule suite and preview build pass.
+- [x] Check student assignments and parent homework with the requester's account; both pages load. Sandbox role-switch refresh warning observed, so session renewal remains unchecked.
+- [ ] Publish the corrected-homework release.
+- [ ] Complete the teacher draft/publish/mark/corrected-copy browser trial and linked family checks; waiting for the user to name a teacher account.
+
 # Dependency security updates
 - [x] Update reachable vulnerable dependencies; production build and type checks passed, 26 function tests passed, routing/registration and PDF/Excel smoke checks passed; updated function dependencies deployed.
 - [ ] vite-plugin-pwa retains three moderate advisories: workbox-build requires glob 11, whose minimatch 10 range excludes the fixed versions. Latest upstream releases still block these updates; no overrides or unused dependencies added.

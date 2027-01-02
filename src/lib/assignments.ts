@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { fileProblem, MAX_MB, withFileType } from "@/lib/studyFiles";
 
 const files = () => supabase.storage.from("assignment-files");
@@ -29,8 +30,9 @@ export const addCorrectedCopy = async (assignmentId: string, submissionId: strin
   const typed = withFileType(file);
   const { error } = await files().upload(file_path, typed);
   if (error) throw new Error(`${file.name} could not be uploaded: ${error.message}`);
+  // The protected trigger supplies student_id; callers cannot insert that column.
   const { error: rowError } = await supabase.from("submission_corrections")
-    .insert({ submission_id: submissionId, file_name: file.name.slice(-255), file_path, file_size: file.size, file_type: typed.type });
+    .insert({ submission_id: submissionId, file_name: file.name.slice(-255), file_path, file_size: file.size, file_type: typed.type } as TablesInsert<"submission_corrections">);
   if (rowError) {
     await files().remove([file_path]);
     throw new Error(`${file.name} could not be saved: ${rowError.message}`);

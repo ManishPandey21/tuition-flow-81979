@@ -3,7 +3,7 @@
 - [x] Check student assignments and parent homework with the requester's account; both pages load. Sandbox role-switch refresh warning observed, so session renewal remains unchecked.
 - [x] Publishing requested for the corrected-homework release at locuslearningcentre.com; deployment completion not yet confirmed.
 - [x] Teacher trial using teacher@example.com: saved a draft, published to one selected student, recorded paper work, saved 7/10 with a corrected image; student saw feedback and downloaded matching bytes. Temporary homework and file removed, deletion verified.
-- [ ] Check a linked parent's corrected-copy page in the browser; waiting for the user to name Manish Kumar's parent account. Parent permissions pass in local tests.
+- [x] Linked parent check with Anita Nale (anita.nale@gmail.com) for student Superna Anita: teacher saved a draft, published to the selected student, recorded paper work 7/10 with a corrected image; the parent saw the marks, feedback, and downloaded the exact corrected copy bytes. Temporary homework deleted (204) with its assignment, submission and correction rows gone. One corrected test image stays in assignment-files storage because deleting homework does not remove its files.
 
 # Dependency security updates
 - [x] Update reachable vulnerable dependencies; production build and type checks passed, 26 function tests passed, routing/registration and PDF/Excel smoke checks passed; updated function dependencies deployed.
